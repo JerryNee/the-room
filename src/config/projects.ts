@@ -21,15 +21,39 @@ export const awardsIntro = "Recognition for academic and professional achievemen
 
 export const awards: Array<ActivityItemType> = [
   {
-    name: 'Franz Hohn and JP Nash Scholarship',
-    description: 'This award was established in 1997 by the late Gene Golub (BS Math \'53, MA Stats \'54, PhD Math \'59, Hon. DSc \'91), the Fletcher Jones Professor of CS at Stanford University. Golub established this scholarship in honor of two Illinois professors who influenced his life: Franz Hohn and John Purcell “Jack” Nash, pioneers in the field of applied and computational mathematics.',
-    date: '2025',
+    name: 'Member, Phi Beta Kappa (Gamma of Illinois)',
+    description: 'Elected to the Gamma of Illinois chapter of Phi Beta Kappa.',
+    date: '2026',
     location: 'Champaign, IL',
   },
   {
-    name: 'Dean\'s List recognition',
-    description: 'Students must have successfully completed at least twelve (12) credit hours for traditional letter grades and have been within the top 20% of iSchool undergraduate students to earn this honor.',
-    date: '2024-2025',
+    name: 'Apple Swift Student Challenge Winner',
+    description: 'Selected for Lumbera, an iPad app I independently built for practicing lumbar puncture without a headset; invited to WWDC 2026.',
+    date: '2026',
+    location: 'Cupertino, CA',
+  },
+  {
+    name: "Best Demo (People's Choice), ACM CSCW 2026",
+    description: 'Co-author of SpatialTutorX, a demonstration of shared AI facilitation for collaborative procedural learning in mixed reality.',
+    date: '2026',
+    location: 'ACM CSCW 2026',
+  },
+  {
+    name: 'Best Paper Honorable Mention, IEEE AIxVR 2026',
+    description: 'Co-author of SpatialTutor, an object-aware mixed reality system for procedural medical skills training with AI-driven support.',
+    date: '2026',
+    location: 'IEEE AIxVR 2026',
+  },
+  {
+    name: 'Franz Hohn and J.P. Nash Scholarship',
+    description: 'This award was established in 1997 by the late Gene Golub (BS Math \'53, MA Stats \'54, PhD Math \'59, Hon. DSc \'91), the Fletcher Jones Professor of CS at Stanford University. Golub established this scholarship in honor of two Illinois professors who influenced his life: Franz Hohn and John Purcell “Jack” Nash, pioneers in the field of applied and computational mathematics.',
+    date: 'Fall 2025 and Spring 2026',
+    location: 'Champaign, IL',
+  },
+  {
+    name: "Dean's List",
+    description: 'Every semester, Fall 2023 - Spring 2026.',
+    date: '2023-2026',
     location: 'Champaign, IL',
   },
   {

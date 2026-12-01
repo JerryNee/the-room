@@ -21,22 +21,34 @@ export const aboutParagraphs = [
 // publications
 export const publications = [
   {
-    authors: 'Wang, D., Ni, J., Zhou, Y., Ding, W., Song, W., Jamison, S., Yao, M., Cao, C.',
-    year: 2026,
-    title: 'SPATIALTUTOR: Object-Aware Mixed Reality Training for Procedural Medical Skills Training with AI-Driven Support',
-    venue: "Proceedings of the 2026 IEEE International Conference on Artificial Intelligence and Virtual Reality (IEEE AIxVR '26), Accepted"
-  },
-  {
     authors: 'Wang, D., Song, W., Ni, J., Zheng, Q., Zhou, Y., Liang, K., Yao, M., Cao, C.',
     year: 2026,
     title: 'Should the AI Speak First? Evaluating Proactive vs. Reactive Facilitation in Mixed-Reality Medical Training',
-    venue: "Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems (CHI '26), Accepted"
+    venue: "Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems (CHI '26), Article 1631"
   },
   {
-    authors: 'Wan, D., Song, W., Ni, J., Zheng, Q., Freeman, G.',
-    year: 2025,
-    title: '"Is My Dog Too Polite To Me?": Designing for Innovating Virtual Companionship Through Large Language Model-Powered Mixed Reality Virtual Pets',
-    venue: 'DIS 2025, In Progress'
+    authors: 'Wang, D., Ni, J., Zhou, Y., Ding, W., Song, W., Jamison, S., Yao, M., Cao, C.',
+    year: 2026,
+    title: 'SpatialTutor: Object-Aware Mixed Reality Training for Procedural Medical Skills Training with AI-Driven Support',
+    venue: '2026 IEEE International Conference on Artificial Intelligence and eXtended and Virtual Reality (AIxVR), pp. 57-66. Best Paper Honorable Mention'
+  },
+  {
+    authors: 'Wang, D., Ni, J., Zheng, Q., Jamison, S., Yao, M.',
+    year: 2026,
+    title: 'SpatialTutorX: Exploring Shared AI Facilitation for Collaborative Procedural Learning in Mixed Reality',
+    venue: "Companion of the 2026 Computer-Supported Cooperative Work and Social Computing (CSCW Companion '26), pp. 546-548. Demonstration. Best Demo (People's Choice)"
+  },
+  {
+    authors: 'Wang, D., Jin, Q., Zheng, Q., Ni, J., Huang, Y., Yao, M.',
+    year: 2026,
+    title: 'Learning Together Around One Headset: Comparing Mirrored Mixed Reality and 2D Video Instruction in Small-Group Medical Training',
+    venue: 'Under review, CHI 2027'
+  },
+  {
+    authors: 'Ni, J., Wang, D.',
+    year: 2026,
+    title: 'VeriJudge: An Executor-Free 4B Constraint Judge from Executable Rules',
+    venue: 'Manuscript'
   }
 ]
 

@@ -10,31 +10,38 @@ export type CareerItemType = {
   
 export const careerList: Array<CareerItemType> = [
     {
-      company: 'Immersive Intelligence Summer Camp at UIUC',
-      title: 'Co-founder & Curriculum Lead',
-      logo: 'college',
-      start: '2025.8',
+      company: 'ID8 Foundation',
+      title: 'Software Developer',
+      logo: 'labtop',
+      start: '2026.6',
       end: 'Present'
     },
     {
       company: 'Carle Illinois College of Medicine',
-      title: 'XR Developer',
+      title: 'Mixed Reality & AI Developer',
       logo: 'labtop',
       start: '2024.8',
       end: 'Present'
     },
     {
-      company: 'University of Illinois at Urbana-Champaign',
-      title: 'CS124 Course Assistant',
+      company: 'Immersive Intelligence Summer Camp at UIUC',
+      title: 'Co-founder & Curriculum Lead',
+      logo: 'college',
+      start: '2025.8',
+      end: '2026.3'
+    },
+    {
+      company: 'University of Illinois Urbana-Champaign',
+      title: 'Course Assistant, CS 124',
       logo: 'college',
       start: '2024.1',
-      end: '2024.12'
+      end: '2025.5'
     },
     {
       company: 'Atlas Copco Group',
       title: 'Data Analyst Intern',
       logo: 'labtop',
-      start: '2024.5',
+      start: '2024.6',
       end: '2024.8'
     },
     {
