@@ -107,7 +107,7 @@ export function keepsake(i: number, part: T.Object3D) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = 'italic 66px "Snell Roundhand","Apple Chancery",Georgia,serif';
-        ctx.fillText(['Uji, Kyoto', 'Lake Yamanaka', 'Sapporo'][i], 600, 78);
+        ctx.fillText('caption' in item ? item.caption : item.place, 600, 78);
         const ink = lit(canvasTex(c));
         ink.transparent = true;
         ink.depthWrite = false;
