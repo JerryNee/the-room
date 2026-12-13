@@ -10,7 +10,7 @@
     inset: 0;
     display: flex;
     flex-direction: column;
-    container: file / inline-size;
+    container: file / size;
     overflow: auto;
     overscroll-behavior: contain;
     background: var(--paper);
@@ -136,6 +136,7 @@
 
 .file-projects nav > button {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     text-align: left;
     gap: 12px;
@@ -209,6 +210,22 @@
 
 .file-case-visual img { display: block; width: 100%; aspect-ratio: auto 16/9; }
 .file-case-visual img[src$="Virtual_Pet.jpg"] { aspect-ratio: auto 20/7; }
+
+@container file (min-width: 731px) and (max-height: 540px) {
+    .file-case { padding-block: 18px; }
+    .file-case h2 { margin-bottom: 12px; }
+    .file-case .file-case-intro { margin-top: 14px; font-size: 16px; }
+    .file-case-visual img { max-height: max(240px, 60cqh); object-fit: cover; }
+    .file-case-visual img[src$="Virtual_Pet.jpg"] { max-height: none; }
+}
+
+@container file (min-width: 731px) and (max-height: 380px) {
+    .file-projects nav { padding: 8px; }
+    .file-projects nav h2 { margin: 0 8px 4px; }
+    .file-projects nav > button { padding: 8px; }
+    .file-projects nav img { width: 36px; height: 36px; }
+    .file-projects nav footer { padding-top: 4px; }
+}
 
 .file-case-visual span {
     position: absolute;

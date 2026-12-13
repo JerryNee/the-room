@@ -21,6 +21,7 @@ export interface WindowProps extends Frame {
 }
 
 interface Gesture {
+    pointerId: number;
     resize: boolean;
     x: number;
     y: number;
@@ -35,55 +36,43 @@ function Window(props: WindowProps) {
     const { windowTitle, onInteract, onWidthChange, onHeightChange } = props;
     const [frame, setFrame] = useState<Frame | null>(null);
     const [maximized, setMaximized] = useState(false);
-    const [gesture, setGesture] = useState<Gesture | null>(null);
+    const gesture = useRef<Gesture | null>(null);
     const windowRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
     const { width, height, top, left } = frame ?? props;
     const maximize = () => setMaximized(current => !current);
 
-    const begin = (event: React.MouseEvent, resize: boolean) => {
-        if (event.button !== 0 || maximized || !windowRef.current) return;
+    const begin = (event: React.PointerEvent<HTMLDivElement>, resize: boolean) => {
+        if (!event.isPrimary || event.button !== 0 || maximized || !windowRef.current) return;
         event.preventDefault();
-        setGesture({
+        event.currentTarget.setPointerCapture(event.pointerId);
+        gesture.current = {
+            pointerId: event.pointerId,
             resize,
             x: event.clientX,
             y: event.clientY,
             frame: windowRef.current.getBoundingClientRect(),
             toolbar: document.querySelector('.os-toolbar')?.getBoundingClientRect().height ?? 0,
             minimumWidth: Math.min(680, props.width),
-        });
+        };
     };
 
-    useEffect(() => {
-        if (!gesture) return;
-        // Listen on the iframe window so a drag also survives leaving
-        // the title bar.
-        const stop = () => setGesture(null);
-        const move = (event: MouseEvent) => {
-            if (!event.buttons) return stop();
-            const { frame, x, y, resize, toolbar } = gesture;
-            const { width, height, top, left } = frame;
-            const dx = event.clientX - x;
-            const dy = event.clientY - y;
-            setFrame(resize ? {
-                top, left,
-                width: clamp(width + dx, gesture.minimumWidth, window.innerWidth - left),
-                height: clamp(height + dy, 260, window.innerHeight - top),
-            } : {
-                width, height,
-                left: clamp(left + dx, 0, window.innerWidth - width),
-                top: clamp(top + dy, toolbar, window.innerHeight - height),
-            });
-        };
-        window.addEventListener('mousemove', move);
-        window.addEventListener('mouseup', stop);
-        window.addEventListener('blur', stop);
-        return () => {
-            window.removeEventListener('mousemove', move);
-            window.removeEventListener('mouseup', stop);
-            window.removeEventListener('blur', stop);
-        };
-    }, [gesture]);
+    const move = (event: React.PointerEvent) => {
+        if (gesture.current?.pointerId !== event.pointerId) return;
+        const { frame, x, y, resize, toolbar, minimumWidth } = gesture.current;
+        const { width, height, top, left } = frame;
+        const dx = event.clientX - x;
+        const dy = event.clientY - y;
+        setFrame(resize ? {
+            top, left,
+            width: clamp(width + dx, minimumWidth, window.innerWidth - left),
+            height: clamp(height + dy, 260, window.innerHeight - top),
+        } : {
+            width, height,
+            left: clamp(left + dx, 0, window.innerWidth - width),
+            top: clamp(top + dy, toolbar, window.innerHeight - height),
+        });
+    };
 
     useEffect(() => {
         const content = contentRef.current;
@@ -102,7 +91,11 @@ function Window(props: WindowProps) {
             className={`os-window${maximized ? ' is-maximized' : ''}${frame ? ' is-placed' : ''}`}
             role="dialog"
             aria-label={windowTitle || 'Application window'}
-            onMouseDownCapture={onInteract}
+            onPointerDownCapture={onInteract}
+            onPointerMove={move}
+            onLostPointerCapture={event => {
+                if (gesture.current?.pointerId === event.pointerId) gesture.current = null;
+            }}
             onFocusCapture={onInteract}
             style={{
                 '--window-width': `${width}px`,
@@ -134,7 +127,7 @@ function Window(props: WindowProps) {
                 </div>
                 <div
                     className="os-window-drag-handle"
-                    onMouseDown={event => begin(event, false)}
+                    onPointerDown={event => begin(event, false)}
                     onDoubleClick={maximize}
                 >
                     <p className="showcase-header">{windowTitle}</p>
@@ -144,7 +137,7 @@ function Window(props: WindowProps) {
                 {props.children}
             </div>
             {!maximized && (
-                <div className="os-window-resize-handle" onMouseDown={event => begin(event, true)} />
+                <div className="os-window-resize-handle" onPointerDown={event => begin(event, true)} />
             )}
         </div>
     );

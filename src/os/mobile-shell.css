@@ -1,7 +1,10 @@
 .os-desktop {
-    --os-toolbar-height: 40px;
-    --os-ink: #1b2a31;
-    --os-accent: #176f70;
+    --os-toolbar-height: 38px;
+    --os-ink: #162d2a;
+    --os-accent: #176758;
+    --os-dock-base: max(14px, env(safe-area-inset-bottom));
+    --os-icon: clamp(40px, 7.3vh, 60px);
+    --os-dock-space: calc(var(--os-dock-base) + var(--os-icon) + 46px);
     position: relative;
     isolation: isolate;
     width: 100%;
@@ -10,7 +13,7 @@
     overflow: clip;
     color: var(--os-ink);
     background:
-        linear-gradient(90deg, rgb(6 16 30 / 32%), transparent 45%),
+        linear-gradient(90deg, rgb(6 16 30 / 38%), transparent 33%),
         linear-gradient(0deg, rgb(6 16 30 / 23%), transparent 15%),
         #253347 url('./assets/pictures/lake-yamanaka-first-light-2025.jpg') 44% 50% / cover no-repeat;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -51,12 +54,12 @@
 
 .os-shortcuts {
     position: absolute;
-    inset: var(--os-toolbar-height) auto 0 0;
+    inset: var(--os-toolbar-height) auto calc(74px + var(--os-icon) + var(--os-dock-base)) 0;
     display: grid;
-    grid-template-columns: repeat(3, clamp(100px, 8.6vw, 120px));
-    gap: clamp(6px, 1.75vh, 18px) 4px;
+    grid-template-columns: repeat(2, clamp(102px, 8.6vw, 120px));
+    gap: clamp(3px, 1.35vh, 16px) 4px;
     align-content: start;
-    padding: clamp(20px, 4vh, 40px) clamp(12px, 2vw, 36px);
+    padding: clamp(10px, 2.45vh, 30px) clamp(12px, 1.2vw, 28px);
     box-sizing: border-box;
     overflow: auto;
     overscroll-behavior: contain;
@@ -69,7 +72,7 @@
     padding: 8px 0;
     border-radius: 12px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 550;
     line-height: 1.24;
     color: white;
     text-shadow: 0 1px 3px rgb(0 0 0 / 75%), 0 0 8px rgb(0 0 0 / 55%);
@@ -85,8 +88,8 @@
 }
 
 .os-shortcut .os-app-icon {
-    width: clamp(46px, 7.4vh, 60px);
-    height: clamp(46px, 7.4vh, 60px);
+    width: var(--os-icon);
+    height: var(--os-icon);
     filter: drop-shadow(0 3px 3px rgb(0 0 0 / 25%));
     transition: transform 200ms cubic-bezier(.2, .75, .3, 1.35);
 }
@@ -112,6 +115,39 @@
     transform: scale(.94);
 }
 
+.os-dock {
+    display: grid;
+    position: absolute;
+    left: 50%;
+    bottom: var(--os-dock-base);
+    transform: translateX(-50%);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    box-sizing: border-box;
+    width: min(calc(100% - 20px), clamp(360px, 34vw, 440px));
+    padding: 5px 6px;
+    background: #192628ef;
+    box-shadow: inset 0 1px 0 #fff3, 0 1px 2px #08161866, 0 12px 25px #08161840;
+    border-radius: 19px;
+}
+
+.os-dock .os-shortcut {
+    position: relative;
+    font-size: 12px;
+    gap: 3px;
+    padding: 6px 0 10px;
+    color: #fffcf5;
+}
+
+.os-dock [data-running="true"]::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #f1bb77;
+}
+
 .os-photo-credit {
     position: absolute;
     bottom: max(16px, env(safe-area-inset-bottom));
@@ -135,11 +171,9 @@
     z-index: 20;
     padding: 0 16px 0 8px;
     box-sizing: border-box;
-    background: rgb(248 250 251 / 80%);
-    border-bottom: 1px solid rgb(255 255 255 / 48%);
+    background: #edf0edea;
+    border-bottom: 1px solid #bfc9c8;
     box-shadow: 0 1px 6px rgb(15 24 35 / 10%);
-    backdrop-filter: blur(22px) saturate(1.3);
-    -webkit-backdrop-filter: blur(22px) saturate(1.3);
     font-size: 13px;
     font-weight: 550;
     white-space: nowrap;
@@ -240,6 +274,16 @@
     font-variant-numeric: tabular-nums;
 }
 
+.os-toolbar .os-now-playing { color: var(--os-accent); }
+.os-now-playing svg path {
+    transform-origin: 50% 50%;
+    animation: os-meter 750ms ease-in-out alternate infinite;
+}
+.os-now-playing svg path:nth-child(2) { animation-delay: -470ms; }
+.os-now-playing svg path:nth-child(3) { animation-delay: -115ms; }
+.os-now-playing svg path:nth-child(4) { animation-delay: -330ms; }
+@keyframes os-meter { from { transform: scaleY(.45); } to { transform: scaleY(1.25); } }
+
 .os-opening,
 .os-load-error {
     margin: auto;
@@ -291,7 +335,7 @@
 /* Clamp saved desktop bounds on resize without discarding the user's layout
    on return from a narrow viewport or a maximized window. */
 .os-window {
-    --available-height: calc(100% - var(--os-toolbar-height));
+    --available-height: calc(100% - var(--os-toolbar-height) - var(--os-dock-space));
     --inset: 12px;
     --frame-width: min(var(--window-width), 100% - 2 * var(--inset));
     --frame-height: min(var(--window-height), var(--available-height) - 2 * var(--inset));
@@ -301,41 +345,58 @@
     width: var(--frame-width);
     height: var(--frame-height);
     left: clamp(var(--inset), var(--window-left), 100% - var(--frame-width) - var(--inset));
-    top: clamp(var(--os-toolbar-height) + var(--inset), var(--window-top), 100% - var(--frame-height) - var(--inset));
+    top: clamp(var(--os-toolbar-height) + var(--inset), var(--window-top),
+        100% - var(--os-dock-space) - var(--frame-height) - var(--inset));
     animation: os-open 180ms cubic-bezier(.2, .7, .3, 1);
     pointer-events: auto;
     overflow: clip;
-    border-radius: 15px;
-    background: #fcfcfb;
+    border-radius: 13px;
+    background: #fcfbf8;
     box-shadow: 0 12px 36px rgb(5 20 32 / 15%), 0 0 0 1px rgb(10 22 32 / 15%);
 }
 
 .is-active > .os-window {
-    box-shadow: 0 28px 80px rgb(4 12 20 / 30%), 0 3px 12px rgb(4 12 20 / 17%),
-        0 0 0 1px rgb(10 22 32 / 18%);
+    box-shadow: 0 26px 65px #0814124d, 0 5px 13px #08141238, 0 0 0 1px #08141230;
 }
 
 .os-window.is-placed {
     --inset: 0px;
+    --os-dock-space: 0px;
 }
 
-@media (max-width: 1150px), (max-height: 650px) {
-    .os-window:where(:not(.is-placed)) {
-        left: calc((100% - var(--frame-width)) / 2);
-        top: calc(var(--os-toolbar-height) + (var(--available-height) - var(--frame-height)) / 2);
-    }
+/* Keep the desktop shortcuts clear whenever the window fits beside them. */
+.os-window:where(:not(.is-placed)) {
+    --files-width: clamp(232px, 19.6vw, 286px);
+    left: clamp(var(--inset), max(var(--files-width), (100% - var(--frame-width)) / 2),
+        100% - var(--frame-width) - var(--inset));
+    top: calc(var(--os-toolbar-height) + (var(--available-height) - var(--frame-height)) / 2);
+}
+
+@media (max-width: 1150px) {
+    .os-window:where(:not(.is-placed)) { --files-width: 0px; }
 }
 
 @keyframes os-open {
-    from { opacity: .35; transform: translateY(4px) scale(.99); }
+    from { opacity: .25; transform: translateY(8px) scale(.975); }
 }
 
 .os-window.is-maximized {
+    --os-dock-space: 0px;
     top: var(--os-toolbar-height);
     left: 0;
     width: 100%;
     height: var(--available-height);
     border-radius: 0;
+}
+
+@media (min-width: 769px) and (max-height: 575px) {
+    .os-shortcuts {
+        padding: 4px;
+        gap: 0;
+        bottom: var(--os-dock-space);
+    }
+    .os-shortcut { padding: 4px 0; gap: 3px; }
+    .os-desktop { --os-icon: clamp(32px, 7.4vh, 42px); }
 }
 
 .os-window-titlebar {
@@ -350,7 +411,8 @@
 
 .is-active .os-window-titlebar {
     color: var(--os-ink);
-    background: linear-gradient(#fafbfb, #f0f2f3);
+    background: linear-gradient(#f6f7f5, #e7eae7);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #1926251f;
 }
 
 .os-window-controls {
@@ -408,6 +470,8 @@
 
 .os-window-drag-handle:active { cursor: grabbing; }
 .is-maximized .os-window-drag-handle { cursor: default; }
+.os-window-drag-handle,
+.os-window-resize-handle { touch-action: none; }
 
 .os-window-titlebar .showcase-header {
     font-size: 14px;
@@ -453,7 +517,9 @@
 
     .os-desktop {
         --os-toolbar-height: 44px;
-        background-image: linear-gradient(180deg, rgb(6 16 30 / 36%), transparent 85%),
+        --os-dock-space: 0px;
+        --os-icon: clamp(42px, 6.5vh, 56px);
+        background-image: linear-gradient(180deg, rgb(6 16 30 / 39%), transparent 75%),
             url('./assets/pictures/lake-yamanaka-first-light-2025.jpg');
         background-size: cover;
         background-position: 44% 50%;
@@ -461,15 +527,20 @@
 
     .os-shortcuts {
         right: 0;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px 6px;
-        padding: 20px 10px calc(24px + env(safe-area-inset-bottom));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: clamp(4px, 1.4vh, 14px) 6px;
+        padding: 18px 8vw;
         touch-action: pan-y;
     }
 
-    .os-shortcut .os-app-icon {
-        width: 50px;
-        height: 50px;
+    .os-dock .os-shortcut {
+        font-size: clamp(10px, 3vw, 12px);
+    }
+
+    .os-photo-credit {
+        bottom: calc(52px + var(--os-icon) + var(--os-dock-base));
+        right: 6px;
+        font-size: 11px;
     }
 
     .os-toolbar {
@@ -486,6 +557,8 @@
     }
 
     .os-toolbar-tab span,
+    .os-now-playing span,
+    .os-toolbar:has(.os-toolbar-tab) .os-start-button span,
     .os-toolbar-time span,
     .os-return + .os-toolbar-time,
     .os-toolbar-tabs:not(:empty) ~ .os-toolbar-time {
@@ -547,6 +620,7 @@
     }
 
     .os-window-layer:not(.is-active),
+    .os-desktop:has(> .os-window-layer.is-active) .os-dock,
     .os-desktop:has(> .os-window-layer.is-active) .os-shortcuts,
     .os-desktop:has(> .os-window-layer.is-active) .os-photo-credit {
         visibility: hidden;
@@ -555,14 +629,18 @@
     @media (min-width: 681px) and (min-height: 481px) {
         .os-shortcuts {
             right: auto;
-            grid-template-columns: repeat(3, 108px);
+            grid-template-columns: repeat(2, 108px);
             padding-inline: 18px;
         }
     }
 
-    @media (max-height: 610px) {
+    @media (max-height: 650px) {
         .os-photo-credit {
             display: none;
+        }
+        .os-shortcuts {
+            padding: 8px 10px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
         }
     }
 
@@ -571,10 +649,16 @@
             flex-basis: 44px;
         }
 
+        .os-desktop {
+            --os-dock-base: max(5px, env(safe-area-inset-bottom));
+            --os-icon: 38px;
+        }
+
         .os-shortcuts {
-            grid-template-columns: repeat(auto-fit, minmax(89px, 1fr));
+            bottom: calc(86px + var(--os-dock-base));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 6px;
-            padding: 8px 10px;
+            padding: 6px 10px;
         }
 
         .os-shortcut {
@@ -582,11 +666,12 @@
             gap: 4px;
         }
 
-        .os-shortcut .os-app-icon {
-            width: 40px;
-            height: 40px;
-        }
+        .os-dock .os-shortcut { padding-block: 4px 8px; }
     }
+}
+
+@media (max-width: 800px) and (pointer: fine), (max-height: 525px) and (pointer: fine) {
+    .os-photo-credit { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

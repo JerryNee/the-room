@@ -4,6 +4,7 @@ import AppIcon, { AppId, appNames } from './AppIcon';
 interface ToolbarProps {
     windows: AppId[];
     active?: AppId;
+    song: string;
     open: (id: AppId) => void;
     toggle: (id: AppId) => void;
     shutdown: () => void;
@@ -27,7 +28,7 @@ function Clock() {
 
 const shortcuts: AppId[] = ['about', 'projects', 'resume', 'contact'];
 
-export default function Toolbar({ windows, active, open, toggle, shutdown }: ToolbarProps) {
+export default function Toolbar({ windows, active, song, open, toggle, shutdown }: ToolbarProps) {
     const [expanded, setExpanded] = useState(false);
     const menu = useRef<HTMLDivElement>(null);
     const start = useRef<HTMLButtonElement>(null);
@@ -104,6 +105,7 @@ export default function Toolbar({ windows, active, open, toggle, shutdown }: Too
                         type="button"
                         key={id}
                         className="os-toolbar-tab"
+                        data-app={id}
                         title={appNames[id]}
                         aria-label={`${active === id ? 'Minimize' : 'Switch to'} ${appNames[id]}`}
                         aria-pressed={active === id}
@@ -114,6 +116,16 @@ export default function Toolbar({ windows, active, open, toggle, shutdown }: Too
                     </button>
                 ))}
             </div>
+            {song && (
+                <button type="button" className="os-now-playing" onClick={() => open('music')}
+                    title={`Now playing · ${song}`} aria-label={`Show Music Disk, now playing ${song}`}>
+                    <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor"
+                        strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                        <path d="M2 6v4"/><path d="M6 3v10"/><path d="M10 5v6"/><path d="M14 7v2"/>
+                    </svg>
+                    <span>{song}</span>
+                </button>
+            )}
             {window.parent === window && (
                 <a className="os-return" href="/" target="_self">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none"

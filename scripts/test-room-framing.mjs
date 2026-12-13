@@ -4,22 +4,55 @@ import { build } from 'esbuild';
 import * as THREE from 'three';
 
 const { outputFiles } = await build({
-    entryPoints: [new URL('../src/outer/v2/framing.ts', import.meta.url).pathname],
+    stdin: {
+        resolveDir: new URL('../src/outer/', import.meta.url).pathname,
+        contents: `
+            export * from './v2/framing';
+            export * from './studio/display';
+            export * from './studio/chair';
+            export * from './studio/workbench';
+            export * from './studio/objects';
+            export * from './studio/collection';
+            export * from './studio/shell';
+            export { contactLayout } from './studio/occlusion';
+        `,
+    },
+    loader: {'.jpg':'empty'},
     bundle: true,
     write: false,
     platform: 'node',
     format: 'esm',
 });
-const { CAMERA_POSES, frameScene, monitorWidth } = await import(
+const { CAMERA_POSES, frameScene, monitorWidth, studioViews, screen, createDisplay, createChair,
+    createWorkbench, createObjects, createShell, createCollection, contactLayout } = await import(
     'data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64')
 );
-const models = JSON.parse(readFileSync(new URL('../tools/bake/live_transforms.json', import.meta.url)));
+const studio = new THREE.Group();
+const interiors = [createWorkbench(),createObjects(),createShell(),createCollection()];
+studio.add(...interiors,createDisplay().display,createChair());
+studio.updateMatrixWorld(true);
+const bake = JSON.parse(readFileSync(new URL('../src/outer/studio/contact.generated.json', import.meta.url)));
+for (const group of interiors) {
+    const {hash,count} = contactLayout(group);
+    assert.equal(bake[group.name].hash,hash,group.name + ' needs a new bake');
+    assert.equal(Buffer.from(bake[group.name].data,'base64').length,count);
+}
 
-// Project all eight corners of the bounds used by the shadow baker. This is
-// deliberately more conservative than the silhouettes of the chair and lamp.
+function bounds(name) {
+    if (name === 'Display') {
+        // Exclude the power cord, which trails down to the floor.
+        return new THREE.Box3().setFromCenterAndSize(screen.center,
+            new THREE.Vector3(screen.width+.046,screen.height+.046,.086));
+    }
+    const box = new THREE.Box3().setFromObject(studio.getObjectByName(name));
+    if (name === 'StudioLamp' || name === 'KeyboardModel') box.min.y = Math.max(.92,box.min.y);
+    assert.ok(!box.isEmpty(),name);
+    return box;
+}
+
 function project(model, camera) {
-    const [x, y, z] = model.bboxMin;
-    const [X, Y, Z] = model.bboxMax;
+    const [x,y,z] = model.min.toArray();
+    const [X,Y,Z] = model.max.toArray();
     const box = new THREE.Box3();
     for (const a of [x, X]) for (const b of [y, Y]) for (const c of [z, Z]) {
         box.expandByPoint(new THREE.Vector3(a, b, c).project(camera));
@@ -28,7 +61,7 @@ function project(model, camera) {
 }
 
 const viewports = [
-    [320, 568], [390, 844], [430, 932], [844, 390], [768, 1024],
+    [320, 568], [375, 812], [1280, 800], [390, 844], [430, 932], [844, 390], [768, 1024],
     [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [2560, 1080],
 ];
 
@@ -43,7 +76,7 @@ for (const [width, height] of viewports) {
         camera.updateMatrixWorld();
     };
     setPose(CAMERA_POSES.entry, 1, 0);
-    const door = project({ bboxMin: [-.51, 0, -.05], bboxMax: [.51, 2.22, .05] }, camera);
+    const door = project(new THREE.Box3(new THREE.Vector3(-.53,0,-.06),new THREE.Vector3(.53,2.25,.06)), camera);
     assert.ok(door.max.x < .96 && door.max.y < .85 && door.min.y > -.8, id + ' door crop');
     if (portrait) {
         assert.ok(door.min.y > -.09 && Math.abs(door.getCenter(new THREE.Vector3()).x) < .04, id + ' title clearance');
@@ -51,13 +84,27 @@ for (const [width, height] of viewports) {
         assert.ok(door.min.x > .03, id + ' door overlaps type');
     }
 
-    setPose(CAMERA_POSES.room, 0, 1);
-    for (const [name, model] of Object.entries(models)) {
-        const { min, max } = project(model, camera);
-        assert.ok(min.x > -1 && max.x < 1 && min.y > -.95 && max.y < .95, id + ' clipped ' + name);
+    const poses = studioViews(camera.aspect);
+    setPose(poses[0],0,1);
+    // The wide view includes the desk objects. A phone focuses on the
+    // keyboard and display and has dedicated close-ups for the side bays.
+    const objects = ['Display','KeyboardModel','MouseModel','MacStudioModel','Radio'];
+    if (!portrait) objects.push('Coffee','StudioLamp','Photograph','Sketchbook');
+    for (const name of objects) {
+        const {min,max} = project(bounds(name),camera);
+        assert.ok(min.x > -1 && max.x < 1 && min.y > -.94 && max.y < .92, id+' clipped '+name);
+        if (name === 'Display') assert.ok((max.x-min.x)/2 > (portrait ? .33 : .185),id+' screen too small');
     }
-    const logical = monitorWidth(width, height, 16 / 9, width <= 768);
-    assert.ok(width <= 768 ? logical <= width : logical >= 800, id + ' incorrect desktop size');
+    const details = [['Coffee','Radio'],[],['JapanPrints'],['Rangefinder'],['KeyboardModel']];
+    details.forEach((names,i) => {
+        setPose(poses[i+1],0,0);
+        for (const name of names) {
+            const c = bounds(name).getCenter(new THREE.Vector3()).project(camera);
+            assert.ok(Math.abs(c.x)<.965 && Math.abs(c.y)<.83 && c.z<1,id+' detail misses '+name);
+        }
+    });
+    const logical = monitorWidth(width,height,16/9,width<=768);
+    assert.ok(logical>=800 && logical<=1536,id+' projected OS must use a landscape layout');
 
     // Returning to the computer must remove every asymmetric projection term.
     frameScene(camera, width, height, portrait, 0, 0);

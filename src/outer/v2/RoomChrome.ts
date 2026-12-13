@@ -1,4 +1,4 @@
-export type RoomView = 'entry' | 'transition' | 'desk' | 'computer' | 'placement';
+export type RoomView = 'entry' | 'transition' | 'desk' | 'computer';
 export type RoomApp = 'computer' | 'projects' | 'photos' | 'contact' | 'music' | 'resume' | 'about' | 'games';
 
 export function appFromHash() {
@@ -37,6 +37,7 @@ export function startClock() {
 export function showFallback() {
     document.body.classList.remove('spatial', 'expanded', 'evening', 'door-hover');
     document.body.dataset.view = 'entry';
+    el<HTMLMetaElement>('meta[name="theme-color"]').content = '#f6f3eb';
     el('#css').inert = true;
     el('#css').hidden = true;
     el('#webgl').hidden = true;
@@ -52,6 +53,9 @@ export function showFallback() {
 export class RoomChrome {
     readonly enter = el<HTMLAnchorElement>('#enter');
     readonly orbit = el<HTMLButtonElement>('#orbit');
+    readonly previous = el<HTMLButtonElement>('#previous-detail');
+    readonly home = el<HTMLButtonElement>('#desk-home');
+    readonly inspect = el<HTMLButtonElement>('#inspect');
     readonly sound = el<HTMLButtonElement>('#sound');
     readonly light = el<HTMLButtonElement>('#light');
     readonly expand = el<HTMLButtonElement>('#expand');
@@ -59,7 +63,6 @@ export class RoomChrome {
     readonly launch = el<HTMLButtonElement>('.v2-open-computer');
     readonly label = el<HTMLDivElement>('.v2-hotspot-label');
     readonly hint = el<HTMLDivElement>('.v2-hint');
-    readonly flare = el<HTMLDivElement>('.v2-threshold-flare');
     private view?: RoomView;
 
     constructor() {
@@ -82,9 +85,21 @@ export class RoomChrome {
         el('#screen-actions').inert = view !== 'computer';
     }
 
+    detail(index: number) {
+        const active = index > 0;
+        this.home.hidden = this.previous.hidden = !active;
+        this.orbit.hidden = el('[data-app="photos"]').hidden = active;
+        this.inspect.title = active ? 'Next view' : 'Explore details';
+        this.inspect.setAttribute('aria-label',this.inspect.title);
+        this.inspect.firstElementChild!.toggleAttribute('hidden',active);
+        this.inspect.lastElementChild!.toggleAttribute('hidden',!active);
+        if (!active && (document.activeElement === this.home || document.activeElement === this.previous))
+            this.inspect.focus({preventScroll:true});
+    }
+
     setEntering(waiting: boolean) {
         this.enter.setAttribute('aria-busy', String(waiting));
-        el('#enter span').textContent = waiting ? 'Preparing room…' : 'Enter room';
+        el('#enter span').textContent = waiting ? 'Preparing…' : 'Enter room';
     }
 
     setSound(enabled: boolean) {
@@ -94,6 +109,7 @@ export class RoomChrome {
 
     setEvening(evening: boolean) {
         document.body.classList.toggle('evening', evening);
+        el<HTMLMetaElement>('meta[name="theme-color"]').content = evening ? '#17212b' : '#f6f3eb';
         this.light.setAttribute('aria-pressed', String(evening));
         this.light.title = evening ? 'Switch to daylight' : 'Switch to evening';
     }

@@ -1,0 +1,339 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import applePark from '../../os/assets/pictures/wwdc26-ring-building-flowers.jpg';
+import { finish, plaster, wood } from './materials';
+
+type Point = [number, number, number];
+const PI = Math.PI;
+
+function item(parent: THREE.Group, name: string, x: number, z: number, yaw = 0) {
+    const group = new THREE.Group();
+    group.name = name;
+    group.position.set(x, .92, z);
+    group.rotation.y = yaw;
+    parent.add(group);
+    return group;
+}
+
+function place(group: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material,
+    x = 0, y = 0, z = 0) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+}
+
+function box(group: THREE.Group, m: THREE.Material, size: Point, at: Point, bevel = 0) {
+    return place(group, bevel ? new RoundedBoxGeometry(...size, 2, bevel) :
+        new THREE.BoxGeometry(...size), m, ...at);
+}
+
+function turned(group: THREE.Group, m: THREE.Material, path: [number, number][], steps = 40) {
+    return place(group, new THREE.LatheGeometry(path.map(([r, y]) => new THREE.Vector2(r, y)), steps), m);
+}
+
+function cord(group: THREE.Group, m: THREE.Material, points: Point[], radius: number, segments = 24) {
+    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+    return place(group, new THREE.TubeGeometry(curve, segments, radius, 7, false), m);
+}
+
+function paint(width: number, height: number, draw: (c: CanvasRenderingContext2D) => void) {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const c = canvas.getContext('2d');
+    if (!c) return null;
+    draw(c);
+    const map = new THREE.CanvasTexture(canvas);
+    map.encoding = THREE.sRGBEncoding;
+    map.anisotropy = 4;
+    return map;
+}
+
+function lamp(group: THREE.Group, brass: THREE.Material, ink: THREE.Material) {
+    const g = item(group, 'StudioLamp', -1.16, -5.23);
+    turned(g, ink, [[0, 0], [.117, 0], [.12, .006], [.12, .01], [0, .01]]);
+    turned(g, brass, [[.12, .006], [.125, .01], [.124, .018], [.115, .022], [.078, .024],
+        [.053, .028], [.04, .037], [.033, .049], [.027, .066], [.023, .091],
+        [.022, .286], [.027, .306], [.037, .325], [.042, .329], [.042, .36], [0, .36]]);
+    turned(g, ink, [[.0224, .08], [.0236, .081], [.0236, .086], [.0224, .087]]);
+    // Pressed opal glass. The flutes soften where the crown gathers at the finial.
+    const ribs = 44;
+    const glaze = paint(1024, 256, c => {
+        const wash = c.createLinearGradient(0, 0, 0, 256);
+        wash.addColorStop(0, '#cb7242');
+        wash.addColorStop(.28, '#ffb169');
+        wash.addColorStop(.62, '#fff1c4');
+        wash.addColorStop(1, '#ffd599');
+        c.fillStyle = wash;
+        c.fillRect(0, 0, 1024, 256);
+        for (let u = 0; u < 1024; u++) {
+            const shading = (1 - Math.cos(2 * PI * u * ribs / 1024)) * .068;
+            c.fillStyle = 'rgba(133,48,9,' + shading + ')';
+            c.fillRect(u, 0, 1, 256);
+        }
+    });
+    const opal = new THREE.MeshStandardMaterial({
+        color: 0xffddae, map: glaze, roughness: .33, emissive: 0xffb75b,
+        emissiveMap: glaze, emissiveIntensity: .7, side: THREE.DoubleSide,
+    });
+    opal.name = 'Opal';
+    const shade = turned(g, opal, [[.041, .351], [.123, .347], [.188, .342], [.202, .345],
+        [.21, .353], [.213, .369], [.213, .393], [.209, .419], [.2, .451], [.185, .483],
+        [.164, .515], [.138, .54], [.106, .561], [.076, .575], [.043, .584], [.019, .587],
+        [0, .587]], ribs * 6);
+    const p = shade.geometry.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), z = p.getZ(i);
+        const amp = .014 * Math.min(1, Math.hypot(x, z) * 12);
+        const s = 1 + amp * Math.cos(ribs * Math.atan2(x, z));
+        p.setXYZ(i, x * s, p.getY(i), z * s);
+    }
+    shade.geometry.computeVertexNormals();
+    // Let the light under the diffuser reach the desk.
+    shade.castShadow = false;
+    turned(g, brass, [[.019, .585], [.019, .589], [.012, .592], [.01, .601], [0, .603]]);
+    cord(g, ink, [[-.076, .011, -.053], [-.148, .005, -.089], [-.199, .004, -.153],
+        [-.187, .004, -.228], [-.147, .002, -.288], [-.143, -.117, -.31],
+        [-.157, -.52, -.326], [-.159, -.913, -.48]], .0036, 38);
+    box(g, ink, [.036, .009, .02], [.052, .028, .067], .004);
+    const switchCap = box(g, brass, [.023, .006, .016], [.052, .033, .067], .002);
+    switchCap.name = 'LampSwitch';
+    switchCap.rotation.z = -.13;
+}
+
+function radio(group: THREE.Group, brass: THREE.Material, ink: THREE.Material) {
+    const g = item(group, 'Radio', -.878, -4.84, .26);
+    for (const x of [-.097, .097]) {
+        box(g, ink, [.036, .015, .108], [x, .0075, 0], .004);
+    }
+    box(g, wood(0x894826), [.29, .166, .15], [0, .095, 0], .017);
+    box(g, brass, [.27, .147, .008], [0, .095, .075], .004);
+    box(g, ink, [.266, .143, .006], [0, .095, .078], .003);
+    // Different warp/weft values keep the grille reading as cloth at a distance.
+    const cloth = paint(512, 384, c => {
+        c.fillStyle = '#7e6045';
+        c.fillRect(0, 0, 512, 384);
+        for (let y = 0; y < 384; y += 6) {
+            c.fillStyle = '#b08e63';
+            c.fillRect(0, y, 512, 4);
+            for (let x = 0; x < 512; x += 6) {
+                c.fillStyle = (x + y) % 12 ? '#ebcd9c' : '#a48059';
+                c.fillRect(x, y, 4, 6);
+                c.fillStyle = '#f3d9b6';
+                c.fillRect(x, y, 4, 1);
+            }
+        }
+        const speaker = c.createRadialGradient(245, 196, 62, 245, 196, 184);
+        speaker.addColorStop(0, '#231a1439');
+        speaker.addColorStop(.81, '#2115114d');
+        speaker.addColorStop(1, '#21151100');
+        c.fillStyle = speaker;
+        c.fillRect(0, 0, 512, 384);
+        c.fillStyle = '#392d23';
+        c.fillRect(316, 294, 172, 66);
+        c.font = 'italic 45px Georgia,serif';
+        c.fillStyle = '#eacc8c';
+        c.fillText('Café', 353, 343);
+    });
+    const linen = new THREE.MeshStandardMaterial({ map: cloth, color: cloth ? 0xffffff : 0xbdae8c, roughness: .9 });
+    place(g, new THREE.PlaneGeometry(.171, .133), linen, -.042, .095, .0815);
+    const dial = paint(256, 128, c => {
+        c.fillStyle = '#c18e52';
+        c.fillRect(0, 0, 256, 128);
+        c.fillStyle = '#34251a';
+        for (let i = 0; i <= 40; i++) c.fillRect(8 + i * 6, 65, 2, i % 5 ? 14 : 30);
+        c.font = 'bold 24px monospace';
+        c.fillText('88  94  100  108', 9, 49);
+        c.fillStyle = '#a91e06';
+        c.fillRect(142, 3, 5, 118);
+    });
+    const tuner = new THREE.MeshStandardMaterial({ map: dial, emissiveMap: dial,
+        emissive: 0xffad56, emissiveIntensity: .44, roughness: .24 });
+    tuner.name = 'RadioDial';
+    place(g, new THREE.PlaneGeometry(.072, .034), tuner, .088, .139, .0815);
+    for (const [y, r] of [[.092, .021], [.047, .013]]) {
+        const knob = turned(g, brass, [[r * 1.11, 0], [r * 1.11, .001], [r, .003],
+            [r, .013], [.91 * r, .015], [0, .015]], 32);
+        knob.rotation.x = PI / 2;
+        knob.position.set(.088, y, .081);
+        box(g, ink, [.0017, r * .58, .0008], [.088, y + r * .48, .0964]);
+    }
+}
+
+function cup(group: THREE.Group) {
+    const g = item(group, 'Coffee', -1.214, -4.643, .41);
+    turned(g, plaster(0xac724a), [[0, 0], [.112, 0], [.112, .007], [.107, .01], [0, .01]]);
+    const glaze = finish(0x527e75, .23);
+    turned(g, glaze, [[.042, .01], [.053, .012], [.065, .022], [.074, .043],
+        [.078, .07], [.079, .126], [.078, .131], [.075, .1325], [.072, .131],
+        [.071, .127], [.071, .069], [.067, .045], [.052, .026], [0, .024]]);
+    cord(g, glaze, [[.073, .101, 0], [.098, .108, 0], [.118, .095, 0],
+        [.117, .064, 0], [.094, .044, 0], [.068, .04, 0]], .009);
+    const crema = paint(256, 256, c => {
+        const grad = c.createRadialGradient(122, 135, 48, 128, 128, 128);
+        grad.addColorStop(0, '#a86031');
+        grad.addColorStop(.83, '#92431d');
+        grad.addColorStop(.97, '#cf8646');
+        grad.addColorStop(1, '#512308');
+        c.fillStyle = grad;
+        c.fillRect(0, 0, 256, 256);
+        c.beginPath();
+        c.moveTo(129, 198);
+        c.bezierCurveTo(-35, 95, 75, 30, 128, 81);
+        c.bezierCurveTo(189, 29, 281, 97, 129, 198);
+        c.fillStyle = '#fff0d4';
+        c.fill();
+        c.strokeStyle = '#c37f45';
+        c.lineWidth = 3;
+        for (let i = 1; i <= 4; i++) {
+            const y = 92 + i * 20;
+            c.beginPath();
+            c.moveTo(39, y - 52);
+            c.quadraticCurveTo(78, y - 35, 127, y);
+            c.quadraticCurveTo(173, y - 36, 217, y - 52);
+            c.stroke();
+        }
+    });
+    const brew = new THREE.MeshStandardMaterial({ map: crema, color: crema ? 0xffffff : 0x743915, roughness: .2 });
+    place(g, new THREE.CircleGeometry(.0715, 48), brew, 0, .119).rotation.x = -PI / 2;
+}
+
+function photograph(group: THREE.Group, brass: THREE.Material) {
+    const g = item(group, 'Photograph', .87, -5.108, -.265);
+    const walnut = wood(0x73432a);
+    box(g, walnut, [.276, .033, .098], [0, .0165, 0], .005);
+    const frame = new THREE.Group();
+    g.add(frame);
+    frame.rotation.x = -.153;
+    frame.position.set(0, .021, .012);
+    box(frame, walnut, [.273, .354, .023], [0, .177, 0], .005);
+    box(frame, brass, [.258, .34, .003], [0, .177, .012], .001);
+    box(frame, finish(0xfff7e1, .87), [.251, .333, .002], [0, .177, .013], .001);
+    const image = new THREE.MeshStandardMaterial({ color: 0xfaf7f2, roughness: .56 });
+    if (typeof document !== 'undefined' && typeof Image !== 'undefined') {
+        const map = new THREE.TextureLoader().load(applePark);
+        map.encoding = THREE.sRGBEncoding;
+        map.anisotropy = 4;
+        image.map = map;
+    }
+    place(frame, new THREE.PlaneGeometry(.216, .288), image, 0, .183, .0145);
+}
+
+function pothos(group: THREE.Group) {
+    const g = item(group, 'Pothos', 1.229, -5.197);
+    const clay = plaster(0xbd633f);
+    turned(g, clay, [[.081, 0], [.12, .002], [.127, .02], [.126, .024], [.12, .024], [.115, .012],
+        [.085, .012], [.084, .024], [.117, .182], [.124, .186], [.125, .215],
+        [.121, .219], [.114, .219], [.111, .212], [.107, .174]]);
+    turned(g, finish(0x382219, .98), [[.109, .196], [0, .198]]);
+    const veins = paint(256, 256, c => {
+        const gradient = c.createLinearGradient(0, 0, 256, 22);
+        gradient.addColorStop(0, '#c3d076');
+        gradient.addColorStop(.43, '#749760');
+        gradient.addColorStop(.5, '#90ba67');
+        gradient.addColorStop(.62, '#8cb169');
+        gradient.addColorStop(1, '#cbd577');
+        c.fillStyle = gradient;
+        c.fillRect(0, 0, 256, 256);
+        c.strokeStyle = '#ebffbb50';
+        for (const side of [-1, 1]) {
+            for (let j = 1; j < 9; j++) {
+                c.beginPath();
+                c.moveTo(128, 32 * j);
+                c.quadraticCurveTo(128 + 75 * side, 32 * j - 50, 128 + 130 * side, 32 * j - 42);
+                c.stroke();
+            }
+        }
+        c.fillStyle = '#e6fea557';
+        c.fillRect(126, 0, 4, 256);
+    });
+    const leaves = [0x658332, 0x3c6827, 0x9cab4c].map(color => new THREE.MeshStandardMaterial({
+        map: veins, side: THREE.DoubleSide, color: new THREE.Color(color).multiplyScalar(veins ? 1.24 : 1),
+        roughness: .48,
+    }));
+    const stem = finish(0x607c34, .6);
+    // Rounded shoulders, a raised centre vein and a tapered, recurved tip.
+    function blade(base: THREE.Vector3, angle: number, size: number, slope: number, phase: number) {
+        const leaf = new THREE.PlaneGeometry(1, 1, 6, 10);
+        const p = leaf.getAttribute('position');
+        for (let i = 0; i < p.count; i++) {
+            const a = p.getX(i) * 2, t = p.getY(i) + .5;
+            const shoulder = Math.pow(Math.sin(PI * t), .55) * (1 - .66 * t);
+            const width = a * shoulder;
+            const x = width * .55;
+            const y = Math.sin(PI * t) * .21 - t * t * .29 + Math.abs(width) * .19 +
+                width * .08 * Math.sin(phase + t * 6);
+            const z = t - .26 * width * width;
+            p.setXYZ(i, x * size, y * size, z * size);
+        }
+        leaf.computeVertexNormals();
+        const mesh = place(g, leaf, leaves[phase % 3], base.x, base.y, base.z);
+        mesh.rotation.set(slope, angle, Math.sin(phase * 3) * .49, 'YXZ');
+    }
+    for (let j = 0; j < 15; j++) {
+        const a = j * 2.4;
+        const height = .297 + .25 * (j / 14);
+        const spread = .064 + .075 * Math.cos(1.4 * j) ** 2;
+        const x = Math.sin(a) * spread, z = Math.cos(a) * spread;
+        cord(g, stem, [[x * .32, .193, z * .28], [x * .49, height * .65 + .063, z * .48],
+            [x, height, z]], .0023, 8);
+        const yaw = x < -.04 && height < .43 ? -2.98 : a;
+        blade(new THREE.Vector3(x, height, z), yaw, .145 + .026 * Math.sin(j * .69),
+            .28 - j * .065, j);
+    }
+    const trailing: Point[] = [[.014, .204, .012], [.088, .284, .066], [.19, .229, .105],
+        [.234, .087, .124], [.256, -.07, .124], [.24, -.197, .135]];
+    cord(g, stem, trailing, .0027);
+    const vine = new THREE.CatmullRomCurve3(trailing.map(p => new THREE.Vector3(...p)));
+    for (let i = 0; i < 7; i++) {
+        blade(vine.getPointAt(.2 + .13 * i), i % 2 ? .41 : 2.41, .139 - i * .006,
+            .18 + i * .12, i);
+    }
+}
+
+function sketchbook(group: THREE.Group, brass: THREE.Material, ink: THREE.Material) {
+    const stack = item(group, 'Sketchbook', 1.018, -4.711, -.107);
+    const paper = finish(0xe7d7b8, .92);
+    function book(w: number, d: number, h: number, y: number, angle: number, cover: THREE.Material) {
+        const g = new THREE.Group();
+        stack.add(g);
+        g.position.y = y;
+        g.rotation.y = angle;
+        box(g, paper, [w - .009, h - .007, d - .01], [0, h / 2, 0], .001);
+        for (const v of [.002, h - .002]) box(g, cover, [w, .004, d], [0, v, 0], .001);
+        box(g, cover, [.009, h, d], [-w / 2 + .004, h / 2, 0], .004);
+        return g;
+    }
+    book(.39, .335, .052, 0, -.04, finish(0xa54a28, .7));
+    const notes = book(.281, .321, .035, .052, .215, finish(0x233f3a, .69));
+    box(notes, ink, [.012, .003, .322], [.104, .036, 0], .001);
+    box(notes, ink, [.012, .035, .004], [.104, .0175, .161], .001);
+    box(notes, brass, [.054, .0008, .034], [-.06, .0354, -.095]);
+    box(notes, finish(0x9d4125), [.012, .0012, .057], [-.057, .009, .176]).rotation.y = .14;
+    const pencil = new THREE.Group();
+    notes.add(pencil);
+    pencil.rotation.set(0, .88, PI / 2, 'YXZ');
+    pencil.position.set(-.008, .042, .029);
+    place(pencil, new THREE.CylinderGeometry(.007, .007, .246, 6), finish(0xe99b35, .49));
+    place(pencil, new THREE.CylinderGeometry(.0071, .0071, .024, 16), brass, 0, .132);
+    place(pencil, new THREE.CylinderGeometry(.0066, .0066, .012, 16), ink, 0, .15);
+    place(pencil, new THREE.CylinderGeometry(.0068, .001, .024, 12), paper, 0, -.135);
+    place(pencil, new THREE.CylinderGeometry(.0015, .0005, .007, 8), ink, 0, -.15);
+}
+
+export function createObjects(): THREE.Group {
+    const group = new THREE.Group();
+    group.name = 'StudioObjects';
+    const brass = finish(0xcf9755, .32, .76);
+    const ink = finish(0x24201a, .46, .23);
+    lamp(group, brass, ink);
+    radio(group, brass, ink);
+    cup(group);
+    photograph(group, brass);
+    pothos(group);
+    sketchbook(group, brass, ink);
+    return group;
+}

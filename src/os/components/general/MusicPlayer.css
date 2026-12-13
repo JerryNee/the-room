@@ -1,14 +1,14 @@
 .record-player {
-    --ink: #372e28;
-    --tint: #f3ece3;
-    --rule: #e6e0d7;
-    --teal: #765032;
+    --ink: #203732;
+    --tint: #e7eee8;
+    --rule: #dedfd6;
+    --teal: #1b695b;
     color: var(--ink);
     box-sizing: border-box;
     flex-shrink: 0;
-    width: min(100%, 760px);
+    width: min(100%, 800px);
     margin: auto;
-    padding: 18px clamp(16px, 5cqw, 40px);
+    padding: 20px clamp(16px, 5cqw, 40px);
 }
 
 .record-player button {
@@ -22,17 +22,16 @@
 .record-deck {
     display: grid;
     grid-template-columns: 31% minmax(0, 1fr);
-    gap: 6cqw;
+    gap: 8cqw;
     align-items: center;
 }
 
 .record-player .record-vinyl {
-    --label: #deb487;
     display: grid;
     place-items: center;
     justify-self: center;
     position: relative;
-    width: min(100%, 184px);
+    width: min(100%, 194px);
     aspect-ratio: 1;
     border-radius: 50%;
     background:
@@ -44,7 +43,7 @@
 .record-vinyl::after {
     content: '';
     position: absolute;
-    width: 6%;
+    width: 5%;
     aspect-ratio: 1;
     border-radius: inherit;
     background: var(--paper);
@@ -53,51 +52,106 @@
 
 .record-vinyl span {
     position: absolute;
-    display: block;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     box-sizing: border-box;
-    width: 42%;
+    width: 43%;
     aspect-ratio: 1;
-    padding-top: 6%;
-    background: var(--label);
-    color: #202327;
+    padding-block: 8%;
+    background: #ebaf66;
+    color: #392d22;
     border-radius: inherit;
-    font: 700 clamp(8px, 1.5cqw, 11px)/1.25 var(--mono);
+    box-shadow: inset 0 0 0 3px #efa451, inset 0 0 0 4px #5a392740;
+    font: 700 11px/1.25 var(--mono);
     animation: vinyl-spin 5s linear infinite paused;
 }
 
+.record-vinyl strong { font: italic 12px/1.2 Georgia, serif; }
 .record-vinyl[data-playing="true"] span { animation-play-state: running; }
+
+.record-arm {
+    pointer-events: none;
+    width: 120%;
+    height: 100%;
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 90% 12%;
+    transition: transform .52s cubic-bezier(.3, .05, .15, 1);
+    filter: drop-shadow(1px 3px 2px #190d0440);
+}
+
 .record-now { flex-direction: column; min-width: 0; }
-.record-now h2 { margin: 5px 0 8px; font: 660 clamp(24px, 5cqw, 28px)/1.15 system-ui, sans-serif; letter-spacing: -.03em; }
-.record-timeline { gap: 10px; align-items: center; font: 12px/1.4 var(--mono); }
+.record-now h2 { margin: 4px 0; font: 500 clamp(26px, 5.4cqw, 40px)/1.15 Georgia, serif; letter-spacing: -.035em; }
+.record-timeline { gap: 12px; align-items: center; font: 12px/1.4 var(--mono); }
 .record-timeline input {
+    appearance: none;
     flex: 1;
     min-width: 0;
-    height: 34px;
+    height: 38px;
     padding: 0;
     margin: 0;
     border: 0;
+    border-radius: 0;
     box-shadow: none;
-    accent-color: var(--teal);
+    background: linear-gradient(to right, var(--teal) var(--played), #d6dcd7 var(--played)) center / 100% 3px no-repeat;
     cursor: pointer;
     touch-action: pan-y;
 }
+.record-timeline input::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--teal);
+}
+.record-timeline input::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: none;
+    background: var(--teal);
+}
 
-.record-controls { justify-content: center; gap: 12px; margin-top: 10px; }
-
+.record-controls { justify-content: center; gap: clamp(2px, 2.5cqw, 20px); margin-top: 4px; }
 .record-controls button {
     display: grid;
     place-items: center;
     width: 44px;
     height: 44px;
     border-radius: 50%;
+    transition: transform 150ms, background-color 150ms;
 }
 
 .record-controls button:hover { background: var(--tint); }
-.record-controls button:nth-child(2) { background: var(--ink); color: white; }
-.record-controls button:nth-child(2):hover { background: var(--teal); }
-.record-controls svg { width: 24px; height: 24px; fill: currentColor; }
+.record-controls button:active { transform: scale(.92); }
+.record-controls .record-play { background: var(--ink); color: white; }
+.record-controls .record-play:hover { background: var(--teal); }
+.record-controls svg { width: 23px; height: 23px; fill: currentColor; }
+.record-controls [data-repeat] { color: var(--teal); position: relative; }
+.record-controls [data-repeat="off"] { color: var(--muted); }
+.record-controls [data-repeat]:not([data-repeat="off"])::after {
+    content: '';
+    position: absolute;
+    bottom: 5px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--teal);
+}
+
+.record-now .record-unmute {
+    align-self: center;
+    color: #805021;
+    font: 550 13px/1.3 system-ui, sans-serif;
+    min-height: 36px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 .record-player [role="alert"] { color: #993e2c; margin-top: 12px; }
-.record-player ol { margin: 16px 0 0; padding: 0; list-style: none; }
+.record-player ol { margin: 20px 0 0; padding: 0; list-style: none; }
 .record-player li { margin: 0; border-top: 1px solid var(--rule); }
 
 .record-player li button {
@@ -105,21 +159,52 @@
     align-items: center;
     gap: clamp(8px, 2.5cqw, 18px);
     width: 100%;
-    min-height: 44px;
+    min-height: 48px;
     padding: 10px clamp(6px, 2cqw, 12px);
     font-weight: 550;
     text-align: left;
+    transition: background-color .15s;
 }
 
 .record-player li button[aria-current],
 .record-player li button:hover { background: var(--tint); color: var(--teal); }
 .record-player li span { flex: 0 0 2ch; font: 13px var(--mono); }
-.record-player small { margin-left: auto; color: var(--muted); font-weight: 400; text-align: right; }
+.record-player li small { margin-left: auto; color: var(--muted); font-weight: 400; text-align: right; }
+.record-player time { font: 12px var(--mono); }
+@container file (max-width: 620px) {
+    .record-vinyl strong { font-size: 10px; }
+}
 
 @container file (max-width: 500px) {
-    .record-deck { grid-template-columns: 1fr; gap: 18px; }
-    .record-player .record-vinyl { width: min(160px, 50%); }
+    .record-deck { grid-template-columns: 1fr; gap: 22px; }
+    .record-player .record-vinyl { width: min(184px, 52%); }
     .record-now { text-align: center; }
+    .record-now h2 { font-size: 33px; }
+    .record-player li button { font-size: 14px; }
+}
+@container file (max-width: 350px) {
+    .record-player li small { display: none; }
+    .record-player time { margin-left: auto; }
+}
+
+/* Split the deck and queue in a short window or when a phone turns sideways. */
+@container file (min-width: 620px) and (max-height: 450px) {
+    .record-player {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        padding: 8px 18px;
+        gap: 4cqw;
+    }
+    .record-deck { grid-template-columns: 1fr; gap: 8px; }
+    .record-now { text-align: center; }
+    .record-now h2 { font-size: 26px; margin-bottom: 0; }
+    .record-now .record-timeline { gap: 6px; }
+    .record-controls { gap: 8px; margin: 0; }
+    .record-player .record-vinyl { width: clamp(58px, 100cqh - 198px, 140px); }
+    .record-vinyl :is(strong, small) { display: none; }
+    .record-player ol { margin: auto 0; }
+    .record-player li button { padding: 8px; gap: 10px; font-size: 14px; }
+    .record-player [role="alert"] { grid-column: 1 / -1; grid-row: 2; }
 }
 
 @keyframes vinyl-spin { to { transform: rotate(1turn); } }

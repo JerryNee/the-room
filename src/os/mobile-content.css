@@ -72,3 +72,61 @@
         min-height: 44px;
     }
 }
+
+/* The game may be in a small floating window on a wide desktop. */
+.wordle-page { container: board / size; }
+.wordle-game__header h2 { letter-spacing: -.035em; }
+.wordle-game .wordle-key {
+    border-radius: 8px;
+    background-image: none;
+    background-color: #e6ece8;
+    border-color: #cad4ce;
+    box-shadow: 0 1px 1px #123f3820;
+}
+.wordle-game .wordle-key:hover { background-color: #d5e1d9; }
+.wordle-game .wordle-key:active { transform: translateY(1px); }
+.wordle-game .wordle-tile {
+    border-radius: 7px;
+    border: 1px solid #b7c6bf !important;
+    box-shadow: none;
+}
+@container board (max-height: 650px) {
+    .wordle-game .wordle-game__header { padding-top: 10px !important; }
+    .wordle-game .wordle-game__header h2 { font-size: 24px; }
+    .wordle-game .wordle-game__header p { font-size: 14px; }
+    .wordle-game .wordle-tile {
+        width: clamp(24px, 16.66cqh - 44px, 48px) !important;
+        height: clamp(24px, 16.66cqh - 44px, 48px) !important;
+        margin: 3px !important;
+    }
+    .wordle-game .wordle-keyboard { gap: 4px; padding: 0 4px 8px !important; }
+    .wordle-game .wordle-keyboard__row { gap: 4px; }
+    .wordle-game .wordle-key {
+        height: 44px;
+        margin: 0 !important;
+        padding-block: 4px !important;
+    }
+}
+@container board (max-height: 420px) and (min-width: 540px) {
+    .wordle-game .wordle-game__body {
+        flex-direction: row !important;
+        align-items: center;
+        padding: 0 3cqw;
+        gap: 1cqw;
+    }
+    .wordle-game .wordle-game__board { margin: 0 !important; }
+    .wordle-game .wordle-tile {
+        width: clamp(22px, 16cqh - 18px, 38px) !important;
+        height: clamp(22px, 16cqh - 18px, 38px) !important;
+        margin: 2px !important;
+    }
+    .wordle-game .wordle-keyboard { width: 62cqw; }
+    .wordle-game .wordle-keyboard__row { width: 100%; justify-content: center; }
+    .wordle-game .wordle-key {
+        flex: 1;
+        max-width: 44px;
+        min-width: 0 !important;
+        padding-inline: 1px !important;
+    }
+    .wordle-game .wordle-key p { font-size: 12px; }
+}

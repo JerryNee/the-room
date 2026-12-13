@@ -668,15 +668,15 @@ export const ContactCard: React.FC<WindowAppProps> = (props) => {
 };
 
 const tracks = [
-    { src: windowSeat, title: 'Window Seat', kind: 'Lo-fi jazz' },
-    { src: almondLatte, title: 'Almond Latte', kind: 'Bossa nova' },
-    { src: afterTheRain, title: 'After the Rain', kind: 'Mellow beats' },
-    { src: lastCup, title: 'Last Cup', kind: 'Lounge jazz' },
+    { src: windowSeat, title: 'Window Seat', seconds: 181, kind: 'Lo-fi jazz' },
+    { src: almondLatte, title: 'Almond Latte', seconds: 177, kind: 'Bossa nova' },
+    { src: afterTheRain, title: 'After the Rain', seconds: 169, kind: 'Mellow beats' },
+    { src: lastCup, title: 'Last Cup', seconds: 142, kind: 'Lounge jazz' },
 ];
 
 export const MusicDisk: React.FC<WindowAppProps> = (props) => (
     <FileWindow {...props} title="Music Disk" icon="musicDiskIcon" top={96}
-        left={274} width={720} height={478} bottomLeftText={formatItemCount(tracks.length, 'track')}>
+        left={274} width={720} height={510} bottomLeftText={formatItemCount(tracks.length, 'track')}>
         <MusicPlayer album="Café Hours" tracks={tracks} />
     </FileWindow>
 );
@@ -718,6 +718,16 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
             ? selectedAlbum.photos[selectedPhotoIndex] || null
             : null;
     const isViewerOpen = Boolean(selectedPhoto);
+
+    useEffect(() => {
+        if (selectedPhotoIndex === null) return;
+        const strip = viewerRef.current?.querySelector<HTMLElement>('.photos-filmstrip');
+        const selected = strip?.querySelector<HTMLElement>('[aria-current]');
+        if (strip && selected) {
+            // Scroll only the strip, never the page hosting the monitor.
+            strip.scrollLeft = selected.offsetLeft - (strip.clientWidth - selected.offsetWidth) / 2;
+        }
+    }, [selectedPhotoIndex]);
 
     useEffect(() => {
         if (selectedAlbum) {
@@ -867,7 +877,7 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
             viewerRef.current?.querySelectorAll<HTMLButtonElement>(
                 'button:not(:disabled)'
             ) || []
-        );
+        ).filter(button => button.getClientRects().length > 0);
         if (!controls.length) return;
 
         event.preventDefault();
@@ -1154,6 +1164,18 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                             >
                                 <span aria-hidden="true">›</span>
                             </button>
+                            {selectedAlbum.photos.length > 1 && (
+                                <nav className="photos-filmstrip" aria-label="Album thumbnails">
+                                    {selectedAlbum.photos.map((photo, index) => (
+                                        <button key={photo.src} type="button"
+                                            aria-label={`Show photo ${index + 1}: ${photo.alt}`}
+                                            aria-current={selectedPhotoIndex === index ? 'true' : undefined}
+                                            onClick={() => setSelectedPhotoIndex(index)}>
+                                            <img src={photo.src} alt="" decoding="async" />
+                                        </button>
+                                    ))}
+                                </nav>
+                            )}
                         </div>
                     </div>
                 ) : null}

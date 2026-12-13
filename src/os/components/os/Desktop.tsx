@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, use
 import Toolbar from './Toolbar';
 import DesktopShortcut from './DesktopShortcut';
 import { AppId, appNames } from './AppIcon';
+import { DesktopAudio, type Playback } from './DesktopAudio';
 import '../../mobile-content.css';
 import '../../mobile-shell.css';
 
@@ -27,7 +28,9 @@ const applications = {
 } satisfies Record<AppId, React.ComponentType<WindowAppProps>>;
 
 const ShutdownSequence = lazy(() => import('./ShutdownSequence'));
-const appIds = Object.keys(applications) as AppId[];
+const dock: AppId[] = ['projects', 'photos', 'music', 'contact'];
+const files = (Object.keys(applications) as AppId[]).filter(id => !dock.includes(id));
+const appIds = [...dock, ...files];
 function isApp(id: unknown): id is AppId {
     return typeof id === 'string' && Object.prototype.hasOwnProperty.call(applications, id);
 }
@@ -75,10 +78,21 @@ function Desktop() {
     const [stack, setStack] = useState<OpenApp[]>([]);
     const [shutdown, setShutdown] = useState(false);
     const [numShutdowns, setNumShutdowns] = useState(0);
+    const [roomMuted, setRoomMuted] = useState(false);
+    const [song, setSong] = useState('');
+    const report = useCallback(({ title, playing }: Playback) => {
+        setSong(playing ? title : '');
+        if (window.parent !== window) {
+            window.parent.postMessage({ type: 'os:music', title, playing }, location.origin);
+        }
+    }, []);
     const desktop = useRef<HTMLDivElement>(null);
+    const exits = useRef(new Map<AppId, Animation>());
     const restoreFocus = useRef<AppId | null>(null);
     const active = stack.filter(app => !app.minimized).pop()?.id;
     const open = useCallback((id: AppId) => {
+        exits.current.get(id)?.cancel();
+        exits.current.delete(id);
         setShutdown(false);
         setStack(current => raise(current, id));
     }, []);
@@ -92,6 +106,9 @@ function Desktop() {
             if (event.origin !== location.origin || event.source !== window.parent) return;
             if (event.data?.type === 'room:open' && isApp(event.data.app)) {
                 open(event.data.app);
+            }
+            if (event.data?.type === 'room:mute' && typeof event.data.muted === 'boolean') {
+                setRoomMuted(event.data.muted);
             }
         };
         const fromApp = (event: CustomEvent) => {
@@ -125,7 +142,8 @@ function Desktop() {
         restoreFocus.current = null;
     }, [stack]);
 
-    const dismiss = (id: AppId, minimize = false) => {
+    const finishDismiss = (id: AppId, minimize: boolean) => {
+        exits.current.delete(id);
         restoreFocus.current = id;
         setStack(current => minimize
             ? current.map(app => app.id === id ? { id, minimized: true } : app)
@@ -133,6 +151,32 @@ function Desktop() {
         if (location.hash === '#' + id) {
             history.replaceState(history.state, '', location.pathname + location.search);
         }
+    };
+
+    const dismiss = (id: AppId, minimize = false) => {
+        const frame = desktop.current?.querySelector<HTMLElement>(
+            `.os-window-layer[data-app="${id}"] .os-window`
+        );
+        if (!frame?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            finishDismiss(id, minimize);
+            return;
+        }
+        if (exits.current.has(id)) return;
+        const tab = desktop.current?.querySelector<HTMLElement>(`.os-toolbar-tab[data-app="${id}"]`);
+        const bounds = frame.getBoundingClientRect();
+        const target = tab?.getBoundingClientRect();
+        const transform = minimize && target
+            ? `translate(${target.x + target.width / 2 - bounds.x - bounds.width / 2}px,
+                ${target.y + target.height / 2 - bounds.y - bounds.height / 2}px) scale(.12)`
+            : 'translateY(6px) scale(.97)';
+        const exit = frame.animate([{ opacity: 1 }, { transform, opacity: 0 }], {
+            duration: minimize ? 230 : 130, easing: 'cubic-bezier(.4, 0, .25, 1)', fill: 'forwards',
+        });
+        exits.current.set(id, exit);
+        exit.onfinish = () => {
+            exit.cancel();
+            finishDismiss(id, minimize);
+        };
     };
 
     if (shutdown) {
@@ -144,62 +188,73 @@ function Desktop() {
     }
 
     return (
-        <div className="os-desktop" ref={desktop}>
-            <div className="os-shortcuts" role="group" aria-label="Applications">
-                {appIds.map(id => (
-                    <DesktopShortcut key={id} id={id} onOpen={() => open(id)} />
-                ))}
+        <DesktopAudio.Provider value={{ roomMuted, report }}>
+            <div className="os-desktop" ref={desktop}>
+                <div className="os-shortcuts" role="group" aria-label="Applications">
+                    {files.map(id => (
+                        <DesktopShortcut key={id} id={id} onOpen={() => open(id)} />
+                    ))}
+                </div>
+                <nav className="os-dock" aria-label="Dock">
+                    {dock.map(id => (
+                        <DesktopShortcut key={id} id={id} onOpen={() => open(id)}
+                            running={stack.some(app => app.id === id)} />
+                    ))}
+                </nav>
+                <button
+                    className="os-photo-credit"
+                    type="button"
+                    onClick={() => open('photos')}
+                    aria-label="Open photos from Lake Yamanaka and other places"
+                >
+                    <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor"
+                        strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3.5 6H6l1.5-2.5h5L14 6h2.5a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" />
+                        <circle cx="10" cy="10.8" r="3.3" />
+                    </svg>
+                    Lake Yamanaka, Japan
+                </button>
+                {stack.map(({ id, minimized }, index) => {
+                    const Application = applications[id];
+                    return (
+                        <div
+                            className={`os-window-layer${id === active ? ' is-active' : ''}`}
+                            key={id}
+                            data-app={id}
+                            tabIndex={-1}
+                            hidden={minimized}
+                            style={{ zIndex: index + 1 }}
+                        >
+                            <AppBoundary id={id} close={() => dismiss(id)}>
+                                <Suspense fallback={
+                                    <div className="os-opening" role="status">Opening {appNames[id]}…</div>
+                                }>
+                                    <Application
+                                        onInteract={() => open(id)}
+                                        onMinimize={() => dismiss(id, true)}
+                                        onClose={() => dismiss(id)}
+                                    />
+                                </Suspense>
+                            </AppBoundary>
+                        </div>
+                    );
+                })}
+                <Toolbar
+                    windows={appIds.filter(id => stack.some(app => app.id === id))}
+                    active={active}
+                    song={song}
+                    open={open}
+                    toggle={id => active === id ? dismiss(id, true) : open(id)}
+                    shutdown={() => {
+                        exits.current.forEach(exit => exit.cancel());
+                        exits.current.clear();
+                        setStack([]);
+                        setNumShutdowns(count => Math.min(10, count + 1));
+                        setShutdown(true);
+                    }}
+                />
             </div>
-            <button
-                className="os-photo-credit"
-                type="button"
-                onClick={() => open('photos')}
-                aria-label="Open photos from Lake Yamanaka and other places"
-            >
-                <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor"
-                    strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M3.5 6H6l1.5-2.5h5L14 6h2.5a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" />
-                    <circle cx="10" cy="10.8" r="3.3" />
-                </svg>
-                Lake Yamanaka, Japan
-            </button>
-            {stack.map(({ id, minimized }, index) => {
-                const Application = applications[id];
-                return (
-                    <div
-                        className={`os-window-layer${id === active ? ' is-active' : ''}`}
-                        key={id}
-                        data-app={id}
-                        tabIndex={-1}
-                        hidden={minimized}
-                        style={{ zIndex: index + 1 }}
-                    >
-                        <AppBoundary id={id} close={() => dismiss(id)}>
-                            <Suspense fallback={
-                                <div className="os-opening" role="status">Opening {appNames[id]}…</div>
-                            }>
-                                <Application
-                                    onInteract={() => open(id)}
-                                    onMinimize={() => dismiss(id, true)}
-                                    onClose={() => dismiss(id)}
-                                />
-                            </Suspense>
-                        </AppBoundary>
-                    </div>
-                );
-            })}
-            <Toolbar
-                windows={appIds.filter(id => stack.some(app => app.id === id))}
-                active={active}
-                open={open}
-                toggle={id => active === id ? dismiss(id, true) : open(id)}
-                shutdown={() => {
-                    setStack([]);
-                    setNumShutdowns(count => Math.min(10, count + 1));
-                    setShutdown(true);
-                }}
-            />
-        </div>
+        </DesktopAudio.Provider>
     );
 }
 

@@ -35,12 +35,14 @@ export default function AppIcon({ id }: { id: AppId }) {
         switch (id) {
             case 'projects':
                 return <>
-                    {gradient('#93e6ff', '#439be8')}
-                    <path fill="#2680c4" d="M3 14a5 5 0 0 1 5-5h14c4 0 7 6 11 6h23a5 5 0 0 1 5 5v29a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Z" />
-                    <rect x="7" y="18" width="50" height="31" rx="3" fill="#d7eeff" />
+                    {gradient('#89d5bf', '#3d9484')}
+                    <path fill="#256157" d="M3 14a5 5 0 0 1 5-5h14c4 0 7 6 11 6h23a5 5 0 0 1 5 5v29a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Z" />
+                    <rect x="7" y="18" width="50" height="31" rx="3" fill="#dbe4df" />
                     <rect x="9" y="21" width="46" height="29" rx="3" fill="white" />
-                    <path d="M6 25h52q5 0 4 6l-2 19q-.6 6-6 6H10q-5.4 0-6-6L2 31q-1-6 4-6Z" fill={base} stroke="#c8efff" strokeWidth=".8" />
+                    <path d="M6 25h52q5 0 4 6l-2 19q-.6 6-6 6H10q-5.4 0-6-6L2 31q-1-6 4-6Z" fill={base} stroke="#b6e7d8" strokeWidth=".8" />
                     <path d="M7 26h50" stroke="#fff" opacity=".6" />
+                    <path d="m28 35-6 5 6 5m8-10 6 5-6 5m-2-13-4 16" fill="none"
+                        stroke="#e7fff9" strokeWidth="2" />
                 </>;
             case 'resume':
                 return <>
@@ -48,7 +50,7 @@ export default function AppIcon({ id }: { id: AppId }) {
                     <path d="M12 9a5 5 0 0 1 5-5h22l13 13v38a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5Z" fill={base} />
                     <path d="M39 4v10a4 4 0 0 0 4 4h9Z" fill="#c5cfdf" />
                     <path d="M20 18h12m-12 7h23m-23 6h19" stroke="#94a9bb" strokeWidth="2.5" />
-                    <rect x="7" y="37" width="38" height="18" rx="4" fill="#d64643" />
+                    <rect x="7" y="37" width="38" height="18" rx="4" fill="#ba5241" />
                     <text x="26" y="50.4" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fff">PDF</text>
                 </>;
             case 'contact':
@@ -65,7 +67,7 @@ export default function AppIcon({ id }: { id: AppId }) {
                 </>;
             case 'showcase':
                 return <>
-                    {gradient('#488b9c', '#1a4555')}
+                    {gradient('#71bda9', '#1a4942')}
                     <rect x="5" y="9" width="54" height="46" rx="8" fill={base} stroke="#afe3e8" />
                     <path d="m32 16 14 8v16l-14 8-14-8V24Zm0 16 14-8m-28 0 14 8v16" stroke="#b8fff3" strokeWidth="2.2" fill="none" />
                     <path d="m32 16 14 8-14 8-14-8Z" fill="#d4fafa" opacity=".7" />
@@ -75,11 +77,11 @@ export default function AppIcon({ id }: { id: AppId }) {
                     {gradient('#fafaf8', '#d9e4ed')}
                     <rect x="10" y="5" width="44" height="54" rx="6" fill={base} />
                     <path stroke="#a5b7c5" strokeWidth="2" d="M18 32h28m-28 7h28m-28 7h16" />
-                    <text x="17" y="25" fontFamily="Georgia, serif" fontWeight="bold" fontSize="19" fill="#365769">Aa</text>
+                    <text x="17" y="25" fontFamily="Georgia, serif" fontWeight="bold" fontSize="19" fill="#365769">JN</text>
                 </>;
             case 'research':
                 return <>
-                    {gradient('#f4be68', '#de762c')}
+                    {gradient('#f6c777', '#bf6b35')}
                     <rect x="10" y="6" width="45" height="53" rx="6" fill="#ab4f26" />
                     <rect x="13" y="8" width="41" height="49" rx="4" fill="#fff5e6" />
                     <rect x="10" y="5" width="45" height="49" rx="6" fill={base} />
@@ -107,7 +109,7 @@ export default function AppIcon({ id }: { id: AppId }) {
                     <circle cx="32" cy="32" r="28" fill={base} stroke="#818390" />
                     {[16, 20, 24].map(r => <circle key={r} cx="32" cy="32" r={r} fill="none" stroke="#d7d7eb" opacity=".22" />)}
                     <path d="M32 32 16 10Q23 5 31 5Zm0 0 17 21q-7 6-15 6Z" fill="#fff" opacity=".18" />
-                    <circle cx="32" cy="32" r="12" fill="#f57464" />
+                    <circle cx="32" cy="32" r="12" fill="#efad5d" />
                     <circle cx="32" cy="32" r="3" fill="#333243" />
                 </>;
             case 'games':
@@ -130,14 +132,14 @@ export default function AppIcon({ id }: { id: AppId }) {
                 </>;
             case 'jerryordle':
                 return <>
-                    {gradient('#8dcc81', '#49935b')}
+                    {gradient('#8eae6c', '#456751')}
                     <rect x="7" y="7" width="50" height="50" rx="10" fill={base} stroke="#b5e4a9" />
                     <path d="M26 19h17m-6 0v18a9 9 0 0 1-18 0" stroke="#fff" strokeWidth="5.5" fill="none" />
                 </>;
             case 'credits':
                 return <>
-                    {gradient('#ffedc8', '#ffc54f')}
-                    <path d="m19 33-8 24 11-4 5 7 6-22 6 22 5-7 10 4-8-24" fill="#d94e49" />
+                    {gradient('#f9efc1', '#e7ae58')}
+                    <path d="m19 33-8 24 11-4 5 7 6-22 6 22 5-7 10 4-8-24" fill="#c16a56" />
                     <circle cx="32" cy="25" r="21" fill={base} stroke="#ffe8ad" />
                     <circle cx="32" cy="25" r="16" stroke="#da9e42" fill="none" />
                     <path d="m32 13 3.5 7 8 1.5-5.8 5.7 1.3 8-7-3.7-7 3.7 1.3-8-5.8-5.7 8-1.5Z" fill="#bd7c32" />

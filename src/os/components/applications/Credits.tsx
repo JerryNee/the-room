@@ -16,7 +16,7 @@ const CREDITS = [
         ],
     },
     {
-        title: '3D Asset Artists',
+        title: '3D assets from the original room',
         rows: [
             ['Ibrahim.Bhl', 'Mac Studio'],
             ['crumhirnd', 'Studio Display'],
@@ -36,6 +36,7 @@ const CREDITS = [
                 'Room ambience, door, and transition audio',
             ],
             ['Jianwei Ni', 'Audio editing, mixing, and integration'],
+            ['Café Hours', 'Four original instrumentals for Music Disk'],
             ['Three.js · React · Framer Motion', 'Core web technology'],
         ],
     },
