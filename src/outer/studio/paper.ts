@@ -88,15 +88,14 @@ export function paperBack(index: number, w: number, h: number) {
         );
         pen('M-46 31 H46 M-42 26 H-26 M26 26 H42 M-22 -31 L-26 28 M22 -31 L26 28', 2.5);
     } else if (index === 1) {
-        pen(
-            'M-64 7 Q-37 -1 -11 -36 L9 -36 Q30 -4 64 7 M-61 7 L-40 -8 L-27 -7 M40 -4 L52 -10 L68 2 M-31 -13 L-15 -22 L-9 -16 L4 -24 L11 -21 L18 -24 L30 -11',
-            3.3,
-        );
-        pen('M-64 28 C-42 28 -44 -4 -24 -4 S-6 27 11 27 S24 10 41 10 Q55 10 64 24', 4);
-        pen('M-47 20 V33 M-35 0 V33 M-24 -4 V33 M-13 1 V33 M-2 20 V33 M21 23 V33 M32 12 V33 M45 11 V33 M-52 33 H52', 2.3);
-        g.beginPath();
-        g.arc(35, -35, 9, 0, tau);
-        g.fill();
+        g.save();
+        g.translate(0, -10);
+        for (let arm = 0; arm < 6; arm++) {
+            pen('M8 0 H55 M43 -13 L30 0 L43 13 M26 -8 L18 0 L26 8', 4.5);
+            pen('M8 0 L4 6.93', 3);
+            g.rotate(tau / 6);
+        }
+        g.restore();
     } else if (index === 2) {
         for (const [x, y, r, n] of [
             [-12, -19, 44, 19],

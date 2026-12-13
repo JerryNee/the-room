@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { photographs } from './photographs';
+import { photographs, printCrop } from './photographs';
 import { finish, plaster, wood } from './materials';
 
 type Surface = THREE.Material;
@@ -147,7 +147,7 @@ function wall(parent: THREE.Group, iron: Surface, brass: Surface) {
         box(frame, brass, sign * .539, 0, .022, .003, 1.44, .003);
     }
 
-    const photos = group(parent, 'JapanPrints', 0, 0, -6.44);
+    const photos = group(parent, 'TravelPrints', 0, 0, -6.44);
     const paperStock = finish(0xeee6d5, .93);
     const line = wood(0x765039);
     box(photos, line, -.167, 2.61, -.028, 1.62, .032, .034, .004);
@@ -169,7 +169,8 @@ function wall(parent: THREE.Group, iron: Surface, brass: Surface) {
             ctx.fillRect(0, 0, u, v);
             if (typeof Image === 'undefined') return;
             stock.userData.original = new THREE.ImageLoader().load(url, (image) => {
-                ctx.drawImage(image, 0, 0, u, v);
+                const crop = printCrop(index);
+                ctx.drawImage(image, 0, image.height * crop.inset, image.width, image.height * crop.height, 0, 0, u, v);
                 map.needsUpdate = true;
             });
         });

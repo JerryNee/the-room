@@ -95,11 +95,11 @@ for (const [width, height] of viewports) {
         assert.ok(min.x > -1 && max.x < 1 && min.y > -.94 && max.y < .92, id+' clipped '+name);
         if (name === 'Display') assert.ok((max.x-min.x)/2 > (portrait ? .33 : .185),id+' screen too small');
     }
-    for (const name of ['Uji','FujiQ','Sapporo','DeskFrame','PocketJournal']) {
+    for (const name of ['Uji','WinterPark','Sapporo','DeskFrame','PocketJournal']) {
         const center = bounds(name).getCenter(new THREE.Vector3()).project(camera);
         assert.ok(Math.abs(center.x)<.972 && Math.abs(center.y)<.95, id+' unreachable '+name);
     }
-    const details = [['Coffee','Radio'],[],['JapanPrints'],['Rangefinder'],['KeyboardModel'],
+    const details = [['Coffee','Radio'],[],['TravelPrints'],['Rangefinder'],['KeyboardModel'],
         ['VolumeKnob','TuneKnob','Radio'],['PocketJournal']];
     assert.equal(poses.length,details.length+1);
     details.forEach((names,i) => {

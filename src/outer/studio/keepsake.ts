@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { paperBack } from './paper';
-import { photographs } from './photographs';
+import { photographs, printCrop } from './photographs';
 import { wood } from './materials';
 
 function add(parent: T.Group, geo: T.BufferGeometry, mat: T.Material, x: number, y: number, z: number) {
@@ -42,6 +42,9 @@ export function keepsake(i: number, part: T.Object3D) {
     // The room already decoded the original. Reuse its pixels even if the
     // pinned version uses a small canvas for the distant shot.
     const image = part.userData.original ? canvasTex(part.userData.original) : new T.TextureLoader().load(item.url);
+    const crop = printCrop(i);
+    image.repeat.y = crop.height;
+    image.offset.y = crop.inset;
     image.encoding = T.sRGBEncoding;
     image.anisotropy = 8;
     const rim = framed ? 0.019 : 0.0;

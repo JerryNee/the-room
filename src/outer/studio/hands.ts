@@ -8,7 +8,7 @@ export type Target = number | 'computer' | 'lamp' | 'radio' | 'body' | 'volume' 
 const roles: Record<string, Target> = {
     Display:'computer', KeyboardModel:'computer', MouseModel:'computer', MacStudioModel:'computer',
     StudioLamp:'lamp', Radio:'radio', Coffee:'coffee', 'The Quad':'window',
-    TeakCabinet:'shelf', Rangefinder:'shelf', FujiPrint:'poster', JapanPrints:'poster',
+    TeakCabinet:'shelf', Rangefinder:'shelf', FujiPrint:'poster', TravelPrints:'poster',
     Sketchbook:'journal', WritingPad:'pad',
 };
 
