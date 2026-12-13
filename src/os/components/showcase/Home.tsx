@@ -1,94 +1,47 @@
-import React from 'react';
-import { Link } from '../general';
+import { projects } from '../../../config/projects';
+import portrait from '../../assets/pictures/jianwei.webp';
+import badge from '../../assets/pictures/wwdc26-badge-apple-park.jpg';
+import { Arrow, ResumeDownload } from './Actions';
 
-import forhire from '../../assets/pictures/forHireGif.gif';
-import { useNavigate } from 'react-router';
+interface HomeProps {
+    onProjects: () => void;
+    onAbout: () => void;
+}
 
-export interface HomeProps {}
-
-const Home: React.FC<HomeProps> = (props) => {
-    const navigate = useNavigate();
-
-    const goToContact = () => {
-        navigate('/contact');
-    };
-
+export default function Home({ onProjects, onAbout }: HomeProps) {
+    const [featured] = projects;
     return (
-        <div className="showcase-home" style={styles.page}>
-            <div className="showcase-home__header" style={styles.header}>
-                <h1 className="showcase-home__name" style={styles.name}>Jianwei Ni</h1>
-                <h2>CS & Statistics @ UIUC</h2>
+        <>
+            <div className="folio-intro">
+                <header>
+                    <span className="folio-label">CS &amp; Statistics · UIUC</span>
+                    <h1>Jianwei Ni</h1>
+                    <p>
+                        I build mixed reality tools for medical training and
+                        study when an AI tutor should speak up.
+                    </p>
+                    <div className="folio-actions">
+                        <button className="folio-button" onClick={onAbout}>
+                            About me <Arrow />
+                        </button>
+                        <ResumeDownload />
+                    </div>
+                </header>
+                <div className="folio-prints">
+                    <img src={portrait} alt="Jianwei Ni" />
+                    <img src={badge} alt="My WWDC26 badge at Apple Park" />
+                </div>
             </div>
-            <div className="showcase-home__links" style={styles.buttons}>
-                <Link containerStyle={styles.link} to="about" text="ABOUT" />
-                <Link
-                    containerStyle={styles.link}
-                    to="experience"
-                    text="EXPERIENCE"
-                />
-                <Link
-                    containerStyle={styles.link}
-                    to="projects"
-                    text="PROJECTS"
-                />
-                <Link
-                    containerStyle={styles.link}
-                    to="contact"
-                    text="CONTACT"
-                />
-            </div>
-            <div className="showcase-home__footer" style={styles.forHireContainer} onMouseDown={goToContact}>
-                {/* <img src={forhire} alt="" /> */}
-            </div>
-        </div>
+            <button className="folio-feature" onClick={onProjects}>
+                <img src={featured.image} alt="" />
+                <span>
+                    <span className="folio-label">Featured project</span>
+                    <strong>{featured.name}</strong>
+                </span>
+                <span className="folio-link">
+                    <span>View projects</span> <Arrow />
+                </span>
+            </button>
+        </>
     );
-};
-
-const styles: StyleSheetCSS = {
-    page: {
-        left: 0,
-        right: 0,
-        top: 0,
-        position: 'absolute',
-        justifyContent: 'center',
-        alignItems: 'center',
-        flexDirection: 'column',
-        height: '100%',
-    },
-    header: {
-        textAlign: 'center',
-        marginBottom: 64,
-        marginTop: 64,
-
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    buttons: {
-        justifyContent: 'space-between',
-    },
-    image: {
-        width: 800,
-    },
-    link: {
-        padding: 16,
-    },
-    nowHiring: {
-        backgroundColor: 'red',
-        padding: 16,
-    },
-    forHireContainer: {
-        marginTop: 64,
-        width: '100%',
-        justifyContent: 'center',
-        alignItems: 'center',
-        cursor: 'pointer',
-    },
-    name: {
-        fontSize: 72,
-        marginBottom: 16,
-        lineHeight: 0.9,
-    },
-};
-
-export default Home;
+}

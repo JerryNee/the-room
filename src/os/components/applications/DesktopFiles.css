@@ -1,0 +1,382 @@
+.desktop-file-page {
+    --paper: #fcfbf8;
+    --ink: #1b2928;
+    --muted: #5e696a;
+    --tint: #edf2ef;
+    --rule: #dee5e1;
+    --teal: #126c63;
+    --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    container: file / inline-size;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.5 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.desktop-file-page[data-layout="reader"],
+.desktop-file-page[data-layout="gallery"] {
+    overflow: hidden;
+}
+
+.desktop-file-page :where(button, a) {
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.desktop-file-page :where(a) {
+    color: var(--teal);
+    text-decoration: none;
+}
+
+.desktop-file-page :where(a, button, input):focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+}
+
+.desktop-file-page :is(.file-sheet, .file-case) :is(p, h2, h3, h4, dd, a, strong) {
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-touch-callout: default;
+}
+
+.file-sheet,
+.file-case {
+    box-sizing: border-box;
+    padding: clamp(20px, 4cqw, 36px);
+}
+
+.file-sheet {
+    flex-shrink: 0;
+    width: min(100%, 830px);
+    margin-inline: auto;
+}
+
+.file-sheet h2,
+.file-case h2 {
+    margin: 5px 0 14px;
+    font: 680 clamp(28px, 4.4cqw, 36px)/1.12 system-ui, sans-serif;
+    letter-spacing: -.037em;
+    text-wrap: balance;
+}
+
+.file-sheet p,
+.file-case p { color: #404d50; line-height: 1.55; }
+
+.desktop-file-page .file-caption {
+    font: 600 11px/1.45 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--teal);
+}
+
+.file-link,
+.file-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0;
+    color: var(--teal);
+    background: none;
+    border: none;
+    font: 600 14px/1.3 system-ui, sans-serif;
+    text-decoration: none;
+}
+
+.file-link > span { transition: transform 160ms ease; }
+.file-link:hover > span { transform: translateX(3px); }
+
+.file-primary {
+    padding: 0 14px;
+    border-radius: 8px;
+    background: var(--teal);
+    color: white;
+}
+
+.file-primary:hover { background: #0d4f4a; }
+
+.file-sheet a:hover,
+.file-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.file-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 20px;
+    margin-top: 18px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+}
+
+/* Two-pane project folder, with a single reading pane at any size. */
+.file-projects {
+    display: grid;
+    grid-template-columns: clamp(210px, 27%, 270px) minmax(0, 1fr);
+    height: 100%;
+}
+
+.file-projects nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 10px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-right: 1px solid var(--rule);
+    background: #f3f5f2;
+}
+
+.file-projects nav h2 { margin: 10px 10px 12px; }
+
+.file-projects nav > button {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 12px;
+    padding: 14px 10px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink);
+    font: 620 14px/1.34 system-ui, sans-serif;
+    transition: background 160ms ease;
+}
+
+.file-projects nav > button:hover { background: #e8eeea; }
+.file-projects nav > button[aria-pressed="true"] { background: #d7e8e2; color: #184c45; }
+
+.file-projects nav img {
+    width: 46px;
+    height: 46px;
+    object-fit: cover;
+    border-radius: 7px;
+}
+
+.file-projects nav img[src$="Virtual_Pet.jpg"] { object-position: 95% center; }
+
+.file-projects nav small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 450;
+    margin-top: 4px;
+}
+
+.file-projects nav footer {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 10px 10px 0;
+    margin-top: auto;
+    border-top: 1px solid var(--rule);
+}
+
+.project-tab-short { display: none; }
+
+.file-case,
+.file-resume {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+.desktop-file-page:focus-visible,
+.file-case:focus-visible,
+.file-resume:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+
+.file-case {
+    animation: case-in 220ms ease-out both;
+    padding-block: clamp(20px, 3cqw, 36px);
+}
+
+.file-case > * { max-width: 740px; margin-inline: auto; }
+.file-case h2 { font-size: clamp(25px, 3.45cqw, 36px); margin-bottom: 18px; }
+
+.file-case-visual {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--tint);
+}
+
+.file-case-visual img { display: block; width: 100%; aspect-ratio: auto 16/9; }
+.file-case-visual img[src$="Virtual_Pet.jpg"] { aspect-ratio: auto 20/7; }
+
+.file-case-visual span {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    border-radius: 8px;
+    color: #fff;
+    background: #192625e8;
+    font: 600 13px/1.35 system-ui, sans-serif;
+    transition: background 160ms ease;
+}
+
+.file-case-visual:hover span { background: var(--teal); }
+
+.file-case p + p { margin-top: 14px; }
+.file-case .file-case-intro { margin-top: 20px; color: var(--ink); font-size: 17px; }
+.file-case .file-stack { color: var(--muted); font: 12px/1.6 var(--mono); }
+.file-case footer { justify-content: space-between; }
+
+/* Personal documents and contact card. */
+.file-details {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 16px;
+    margin: 18px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+}
+
+.file-details dt { color: var(--muted); font-size: 13px; }
+.file-details dd { margin: 0; font-weight: 520; }
+
+.file-about {
+    display: grid;
+    align-items: start;
+    grid-template-columns: 30% minmax(0, 1fr);
+    gap: 4cqw;
+}
+
+.file-about img { width: 100%; aspect-ratio: 1; border-radius: 10px; }
+.file-about p + p { margin-top: 12px; }
+
+.file-contact header { display: flex; align-items: center; gap: 18px; }
+.file-contact header img { border-radius: 50%; }
+.file-contact h2 { margin: 0 0 6px; }
+.file-contact .file-details { margin-top: 26px; gap: 4px 12px; }
+.file-contact dd { display: flex; align-items: center; gap: 8px; }
+.file-contact dd a { padding-block: 10px; min-width: 0; }
+.file-contact dd button {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 8px;
+    color: var(--teal);
+    background: transparent;
+}
+
+.file-contact dd button:hover { background: var(--tint); }
+.file-contact [role="status"] { margin-top: 8px; font-size: 13px; color: var(--teal); }
+
+.file-papers section {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 8px 14px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+}
+
+.file-papers time { font: 600 14px/1.7 var(--mono); color: var(--teal); }
+.file-papers h3 { font-size: 19px; font-weight: 610; line-height: 1.34; letter-spacing: -.015em; }
+.file-papers section p { grid-column: 2; font-size: 14px; }
+.file-papers section p:last-child { color: var(--muted); font-size: 13px; }
+.file-papers strong { color: var(--teal); }
+
+.file-reader-tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px 18px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--rule);
+    background: #f4f6f3;
+}
+
+.file-reader-tools button { margin-right: auto; }
+.file-pdf { width: 100%; border: 0; min-height: 0; flex: 1; }
+.file-resume { flex-shrink: 1; }
+.file-resume h2 { margin-block: 0 4px; }
+
+.file-resume h3 {
+    margin: 22px 0 14px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--rule);
+}
+
+.file-resume section {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 8px;
+    margin-bottom: 16px;
+}
+
+.file-resume section p { grid-column: 1 / -1; }
+.file-resume section span { color: var(--muted); font: 12px/1.8 var(--mono); }
+
+@container file (max-width: 730px) {
+    .file-projects { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .file-projects nav {
+        flex-direction: row;
+        gap: 6px;
+        padding: 6px 10px;
+        border: 0;
+        border-bottom: 1px solid var(--rule);
+    }
+    .file-projects nav > button {
+        justify-content: center;
+        flex: 1;
+        padding: 6px 4px;
+        font-size: 13px;
+        min-height: 40px;
+    }
+    .file-projects nav :is(img, h2, footer, .project-tab-long) { display: none; }
+    .project-tab-short { display: inline; }
+}
+
+@container file (max-width: 590px) {
+    .file-about { grid-template-columns: 1fr; }
+    .file-about img { width: 112px; }
+    .file-resume section { grid-template-columns: 1fr; }
+    .file-papers section { grid-template-columns: 1fr; }
+    .file-papers section p { grid-column: 1; }
+    .file-case p:not(.file-caption, .file-stack),
+    .file-about p:not(.file-caption) { font-size: 16px; }
+    .file-case-visual span { bottom: 8px; right: 8px; }
+    .file-reader-tools { padding: 6px 12px; gap: 4px 10px; }
+    .file-reader-tools :is(.file-link, .file-primary) { font-size: 13px; }
+    .file-reader-tools .file-primary { padding-inline: 9px; }
+}
+
+@container file (max-width: 455px) {
+    .file-details { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .file-details dt:not(:first-child) { margin-top: 12px; }
+    .file-contact header { gap: 12px; }
+    .file-contact dd a { padding-block: 6px; }
+}
+
+@media (pointer: coarse) {
+    .desktop-file-page :is(.file-link, .file-primary, .file-projects nav > button) { min-height: 44px; }
+}
+
+@keyframes case-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .file-case { animation: none; }
+    .file-link > span,
+    .file-projects nav > button,
+    .file-case-visual span { transition: none; }
+}

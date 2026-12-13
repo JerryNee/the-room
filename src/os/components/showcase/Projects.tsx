@@ -1,133 +1,110 @@
-import React from 'react';
-import { useNavigate } from 'react-router';
-import software from '../../assets/pictures/projects/software.gif';
-import art from '../../assets/pictures/projects/art.gif';
-import music from '../../assets/pictures/projects/music.gif';
+import { useState } from 'react';
+import { awards, projects, publications } from '../../../config/infoConfig';
+import awardPhoto from '../../assets/pictures/swift-student-challenge-2026-award.jpg';
+import { Arrow } from './Actions';
 
-export interface ProjectsProps {}
-
-interface ProjectBoxProps {
-    icon: string;
-    title: string;
-    subtitle: string;
-    route: string;
-    iconStyle: React.CSSProperties;
+function ProjectList() {
+    return (
+        <>
+            {projects.map((project) => (
+                <article className="folio-entry folio-project" key={project.name}>
+                    <figure>
+                        <img
+                            loading="lazy"
+                            src={project.image}
+                            alt={project.alt}
+                        />
+                        <figcaption>{project.tags.join(' · ')}</figcaption>
+                    </figure>
+                    <div>
+                        <span className="folio-label">{project.platform}</span>
+                        <h2>{project.name}</h2>
+                        <p>{project.description}</p>
+                        <details>
+                            <summary>Project notes</summary>
+                            {project.notes.map((note) => <p key={note}>{note}</p>)}
+                        </details>
+                        <a
+                            className="folio-link"
+                            href={project.link.href}
+                            aria-label={`Watch the ${project.name} demo on YouTube`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {project.link.label} <Arrow external />
+                        </a>
+                    </div>
+                </article>
+            ))}
+        </>
+    );
 }
 
-const ProjectBox: React.FC<ProjectBoxProps> = ({
-    icon,
-    title,
-    subtitle,
-    route,
-    iconStyle,
-}) => {
-    const navigation = useNavigate();
-
+function Publications() {
     return (
-        <button
-            type="button"
-            onClick={() => navigation(`/projects/${route}`)}
-            className="big-button-container showcase-project-link"
-            style={styles.projectLink}
-        >
-            <div className="showcase-project-link__content" style={styles.projectLinkLeft}>
-                <img
-                    src={icon}
-                    style={Object.assign({}, styles.projectLinkImage, iconStyle)}
-                    alt=""
-                />
-                <div className="showcase-project-link__text" style={styles.projectText}>
-                    <h1 style={{ fontSize: 48 }}>{title}</h1>
-                    <h3>{subtitle}</h3>
-                </div>
-            </div>
-        </button>
+        <>
+            {publications.map((paper) => (
+                <article className="folio-entry" key={paper.title}>
+                    <span className="folio-date">{paper.year}</span>
+                    <div>
+                        <h2>{paper.title}</h2>
+                        <p>{paper.authors}</p>
+                        <p className="folio-source">{paper.venue}</p>
+                    </div>
+                </article>
+            ))}
+        </>
     );
-};
+}
 
-const Projects: React.FC<ProjectsProps> = () => {
+function Awards() {
     return (
-        <div className="site-page-content">
-            <h1>Projects</h1>
-            <h3>Research, builds, and recognition</h3>
-            <br />
-            <p>
-                Choose a section below to explore selected XR, AI, medical
-                training, publication, and award work.
-            </p>
-            <br />
-            <div style={styles.projectLinksContainer}>
-                <ProjectBox
-                    icon={software}
-                    iconStyle={styles.computerIcon}
-                    title="XR & AI"
-                    subtitle="PROJECTS"
-                    route="xr-ai"
-                />
-                <ProjectBox
-                    icon={music}
-                    iconStyle={styles.musicIcon}
-                    title="Publications"
-                    subtitle="PUBLICATIONS"
-                    route="publications"
-                />
-                <ProjectBox
-                    icon={art}
-                    iconStyle={styles.artIcon}
-                    title="Awards"
-                    subtitle="HONORS"
-                    route="awards"
-                />
-            </div>
-        </div>
+        <>
+            {awards.map((award) => {
+                const swift = award.name === 'Apple Swift Student Challenge Winner';
+                return (
+                    <article className={swift ? 'folio-entry folio-award' : 'folio-entry'} key={award.name}>
+                        <span className="folio-date">{award.date}</span>
+                        <div>
+                            <h2>{award.name}</h2>
+                            <p className="folio-source">{award.location}</p>
+                            <p>{award.description}</p>
+                        </div>
+                        {swift && <img src={awardPhoto} alt="My 2026 winner letter and award package" />}
+                    </article>
+                );
+            })}
+        </>
     );
+}
+
+const categories = {
+    'XR & AI': ProjectList,
+    Publications,
+    Awards,
 };
 
-const styles: StyleSheetCSS = {
-    projectLinksContainer: {
-        flexDirection: 'column',
-        width: '100%',
-        display: 'flex',
-        flex: 1,
-    },
-    projectLink: {
-        display: 'flex',
-        background: 'transparent',
-        border: 0,
-        color: 'inherit',
-        font: 'inherit',
-        textAlign: 'left',
-        marginBottom: 24,
-        cursor: 'pointer',
-        width: '100%',
-        boxSizing: 'border-box',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-    },
-    projectText: {
-        justifyContent: 'center',
-        flexDirection: 'column',
-    },
-    projectLinkImage: {
-        width: 48,
-        marginRight: 38,
-    },
-    projectLinkLeft: {
-        marginLeft: 16,
-        alignItems: 'center',
-    },
-    computerIcon: {
-        width: 56,
-        height: 56,
-    },
-    musicIcon: {
-        width: 48,
-        height: 48,
-    },
-    artIcon: {
-        width: 42,
-        height: 74,
-    },
-};
-
-export default Projects;
+export default function Projects() {
+    const [selection, setSelection] = useState<keyof typeof categories>('XR & AI');
+    const Collection = categories[selection];
+    return (
+        <>
+            <header className="folio-heading">
+                <h1>Projects</h1>
+                <nav aria-label="Projects and research">
+                    {(Object.keys(categories) as (keyof typeof categories)[]).map((label) => (
+                        <button
+                            type="button"
+                            key={label}
+                            onClick={() => setSelection(label)}
+                            aria-current={selection === label ? 'page' : undefined}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </nav>
+            </header>
+            <Collection />
+        </>
+    );
+}

@@ -1,300 +1,629 @@
-/* Shell-specific rules keep the spatial desktop unchanged at full size. */
-.os-shortcut:focus-visible,
-.os-toolbar button:focus-visible,
-.os-window-control:focus-visible {
-    outline: 3px solid #007aff;
-    outline-offset: 3px;
+.os-desktop {
+    --os-toolbar-height: 40px;
+    --os-ink: #1b2a31;
+    --os-accent: #176f70;
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    overflow: clip;
+    color: var(--os-ink);
+    background:
+        linear-gradient(90deg, rgb(6 16 30 / 32%), transparent 45%),
+        linear-gradient(0deg, rgb(6 16 30 / 23%), transparent 15%),
+        #253347 url('./assets/pictures/lake-yamanaka-first-light-2025.jpg') 44% 50% / cover no-repeat;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
 
-.os-window-control > span {
-    display: none;
-}
-
-.os-toolbar button {
+.os-shortcut,
+.os-photo-credit,
+.os-toolbar button,
+.os-return,
+.os-window-control {
     display: flex;
-    padding: 0;
-    border: 0;
-    background: transparent;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
     font: inherit;
     color: inherit;
-    text-align: left;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms, color 160ms;
 }
 
-.os-toolbar-inner,
-.os-toolbar-main,
-.os-toolbar-tabs,
-.os-toolbar-tab,
-.os-toolbar-tab-inner {
-    min-width: 0;
+.os-shortcut:focus-visible,
+.os-photo-credit:focus-visible,
+.os-toolbar :focus-visible,
+.os-window-control:focus-visible {
+    outline: 2px solid var(--os-accent);
+    outline-offset: -2px;
 }
 
-.os-start-button,
-.os-toolbar-tab img {
+.os-shortcut:focus-visible,
+.os-photo-credit:focus-visible {
+    outline-color: white;
+}
+
+.os-shortcuts {
+    position: absolute;
+    inset: var(--os-toolbar-height) auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(3, clamp(100px, 8.6vw, 120px));
+    gap: clamp(6px, 1.75vh, 18px) 4px;
+    align-content: start;
+    padding: clamp(20px, 4vh, 40px) clamp(12px, 2vw, 36px);
+    box-sizing: border-box;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.os-shortcut {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 8px 0;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.24;
+    color: white;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 75%), 0 0 8px rgb(0 0 0 / 55%);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.os-app-icon {
+    flex-shrink: 0;
+    width: 21px;
+    height: 21px;
+    pointer-events: none;
+}
+
+.os-shortcut .os-app-icon {
+    width: clamp(46px, 7.4vh, 60px);
+    height: clamp(46px, 7.4vh, 60px);
+    filter: drop-shadow(0 3px 3px rgb(0 0 0 / 25%));
+    transition: transform 200ms cubic-bezier(.2, .75, .3, 1.35);
+}
+
+.os-shortcut:focus-visible,
+.os-shortcut:active,
+.os-photo-credit:focus-visible {
+    background-color: rgb(255 255 255 / 16%);
+}
+
+@media (hover: hover) {
+    .os-shortcut:hover,
+    .os-photo-credit:hover {
+        background-color: rgb(255 255 255 / 13%);
+    }
+
+    .os-shortcut:hover .os-app-icon {
+        transform: translateY(-3px) scale(1.06);
+    }
+}
+
+.os-shortcut:active .os-app-icon {
+    transform: scale(.94);
+}
+
+.os-photo-credit {
+    position: absolute;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    right: 18px;
+    border-radius: 9px;
+    gap: 8px;
+    color: #fff;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    text-shadow: 0 1px 5px rgb(0 0 0 / 70%);
+}
+
+.os-toolbar {
+    position: absolute;
+    top: 0;
+    width: 100%;
+    height: var(--os-toolbar-height);
+    align-items: center;
+    gap: 10px;
+    z-index: 20;
+    padding: 0 16px 0 8px;
+    box-sizing: border-box;
+    background: rgb(248 250 251 / 80%);
+    border-bottom: 1px solid rgb(255 255 255 / 48%);
+    box-shadow: 0 1px 6px rgb(15 24 35 / 10%);
+    backdrop-filter: blur(22px) saturate(1.3);
+    -webkit-backdrop-filter: blur(22px) saturate(1.3);
+    font-size: 13px;
+    font-weight: 550;
+    white-space: nowrap;
+}
+
+.os-toolbar button,
+.os-return {
+    border-radius: 7px;
+    height: 32px;
+    gap: 7px;
+    padding: 0 10px;
+}
+
+.os-toolbar button:hover,
+.os-toolbar button[aria-expanded='true'],
+.os-return:hover {
+    background-color: rgb(15 40 60 / 9%);
+}
+
+.os-return {
+    text-decoration: none;
+    color: var(--os-ink);
+}
+
+.os-system-menu {
     flex-shrink: 0;
 }
 
+.os-toolbar .os-start-button {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -.025em;
+}
+
+.os-start-menu {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 8px;
+    width: min(225px, calc(100% - 16px));
+    max-height: calc(100vh - var(--os-toolbar-height) - 12px);
+    overflow-y: auto;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: 6px;
+    background: #f6f8fa;
+    border: 1px solid white;
+    border-radius: 12px;
+    box-shadow: 0 16px 48px rgb(8 20 28 / 20%), 0 1px 6px rgb(8 20 28 / 12%);
+}
+
+.os-start-menu button {
+    flex-shrink: 0;
+    justify-content: flex-start;
+    gap: 11px;
+    height: 36px;
+}
+
+.os-start-menu hr {
+    border: 0;
+    border-top: 1px solid #d5dee1;
+    margin: 6px;
+}
+
 .os-toolbar-tabs {
+    flex: 1;
+    min-width: 0;
     overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+    gap: 4px;
+    overscroll-behavior-x: contain;
 }
 
-.os-toolbar-tab-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.os-toolbar-tabs::-webkit-scrollbar {
+    display: none;
 }
 
-.os-toolbar-time p {
-    white-space: nowrap;
+.os-toolbar-tabs .os-toolbar-tab {
+    min-width: 44px;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Keep every application reachable when many windows are open. */
+.os-toolbar-tabs:has(> :nth-child(5)) .os-toolbar-tab[aria-pressed='false'] span {
+    display: none;
+}
+
+.os-toolbar-tab[aria-pressed='true'] {
+    color: #124e53;
+    background-color: rgb(255 255 255 / 74%);
+    box-shadow: inset 0 0 0 1px rgb(41 88 90 / 10%);
+}
+
+.os-toolbar-time {
+    display: flex;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.os-opening,
+.os-load-error {
+    margin: auto;
+    padding: 12px 18px;
+    background: #fcfcfb;
+    color: var(--os-ink);
+    border-radius: 12px;
+    font-size: 14px;
+    box-shadow: 0 8px 36px rgb(5 20 32 / 18%);
+}
+
+.os-opening {
+    animation: os-pending 180ms 180ms both;
+}
+
+@keyframes os-pending {
+    from { opacity: 0; }
+}
+
+.os-load-error {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    pointer-events: auto;
+}
+
+.os-load-error button {
+    min-height: 40px;
+    border: none;
+    padding: 0 5px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--os-accent);
+    background: none;
+    cursor: pointer;
+}
+
+.os-window-layer {
+    position: absolute;
+    inset: 0;
+    outline: none;
+    pointer-events: none;
+}
+
+.os-window-layer[hidden] {
+    display: none;
+}
+
+/* Clamp saved desktop bounds on resize without discarding the user's layout
+   on return from a narrow viewport or a maximized window. */
+.os-window {
+    --available-height: calc(100% - var(--os-toolbar-height));
+    --inset: 12px;
+    --frame-width: min(var(--window-width), 100% - 2 * var(--inset));
+    --frame-height: min(var(--window-height), var(--available-height) - 2 * var(--inset));
+    position: absolute;
+    box-sizing: border-box;
+    flex-direction: column;
+    width: var(--frame-width);
+    height: var(--frame-height);
+    left: clamp(var(--inset), var(--window-left), 100% - var(--frame-width) - var(--inset));
+    top: clamp(var(--os-toolbar-height) + var(--inset), var(--window-top), 100% - var(--frame-height) - var(--inset));
+    animation: os-open 180ms cubic-bezier(.2, .7, .3, 1);
+    pointer-events: auto;
+    overflow: clip;
+    border-radius: 15px;
+    background: #fcfcfb;
+    box-shadow: 0 12px 36px rgb(5 20 32 / 15%), 0 0 0 1px rgb(10 22 32 / 15%);
+}
+
+.is-active > .os-window {
+    box-shadow: 0 28px 80px rgb(4 12 20 / 30%), 0 3px 12px rgb(4 12 20 / 17%),
+        0 0 0 1px rgb(10 22 32 / 18%);
+}
+
+.os-window.is-placed {
+    --inset: 0px;
+}
+
+@media (max-width: 1150px), (max-height: 650px) {
+    .os-window:where(:not(.is-placed)) {
+        left: calc((100% - var(--frame-width)) / 2);
+        top: calc(var(--os-toolbar-height) + (var(--available-height) - var(--frame-height)) / 2);
+    }
+}
+
+@keyframes os-open {
+    from { opacity: .35; transform: translateY(4px) scale(.99); }
+}
+
+.os-window.is-maximized {
+    top: var(--os-toolbar-height);
+    left: 0;
+    width: 100%;
+    height: var(--available-height);
+    border-radius: 0;
+}
+
+.os-window-titlebar {
+    --control-width: 24px;
+    --controls-space: calc(3 * var(--control-width) + 12px);
+    align-items: center;
+    flex: 0 0 42px;
+    color: #68757e;
+    background: #e7e9ea;
+    box-shadow: inset 0 -1px 0 rgb(24 34 40 / 9%);
+}
+
+.is-active .os-window-titlebar {
+    color: var(--os-ink);
+    background: linear-gradient(#fafbfb, #f0f2f3);
+}
+
+.os-window-controls {
+    padding-left: 12px;
+    align-items: center;
+}
+
+.os-window-control {
+    position: relative;
+    width: var(--control-width);
+    height: 32px;
+    border-radius: 8px;
+    color: rgb(33 26 23 / 85%);
+    font: 600 14px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.os-window-control::before {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+    background: #c3c8ca;
+}
+
+.os-window-control-close { --control-color: #fe635d; }
+.os-window-control-minimize { --control-color: #ffbd3d; }
+.os-window-control-maximize { --control-color: #37c958; }
+
+.is-active .os-window-control::before,
+.os-window-controls:hover .os-window-control::before {
+    background: var(--control-color);
+}
+
+.os-window-control span {
+    position: relative;
+    opacity: 0;
+}
+
+.os-window-controls:hover span,
+.os-window-control:focus-visible span {
+    opacity: 1;
+}
+
+.os-window-drag-handle {
+    flex: 1;
+    min-width: 0;
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+    padding-right: var(--controls-space);
+    cursor: grab;
+}
+
+.os-window-drag-handle:active { cursor: grabbing; }
+.is-maximized .os-window-drag-handle { cursor: default; }
+
+.os-window-titlebar .showcase-header {
+    font-size: 14px;
+    font-weight: 600;
+    color: inherit;
+}
+
+.os-window-content {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.os-window-content :is(p, li, h1, h2, h3, input, textarea, code) {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+}
+
+.os-window-content button * {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.os-window-resize-handle {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 17px;
+    height: 17px;
+    cursor: nwse-resize;
+    background: linear-gradient(135deg, transparent 45%, #97a5ae 46% 51%,
+        transparent 52% 61%, #97a5ae 62% 67%, transparent 68%);
 }
 
 @media (max-width: 768px), (max-width: 1024px) and (pointer: coarse) {
     .App {
-        height: 100% !important;
-        touch-action: auto;
+        height: 100%;
     }
 
     .os-desktop {
-        --os-toolbar-height: 52px;
-        position: relative;
-        width: 100%;
-        height: 100%;
-        min-width: 0;
-        /* Focus and scrollIntoView must only scroll the app's own pane. */
-        overflow: clip !important;
-        isolation: isolate;
+        --os-toolbar-height: 44px;
+        background-image: linear-gradient(180deg, rgb(6 16 30 / 36%), transparent 85%),
+            url('./assets/pictures/lake-yamanaka-first-light-2025.jpg');
+        background-size: cover;
+        background-position: 44% 50%;
     }
 
     .os-shortcuts {
-        position: absolute !important;
-        top: var(--os-toolbar-height) !important;
         right: 0;
-        bottom: 0;
-        left: 0 !important;
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-        grid-auto-rows: minmax(102px, max-content);
-        align-content: start;
-        gap: 8px 12px;
-        padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
-        overflow-x: hidden;
-        overflow-y: auto;
-        overscroll-behavior: contain;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px 6px;
+        padding: 20px 10px calc(24px + env(safe-area-inset-bottom));
         touch-action: pan-y;
-        box-sizing: border-box;
     }
 
-    .os-shortcut-position {
-        position: static !important;
-        min-width: 0;
-        justify-content: center;
-    }
-
-    .os-shortcut {
-        position: relative !important;
-        top: auto !important;
-        left: auto !important;
-        width: 100% !important;
-        min-height: 96px;
-        gap: 8px !important;
-        padding: 6px 0 !important;
-        align-self: start;
-        touch-action: pan-y;
-        -webkit-tap-highlight-color: transparent;
-    }
-
-    .os-shortcut p {
-        font-size: 13px !important;
-        line-height: 1.3 !important;
-        overflow-wrap: anywhere;
-    }
-
-    .os-shortcut > div:first-child {
-        flex-shrink: 0;
-    }
-
-    .os-window {
-        box-sizing: border-box;
-        top: var(--os-toolbar-height) !important;
-        left: 0 !important;
-        width: 100% !important;
-        height: calc(100% - var(--os-toolbar-height)) !important;
-        max-width: 100%;
-        border: 0 !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-    }
-
-    .os-window-border,
-    .os-window-inner,
-    .os-window-content-outer,
-    .os-window-content-inner,
-    .os-window-content {
-        min-width: 0;
-        min-height: 0;
-    }
-
-    .os-window-titlebar {
-        height: 54px !important;
-        padding: 0 10px 0 4px !important;
-        flex-shrink: 0;
-    }
-
-    .os-window-titlebar .showcase-header {
-        font-size: 14px;
-    }
-
-    .os-window-controls {
-        gap: 2px !important;
-        margin-right: 8px !important;
-    }
-
-    .os-window-control {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 44px !important;
-        height: 44px !important;
-        border-radius: 10px !important;
-        border: 0 !important;
-        background: rgba(20, 32, 43, 0.07) !important;
-        color: #172123;
-        touch-action: manipulation;
-    }
-
-    .os-window-control > span {
-        display: inline;
-        font: 25px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    }
-
-    .os-window-control-maximize,
-    .os-window-drag-handle,
-    .os-window-resize-handle {
-        display: none !important;
-    }
-
-    .os-window-content {
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        -webkit-overflow-scrolling: touch;
+    .os-shortcut .os-app-icon {
+        width: 50px;
+        height: 50px;
     }
 
     .os-toolbar {
-        height: var(--os-toolbar-height) !important;
+        gap: 4px;
+        padding: 0 6px;
+        font-size: 12px;
     }
 
-    .os-toolbar-main {
-        height: 100%;
-        align-items: center;
-    }
-
-    .os-start-button {
+    .os-toolbar button,
+    .os-toolbar .os-return {
         height: 44px;
-        margin-left: 4px !important;
-        touch-action: manipulation;
+        padding: 0 7px;
+        gap: 5px;
     }
 
-    .os-start-button > div {
-        padding: 4px 8px !important;
+    .os-toolbar-tab span,
+    .os-toolbar-time span,
+    .os-return + .os-toolbar-time,
+    .os-toolbar-tabs:not(:empty) ~ .os-toolbar-time {
+        display: none;
     }
 
     .os-toolbar-tabs {
-        height: 100%;
-        align-items: center;
-        scroll-snap-type: x proximity;
-        overscroll-behavior-x: contain;
         touch-action: pan-x;
     }
 
-    .os-toolbar-tab {
-        flex: 0 0 140px !important;
-        height: 44px;
-        scroll-snap-align: start;
-        border-radius: 10px !important;
+    .os-toolbar-tab .os-app-icon {
+        width: 25px;
+        height: 25px;
     }
 
-    .os-toolbar-tab-label {
-        font-size: 13px !important;
-    }
-
-    .os-toolbar-time {
-        display: none !important;
-    }
-
-    .os-start-menu {
-        top: var(--os-toolbar-height) !important;
-        max-width: calc(100% - 16px);
-    }
-
-    .os-start-menu button {
-        min-height: 44px;
-        padding: 0 10px;
+    .os-window {
+        top: var(--os-toolbar-height);
+        left: 0;
         width: 100%;
-        touch-action: manipulation;
+        height: var(--available-height);
+        border-radius: 0;
     }
 
-    /* A phone still operates the physical 16:9 monitor. Keep its short
-       logical viewport usable without shrinking text or touch targets. */
-    @media (max-height: 450px) {
-        .os-desktop {
-            --os-toolbar-height: 44px;
-        }
+    .os-window-titlebar {
+        --control-width: 44px;
+        flex-basis: 48px;
+    }
 
-        .os-toolbar,
-        .os-window-titlebar {
-            border-bottom: 0 !important;
-            box-shadow: inset 0 -1px 0 rgb(20 29 38 / 0.1);
-        }
+    .os-window-controls {
+        padding-left: 2px;
+    }
 
-        .os-window-titlebar {
-            height: 44px !important;
-        }
+    .os-window-control {
+        height: 44px;
+        font-size: 24px;
+        font-weight: 400;
+        color: var(--os-ink);
+    }
 
-        .os-toolbar-tabs {
-            scrollbar-width: none;
-        }
+    .os-window-control::before,
+    .os-window-control-maximize,
+    .os-window-resize-handle {
+        display: none;
+    }
 
-        .os-toolbar-tabs::-webkit-scrollbar {
+    .os-window-control span {
+        opacity: 1;
+    }
+
+    .os-window-control:active {
+        background: rgb(15 40 60 / 8%);
+    }
+
+    .os-window-drag-handle {
+        padding: 0 12px 0 4px;
+        justify-content: flex-start;
+        cursor: default;
+        pointer-events: none;
+    }
+
+    .os-window-layer:not(.is-active),
+    .os-desktop:has(> .os-window-layer.is-active) .os-shortcuts,
+    .os-desktop:has(> .os-window-layer.is-active) .os-photo-credit {
+        visibility: hidden;
+    }
+
+    @media (min-width: 681px) and (min-height: 481px) {
+        .os-shortcuts {
+            right: auto;
+            grid-template-columns: repeat(3, 108px);
+            padding-inline: 18px;
+        }
+    }
+
+    @media (max-height: 610px) {
+        .os-photo-credit {
             display: none;
         }
+    }
 
-        .os-window-controls {
-            gap: 0 !important;
-            margin-right: 6px !important;
+    @media (max-height: 480px) {
+        .os-window-titlebar {
+            flex-basis: 44px;
         }
 
         .os-shortcuts {
-            grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-            grid-auto-rows: minmax(82px, max-content);
+            grid-template-columns: repeat(auto-fit, minmax(89px, 1fr));
             gap: 6px;
-            padding: 8px 12px;
-            scroll-padding-block: 8px;
+            padding: 8px 10px;
         }
 
         .os-shortcut {
-            min-height: 80px;
-            gap: 4px !important;
-            padding: 2px 0 !important;
+            padding: 4px 0;
+            gap: 4px;
         }
 
-        .os-shortcut > div:first-child {
-            position: relative;
-            box-sizing: border-box;
-            width: 40px !important;
-            height: 40px !important;
-            border-radius: 12px !important;
-        }
-
-        .os-shortcut .desktop-shortcut-icon {
-            width: 40px !important;
-            height: 40px !important;
-            border-radius: 12px !important;
-        }
-
-        .os-shortcut p {
-            font-size: 13px !important;
-            line-height: 1.2 !important;
+        .os-shortcut .os-app-icon {
+            width: 40px;
+            height: 40px;
         }
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .os-desktop *,
+    .os-desktop *::before,
+    .os-desktop *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+.os-restart {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    background: #1b2928;
+    color: #fffef5;
+    box-sizing: border-box;
+    gap: 14px;
+    overflow: auto;
+}
+.os-restart img { max-width: 86%; max-height: 40vh; object-fit: contain; }
+.os-restart img[width] { filter: brightness(0) invert(1); }
+.os-restart h1 { font: italic clamp(26px, 4vw, 44px)/1.1 Georgia, serif; }
+.os-restart p { color: #b6cfc7; font-size: 14px; }
+.os-restart button {
+    border: 1px solid #fff6;
+    background: transparent;
+    color: inherit;
+    font: 500 14px system-ui, sans-serif;
+    padding: 0 18px;
+    border-radius: 22px;
+    min-height: 42px;
+    cursor: pointer;
+}
+.os-restart button:hover { background: #fff1; }

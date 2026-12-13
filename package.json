@@ -8,6 +8,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
+    "test:room": "node scripts/test-room-framing.mjs && node scripts/test-monitor-projection.mjs",
     "sync:steam": "node scripts/sync-steam-library.mjs",
     "typecheck": "tsc --noEmit"
   },

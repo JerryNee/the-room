@@ -1,70 +1,45 @@
-import React from 'react';
-import { careerList } from '../../../config/career';
-import { educationList } from '../../../config/education';
-import { awards } from '../../../config/projects';
-import ResumeDownload from './ResumeDownload';
+import { careerList, educationList } from '../../../config/infoConfig';
+import { ResumeDownload } from './Actions';
+import { yearRange } from '../applications/yearRange';
 
-export interface ExperienceProps {}
+const highlights: Record<string, string> = {
+    'Immersive Intelligence Summer Camp at UIUC':
+        'I led the design of a three-week AI and mixed reality curriculum for high school students and recruited the teaching team.',
+    'Carle Illinois College of Medicine':
+        'I built visionOS training simulations, led user research with 22 participants and mentored a team of ten developers and research assistants.',
+    'Atlas Copco Group':
+        'I built a Python tool that helped the team narrow more than 10,000 bid announcements to about 100 promising leads.',
+};
 
-const Experience: React.FC<ExperienceProps> = () => {
+export default function Experience() {
     return (
-        <div className="site-page-content">
-            <h1>Experience</h1>
-            <h3>Work, research, and education</h3>
-            <br />
-            <section className="text-block">
-                <h2>Career</h2>
-                <br />
-                {careerList.map((item) => (
-                    <div style={styles.item} key={`${item.company}-${item.start}`}>
-                        <h3>{item.title}</h3>
-                        <p>
-                            <b>{item.company}</b>
-                        </p>
-                        <p>
-                            {item.start} - {item.end}
-                        </p>
+        <>
+            <header className="folio-heading">
+                <h1>Experience</h1>
+                <ResumeDownload />
+            </header>
+            {careerList.map((item) => (
+                <article className="folio-entry" key={item.company}>
+                    <span className="folio-date">
+                        {yearRange(item.start, item.end)}
+                    </span>
+                    <div>
+                        <h2>{item.title}</h2>
+                        <p className="folio-source">{item.company}</p>
+                        {highlights[item.company] && <p>{highlights[item.company]}</p>}
                     </div>
-                ))}
-            </section>
-            <section className="text-block">
-                <h2>Education</h2>
-                <br />
-                {educationList.map((item) => (
-                    <div style={styles.item} key={item.school}>
-                        <h3>{item.school}</h3>
-                        <p>{item.major}</p>
-                        <p>
-                            {item.start} - {item.end}
-                        </p>
+                </article>
+            ))}
+            <h2 className="folio-label">Education</h2>
+            {educationList.map((item) => (
+                <article className="folio-entry" key={item.school}>
+                    <span className="folio-date">{item.start} – {item.end}</span>
+                    <div>
+                        <h3>{item.major}</h3>
+                        <p className="folio-source">{item.school}</p>
                     </div>
-                ))}
-            </section>
-            <section className="text-block">
-                <h2>Awards & Honors</h2>
-                <br />
-                <ul>
-                    {awards.map((award) => (
-                        <li key={award.name}>
-                            <p>
-                                <b>{award.name}</b> ({award.date}) -{' '}
-                                {award.location}
-                            </p>
-                            <p>{award.description}</p>
-                        </li>
-                    ))}
-                </ul>
-            </section>
-            <ResumeDownload altText="Need a copy of my resume?" />
-        </div>
+                </article>
+            ))}
+        </>
     );
-};
-
-const styles: StyleSheetCSS = {
-    item: {
-        flexDirection: 'column',
-        marginBottom: 24,
-    },
-};
-
-export default Experience;
+}

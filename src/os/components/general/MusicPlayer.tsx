@@ -1,262 +1,140 @@
-import React, { useState, useRef, useEffect } from 'react';
-import PlayIcon from '../../assets/icons/play.png';
-import PauseIcon from '../../assets/icons/pause.png';
-import RewindIcon from '../../assets/icons/rewind.png';
-import ForwardIcon from '../../assets/icons/forward.png';
-import CDIcon from '../../assets/icons/cd.png';
-import colors from '../../constants/colors';
+import { useEffect, useRef, useState } from 'react';
+import './MusicPlayer.css';
 
-import { motion, Variants } from 'framer-motion';
-
-export interface MusicPlayerProps {
-    src: string;
-    title: string;
-    subtitle: string;
-    currentSong: string;
-    setCurrentSong: React.Dispatch<React.SetStateAction<string>>;
+interface MusicPlayerProps {
+    tracks: Array<{ src: string; title: string; kind: string }>;
 }
 
-const MusicPlayer: React.FC<MusicPlayerProps> = (props) => {
-    const [isPlaying, setIsPlaying] = useState(false);
-    const audioRef = useRef(new Audio(props.src));
-    const [currentTime, setCurrentTime] = useState(0);
-    const [duration, setDuration] = useState(1);
+function formatTime(seconds: number) {
+    const total = Math.floor(seconds);
+    return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+}
 
-    // set current time
+export default function MusicPlayer({ tracks }: MusicPlayerProps) {
+    const player = useRef<HTMLAudioElement>(null);
+    const [index, setIndex] = useState(0);
+    const [playing, setPlaying] = useState(false);
+    const [time, setTime] = useState(0);
+    const [duration, setDuration] = useState(0);
+    const [error, setError] = useState(false);
+    const track = tracks[index];
+
     useEffect(() => {
-        audioRef.current.addEventListener('timeupdate', () => {
-            setCurrentTime(audioRef.current.currentTime);
-            setDuration(audioRef.current.duration);
-            if (audioRef.current.currentTime === audioRef.current.duration) {
-                setIsPlaying(false);
-            }
+        const audio = player.current;
+        return () => audio?.pause();
+    }, []);
+
+    const toggleTrack = (next: number) => {
+        const audio = player.current;
+        if (!audio) return;
+        if (next === index && !audio.paused) {
+            audio.pause();
+            return;
+        }
+
+        setError(false);
+        if (next !== index || audio.error) {
+            // Play directly on the user's gesture, including on mobile Safari.
+            audio.src = tracks[next].src;
+            setIndex(next);
+            setTime(0);
+            setDuration(0);
+        }
+        audio.play().catch((reason) => {
+            if (reason.name !== 'AbortError') setError(true);
         });
-    }, []);
-
-    // fast fowrad 15 seconds
-    const fastForward = () => {
-        audioRef.current.currentTime += 15;
     };
 
-    // fast rewind to start of song
-    const fastRewind = () => {
-        audioRef.current.currentTime = 0;
+    const seek = (seconds: number) => {
+        if (!player.current || !duration) return;
+        const next = Math.max(0, Math.min(duration, seconds));
+        player.current.currentTime = next;
+        setTime(next);
     };
-
-    const togglePlay = () => {
-        if (isPlaying) {
-            // setCdState(CDState.easeIn);
-            setIsPlaying(false);
-        } else {
-            // setCdState(CDState.easeOut);
-            setIsPlaying(true);
-            props.setCurrentSong(props.title);
-        }
-    };
-
-    useEffect(() => {
-        if (props.currentSong === props.title) {
-            audioRef.current.play();
-            setIsPlaying(true);
-        } else {
-            audioRef.current.pause();
-            setIsPlaying(false);
-        }
-    }, [props.currentSong, props.title]);
-
-    // format current time
-    const formatTime = (time: number) => {
-        const minutes = Math.floor(time / 60);
-        const seconds = Math.floor(time - minutes * 60);
-        return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
-    };
-
-    useEffect(() => {
-        if (isPlaying) audioRef.current.play();
-        else audioRef.current.pause();
-    }, [isPlaying]);
-
-    useEffect(() => {
-        audioRef.current.currentTime = 0;
-        return () => {
-            // eslint-disable-next-line
-            audioRef.current.pause();
-        };
-    }, []);
 
     return (
-        <div
-            style={styles.musicPlayerContainer}
-            className="music-controller-container "
-        >
-            <div className="music-player__disc" style={styles.playerStart}>
-                <div>
-                    <motion.img
-                        variants={vars}
-                        animate={isPlaying ? 'play' : 'pause'}
-                        src={CDIcon}
-                        style={styles.cd}
-                        onMouseDown={togglePlay}
-                        alt=""
-                    />
-                </div>
-            </div>
-            <div className="music-player__body" style={styles.playerInfo}>
-                <div className="music-player__progress" style={styles.progressContainer}>
-                    <p style={styles.time}>
-                        <b>{formatTime(currentTime)}</b>
-                    </p>
-
-                    <div style={styles.progressBarContainer}>
-                        <div
-                            style={Object.assign({}, styles.progress, {
-                                // transform scaleX = currentTime / duration
-                                transform: `scaleX(${currentTime / duration})`,
-                            })}
+        <section className="record-player" aria-label="Music Disk">
+            <audio
+                ref={player}
+                src={tracks[0].src}
+                preload="metadata"
+                onLoadedMetadata={({ currentTarget }) => {
+                    setDuration(Number.isFinite(currentTarget.duration) ? currentTarget.duration : 0);
+                }}
+                onTimeUpdate={({ currentTarget }) => setTime(currentTarget.currentTime)}
+                onPlay={() => setPlaying(true)}
+                onPause={() => setPlaying(false)}
+                onEnded={() => seek(0)}
+                onError={() => setError(true)}
+            />
+            <section className="record-deck">
+                <button
+                    type="button"
+                    className="record-vinyl"
+                    aria-label={`${playing ? 'Pause' : 'Play'} ${track.title}`}
+                    onClick={() => toggleTrack(index)}
+                    data-playing={playing}
+                >
+                    <span aria-hidden="true">JN · 0{index + 1}</span>
+                </button>
+                <div className="record-now">
+                    <p className="file-caption">{playing ? 'Now playing' : 'Music disk'} · 0{index + 1}</p>
+                    <h2 aria-live="polite">{track.title}</h2>
+                    <div className="record-timeline">
+                        <span>{formatTime(time)}</span>
+                        <input
+                            type="range"
+                            aria-label="Playback position"
+                            aria-valuetext={formatTime(time)}
+                            min="0"
+                            max={duration}
+                            step="0.1"
+                            value={time}
+                            disabled={!duration}
+                            onChange={(event) => seek(event.currentTarget.valueAsNumber)}
                         />
+                        <span>{duration ? formatTime(duration) : '–:––'}</span>
                     </div>
-                    <p style={styles.time}>
-                        <b>{duration === 1 ? '..:..' : formatTime(duration)}</b>
-                    </p>
-                </div>
-                <div className="music-player__details" style={styles.playerBottom}>
-                    <div style={styles.info}>
-                        <h3>{props.title}</h3>
-                        <p>{props.subtitle}</p>
-                    </div>
-                    <div className="music-player__controls" style={styles.playerControls}>
-                        <button
-                            type="button"
-                            aria-label={`Restart ${props.title}`}
-                            style={styles.controlButton}
-                            className="site-button"
-                            onClick={fastRewind}
-                        >
-                            <img
-                                src={RewindIcon}
-                                style={styles.controlIcon}
-                                alt=""
-                            />
+                    <div className="record-controls">
+                        <button type="button" aria-label="Restart track" title="Restart track"
+                            onClick={() => seek(0)}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M5 5h2v14H5zM19 5 8 12l11 7z" />
+                            </svg>
                         </button>
-                        <button
-                            type="button"
-                            aria-label={`${isPlaying ? 'Pause' : 'Play'} ${props.title}`}
-                            style={styles.controlButton}
-                            className="site-button"
-                            onClick={togglePlay}
-                        >
-                            <img
-                                src={isPlaying ? PauseIcon : PlayIcon}
-                                style={styles.controlIcon}
-                                alt=""
-                            />
+                        <button type="button" aria-label={playing ? 'Pause' : 'Play'}
+                            onClick={() => toggleTrack(index)}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d={playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z'} />
+                            </svg>
                         </button>
-                        <button
-                            type="button"
-                            aria-label={`Skip forward in ${props.title}`}
-                            style={styles.controlButton}
-                            className="site-button"
-                            onClick={fastForward}
-                        >
-                            <img
-                                src={ForwardIcon}
-                                style={styles.controlIcon}
-                                alt=""
-                            />
+                        <button type="button" aria-label="Skip forward 15 seconds" title="Skip forward 15 seconds"
+                            onClick={() => seek(time + 15)}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M16 6a9 9 0 1 0 4.5 6" stroke="currentColor" fill="none" strokeWidth="1.6" />
+                                <path d="M15 1v7l6-2z" />
+                                <text x="12" y="17" fontSize="10" fontWeight="650" textAnchor="middle">15</text>
+                            </svg>
                         </button>
                     </div>
                 </div>
-            </div>
-        </div>
+            </section>
+            {error && <p role="alert">Couldn’t play this track. Try again or choose another.</p>}
+            <ol>
+                {tracks.map((item, i) => (
+                    <li key={item.src}>
+                        <button
+                            type="button"
+                            aria-current={i === index ? 'true' : undefined}
+                            onClick={() => toggleTrack(i)}
+                        >
+                            <span>{i === index && playing ? 'Ⅱ' : '0' + (i + 1)}</span>
+                            {item.title}
+                            <small>{item.kind}</small>
+                        </button>
+                    </li>
+                ))}
+            </ol>
+        </section>
     );
-};
-
-const vars: Variants = {
-    play: {
-        rotate: 360,
-        transition: { repeat: Infinity, duration: 0.9, ease: 'linear' },
-    },
-    pause: {
-        rotate: -360,
-        transition: {
-            duration: 0.6,
-            ease: 'easeOut',
-        },
-    },
-};
-
-const styles: StyleSheetCSS = {
-    musicPlayerContainer: {
-        flexDirection: 'row',
-        width: '100%',
-        borderRadius: 4,
-    },
-    playerControls: {
-        justifyContent: 'center',
-        alignItems: 'center',
-        background: 'red',
-    },
-    progress: {
-        width: '100%',
-        transform: `scaleX(0)`,
-        height: 6,
-        background: colors.black,
-        transformOrigin: 'left',
-    },
-    progressBarContainer: {
-        width: '100%',
-        height: 6,
-        background: colors.lightGray,
-        marginLeft: 8,
-        marginRight: 8,
-    },
-    progressContainer: {
-        flexDirection: 'row',
-        width: '100%',
-        alignItems: 'center',
-    },
-    playerInfo: {
-        flex: 1,
-        overflow: 'hidden',
-        border: `1px solid ${colors.darkGray}`,
-        borderTopWidth: 0,
-        flexDirection: 'column',
-        borderBottomWidth: 0,
-        padding: 16,
-        paddingTop: 18,
-    },
-    info: {
-        flexDirection: 'column',
-    },
-    playerBottom: {
-        paddingTop: 2,
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    playerStart: {
-        flexShrink: 1,
-
-        justifyContent: 'center',
-        alignItems: 'center',
-        width: 96,
-    },
-    controlButton: {
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    controlIcon: {
-        width: 20,
-        height: 20,
-    },
-    time: {
-        fontSize: 14,
-    },
-    cd: {
-        width: 56,
-        height: 56,
-        cursor: 'pointer',
-    },
-};
-
-export default MusicPlayer;
+}

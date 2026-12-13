@@ -6,11 +6,9 @@ Both layers live in this one repo: the three.js scene is in <samp>src/outer/</sa
 
 <br>
 
-To setup a dev environment:
+## Local development
 
 ```bash
-# Clone the repository
-
 # Install dependencies
 npm i
 
@@ -18,11 +16,16 @@ npm i
 npm run dev
 ```
 
-To build for production:
+Open `/` to try the room or `/os/` to use the desktop directly. Links such as `/os/#projects` and `/os/#contact` open an app immediately. Press Escape to leave the monitor, or use **Back to room**.
+
+## Checks and production build
 
 ```bash
 # Type-check
 npm run typecheck
+
+# Check the framing of the door and desk, then the monitor's pointer coordinates
+npm run test:room
 
 # Build for production (outputs to dist/)
 npm run build

@@ -4,7 +4,12 @@ export type ProjectItemType = {
   description: string
   link: { href: string; label: string }
   tags: string[]
-  image?: string
+  image: string
+  alt: string
+  platform: string
+  focus: string
+  shortName: string
+  notes: string[]
 }
 
 export type ActivityItemType = {
@@ -71,31 +76,50 @@ export const projectIntro = "Technical projects I've worked on."
 export const projects: Array<ProjectItemType> = [
   {
     name: 'Lumbar Puncture Virtual Trainer',
-    description: 'This Vision Pro app offers an immersive tutorial for performing lumbar punctures, combining 3D anatomical guidance, hand tracking, and an AI instructor to simulate the procedure step by step. Designed to make primary care training more accessible and efficient.',
-    link: { href: 'https://youtu.be/5bFLbc3EMJY', label: 'GitHub Cards' },
-    tags: ['Xcode', 'VisionOS', 'AWS', 'Medical Training'],
-    image: '/images/icon/LPVT.png'
+    shortName: 'Trainer',
+    platform: 'Apple Vision Pro',
+    focus: 'Medical training',
+    description: 'I built a mixed reality trainer that lets medical students practice lumbar punctures on a physical model. They can follow a 3D demonstration and ask the AI tutor questions without looking away from their hands.',
+    notes: [
+      'I paired hand tracking with animations anchored to the training model so students could follow each movement in place.',
+      'I moved voice processing from AWS to a local server and handled replies asynchronously. The tutor could then answer a spoken question in under three seconds.',
+      'When should the tutor step in? I analyzed how learners reacted when it offered advice unprompted. We published the results at CHI 2026.',
+    ],
+    link: { href: 'https://youtu.be/5bFLbc3EMJY', label: 'Watch demo' },
+    tags: ['visionOS', 'Xcode', 'AWS', 'Hand tracking'],
+    image: '/images/icon/lumbar-trainer.webp',
+    alt: 'A virtual hand demonstrates a step on a training model beside a floating AI tutor window.',
   },
   {
     name: 'Virtual Pet',
-    description: 'The heart of this experience is the Language Learning Model (LLM) that drives the intelligent interactions of the virtual companion. This technology empowers the virtual companion to engage in dynamic, meaningful conversations, learn from interactions, and offer a sense of presence and responsiveness unparalleled by conventional digital companions.',
-    link: { href: 'https://www.youtube.com/watch?v=HwGdsb7OvtI&ab_channel=DuoWang', label: 'GitHub Cards' },
-    tags: ['Quest3', 'Mixed Reality', 'Unity'],
-    image: '/images/icon/Virtual_Pet.jpg'
+    shortName: 'Virtual Pet',
+    platform: 'Meta Quest 3',
+    focus: 'Virtual companionship',
+    description: 'What would it feel like to talk to a dog in your living room and hear it answer? This mixed reality companion pairs a virtual pet with a large language model.',
+    notes: [
+      'The companion shares the user’s physical space. Its behavior changes as the user speaks, gives commands or interacts with it.',
+      'The project explores how the pet’s conversational style affects the way people relate to it.',
+    ],
+    link: { href: 'https://www.youtube.com/watch?v=HwGdsb7OvtI', label: 'Watch demo' },
+    tags: ['Unity', 'Mixed reality', 'Large language models'],
+    image: '/images/icon/Virtual_Pet.jpg',
+    alt: 'A diagram of the interactions between a user and Forbes, a virtual dog.',
   },
   {
     name: 'Empathy VR',
-    description: 'Empathy VR is a Meta Quest 3 training simulation built in Unreal Engine 5 to help Police Training Institute (PTI) officers practice empathy-based de-escalation. Featuring an emotionally responsive digital human, the experience simulates high-stakes crises with adaptive dialogue and facial animations, developed in collaboration with psychologists and trainers.',
-    link: { href: 'https://youtu.be/k70PPH1M1C4', label: 'GitHub Cards' },
-    tags: ['Quest3', "Virtual Reality", "Unreal Engine"],
-    image: '/images/icon/empathy_vr.png'
+    shortName: 'Empathy VR',
+    platform: 'Meta Quest 3',
+    focus: 'De-escalation training',
+    description: 'Officers at the Police Training Institute can practice listening and responding to someone in distress in this virtual reality simulation.',
+    notes: [
+      'On a residential street, the officer meets a virtual person whose dialogue and facial expressions change as the conversation unfolds.',
+      'The simulation was developed with psychologists and trainers in Unreal Engine 5.',
+    ],
+    link: { href: 'https://youtu.be/k70PPH1M1C4', label: 'Watch demo' },
+    tags: ['Unreal Engine 5', 'Virtual reality', 'Facial animation'],
+    image: '/images/icon/empathy-vr.webp',
+    alt: 'A virtual person stands on the path in front of a house in Empathy VR.',
   },
-  // {
-  //   name: 'Place Holder',
-  //   description: 'xxx',
-  //   link: { href: '', label: 'GitHub Cards' },
-  //   tags: ['xxx']
-  // },
 ]
 
 // Hobbies & Volunteer

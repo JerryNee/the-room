@@ -1,83 +1,82 @@
-import React from 'react';
-import '../../mobile-content.css';
-import {
-    BrowserRouter as Router,
-    Navigate,
-    Routes,
-    Route,
-} from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import Window from '../os/Window';
 import Home from '../showcase/Home';
 import About from '../showcase/About';
-import Window from '../os/Window';
 import Experience from '../showcase/Experience';
 import Projects from '../showcase/Projects';
 import Contact from '../showcase/Contact';
-import SoftwareProjects from '../showcase/projects/Software';
-import MusicProjects from '../showcase/projects/Music';
-import ArtProjects from '../showcase/projects/Art';
-import VerticalNavbar from '../showcase/VerticalNavbar';
-import useInitialWindowSize from '../../hooks/useInitialWindowSize';
+import '../showcase/showcase.css';
 
-export interface ShowcaseExplorerProps extends WindowAppProps {}
+const sections = ['Home', 'Projects', 'Experience', 'About', 'Contact'] as const;
+type Section = (typeof sections)[number];
 
-const ShowcaseExplorer: React.FC<ShowcaseExplorerProps> = (props) => {
-    const { initWidth, initHeight } = useInitialWindowSize({ margin: 100 });
+// The desktop owns the URL. Changing sections inside this window must not
+// navigate the iframe or add steps to the room's Back history.
+export default function ShowcaseExplorer(props: WindowAppProps) {
+    const [section, setSection] = useState<Section>('Home');
+    const view = useRef<HTMLElement>(null);
+    const draft = useRef<FormData | null>(null);
+    const pendingNavigation = useRef(false);
+    const width = Math.min(1080, window.innerWidth - 88);
+    const height = Math.min(780, window.innerHeight - 96);
+
+    const navigate = (next: Section) => {
+        if (view.current) view.current.scrollTop = 0;
+        pendingNavigation.current = next !== section;
+        setSection(next);
+    };
+
+    useEffect(() => {
+        if (!pendingNavigation.current) return;
+        view.current?.focus({ preventScroll: true });
+        pendingNavigation.current = false;
+    }, [section]);
 
     return (
         <Window
-            top={24}
-            left={56}
-            width={initWidth}
-            height={initHeight}
-            windowTitle="Jianwei Ni - Portfolio"
-            windowBarIcon="windowExplorerIcon"
+            top={(window.innerHeight - height + 40) / 2}
+            left={(window.innerWidth - width) / 2}
+            width={width}
+            height={height}
+            windowTitle="Jianwei Ni · Portfolio"
+            windowBarIcon="showcaseIcon"
             closeWindow={props.onClose}
             onInteract={props.onInteract}
             minimizeWindow={props.onMinimize}
-            bottomLeftText={'© Jianwei Ni'}
         >
-            <Router basename="/os">
-                <div className="site-page showcase-page">
-                    <VerticalNavbar />
-                    <Routes>
-                        <Route path="/" element={<Home />} />
-                        <Route path="/about" element={<About />} />
-                        <Route path="/experience" element={<Experience />} />
-                        <Route path="/projects" element={<Projects />} />
-                        <Route path="/contact" element={<Contact />} />
-                        <Route
-                            path="/projects/xr-ai"
-                            element={<SoftwareProjects />}
-                        />
-                        <Route
-                            path="/projects/publications"
-                            element={<MusicProjects />}
-                        />
-                        <Route
-                            path="/projects/awards"
-                            element={<ArtProjects />}
-                        />
-                        <Route
-                            path="/projects/software"
-                            element={<Navigate to="/projects/xr-ai" replace />}
-                        />
-                        <Route
-                            path="/projects/music"
-                            element={
-                                <Navigate to="/projects/publications" replace />
-                            }
-                        />
-                        <Route
-                            path="/projects/art"
-                            element={
-                                <Navigate to="/projects/awards" replace />
-                            }
-                        />
-                    </Routes>
-                </div>
-            </Router>
+            <div className="showcase-page">
+                <nav aria-label="Portfolio sections">
+                    {sections.map((item) => (
+                        <button
+                            key={item}
+                            type="button"
+                            aria-current={item === section ? 'page' : undefined}
+                            onClick={() => navigate(item)}
+                        >
+                            {item}
+                        </button>
+                    ))}
+                </nav>
+                <section
+                    ref={view}
+                    className="folio-view"
+                    tabIndex={0}
+                    aria-label={section}
+                >
+                    <div className="folio-sheet" key={section}>
+                        {section === 'Home' && (
+                            <Home
+                                onProjects={() => navigate('Projects')}
+                                onAbout={() => navigate('About')}
+                            />
+                        )}
+                        {section === 'Projects' && <Projects />}
+                        {section === 'Experience' && <Experience />}
+                        {section === 'About' && <About />}
+                        {section === 'Contact' && <Contact draft={draft} />}
+                    </div>
+                </section>
+            </div>
         </Window>
     );
-};
-
-export default ShowcaseExplorer;
+}

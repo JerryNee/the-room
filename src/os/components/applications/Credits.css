@@ -1,0 +1,33 @@
+.room-credits {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: #fcfbf8;
+    color: #202b28;
+    padding: clamp(22px, 4vw, 48px);
+    container-type: inline-size;
+}
+.room-credits header { display: flex; align-items: center; gap: 10px; }
+.room-credits h2 { font-size: 30px; letter-spacing: -.05em; }
+.room-credits h3 {
+    color: #126c63;
+    font: 600 12px/1.5 ui-monospace, monospace;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-top: 32px;
+}
+.room-credits dl { margin: 10px 0; }
+.room-credits dl div {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid #dee5e1;
+    font: 15px/1.5 system-ui, sans-serif;
+}
+.room-credits dt { font-weight: 600; }
+.room-credits dd { color: #4e605c; margin: 0; }
+@container (max-width: 490px) {
+    .room-credits dl div { grid-template-columns: 1fr; gap: 2px; }
+}

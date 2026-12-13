@@ -1,12 +1,19 @@
 import * as THREE from 'three';
 import TWEEN from '@tweenjs/tween.js';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
     CSS3DObject,
     CSS3DRenderer,
 } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
+import {
+    CAMERA_POSES, DESK_SURFACE_Y, FREE_ORBIT_OVERVIEW_POSE, FREE_ORBIT_TARGET_Y_OFFSET,
+    ROOM_DEPTH_OFFSET, deskZ, frameScene, monitorWidth, portraitLayout, roomPoint,
+    type CameraPose,
+} from './framing';
+import { appFromHash, desktopLink, RoomChrome, showFallback, type RoomApp } from './RoomChrome';
+import { createDeskPhoto, createPlaque, createCastShadow } from './details';
 import { getMonitorProjection } from './monitorProjection';
 
 type SceneState =
@@ -14,12 +21,9 @@ type SceneState =
     | 'door-opening'
     | 'room-idle'
     | 'focus-computer'
-    | 'focus-gallery'
-    | 'focus-game-log'
-    | 'focus-journey'
     | 'returning-room';
 
-type HotspotKey = 'door' | 'computer' | 'gallery' | 'game-log' | 'journey';
+type HotspotKey = 'door' | 'computer' | 'photos' | 'music' | 'light';
 type PlacementKey =
     | 'mouse'
     | 'keyboard'
@@ -31,92 +35,12 @@ type PlacementKey =
     | 'riser'
     | 'floor-lamp';
 
-type HotspotConfig = {
-    key: HotspotKey;
-    label: string;
-    focusState?: SceneState;
-    camera?: THREE.Vector3;
-    target?: THREE.Vector3;
-    title?: string;
-    body?: string;
-};
-
-type CameraPose = {
-    position: THREE.Vector3;
-    target: THREE.Vector3;
-};
-
-const ROOM_DEPTH_OFFSET = -0.85;
-const roomPoint = (x: number, y: number, z: number) =>
-    new THREE.Vector3(x, y, z + ROOM_DEPTH_OFFSET);
-const DESK_SCENE_Z_OFFSET = -0.52;
-const deskZ = (z: number) => z + DESK_SCENE_Z_OFFSET;
-const DESK_SURFACE_Y = 0.91;
-
-const CAMERA_POSES: Record<string, CameraPose> = {
-    loading: {
-        position: new THREE.Vector3(-18, 13.8, 21),
-        target: new THREE.Vector3(0, 0.25, 0),
-    },
-    entry: {
-        position: new THREE.Vector3(0, 1.62, 4.25),
-        target: new THREE.Vector3(0, 1.45, 0),
-    },
-    threshold: {
-        position: new THREE.Vector3(0, 1.62, -0.18),
-        target: new THREE.Vector3(0, 1.22, -2.6),
-    },
-    room: {
-        position: roomPoint(0, 1.92, -0.72),
-        target: roomPoint(0, 0.92, deskZ(-3.35)),
-    },
-};
-
-const FREE_ORBIT_OVERVIEW_POSE: CameraPose = {
-    position: roomPoint(0.22, 2.5, 0.38),
-    target: roomPoint(0.02, 0.88, deskZ(-3.58)),
-};
-// Aim below the monitor center so the desk group sits vertically centered
-// in the free-orbit overview instead of hugging the bottom of the frame.
-const FREE_ORBIT_TARGET_Y_OFFSET = -0.4;
-
-const HOTSPOTS: Record<Exclude<HotspotKey, 'door'>, HotspotConfig> = {
-    computer: {
-        key: 'computer',
-        label: 'Computer',
-        focusState: 'focus-computer',
-        camera: roomPoint(0, 1.36, deskZ(-2.28)),
-        target: roomPoint(0, 1.18, deskZ(-3.56)),
-        title: 'Computer',
-        body: 'Projects, research, resume, and contact will live here.',
-    },
-    gallery: {
-        key: 'gallery',
-        label: 'Gallery',
-        focusState: 'focus-gallery',
-        camera: roomPoint(-0.92, 1.32, deskZ(-2.34)),
-        target: roomPoint(-0.74, 0.84, deskZ(-3.08)),
-        title: 'Gallery',
-        body: 'The photo stack will become a focused, physical browsing surface.',
-    },
-    'game-log': {
-        key: 'game-log',
-        label: 'Game Log',
-        focusState: 'focus-game-log',
-        camera: roomPoint(0.88, 1.22, deskZ(-2.28)),
-        target: roomPoint(0.82, 0.85, deskZ(-3.18)),
-        title: 'Game Log',
-        body: 'A personal archive of games played, notes, status, and favorite moments.',
-    },
-    journey: {
-        key: 'journey',
-        label: 'Journey Map',
-        focusState: 'focus-journey',
-        camera: roomPoint(0.56, 1.34, deskZ(-2.18)),
-        target: roomPoint(0.34, 0.84, deskZ(-3.02)),
-        title: 'Journey Map',
-        body: 'A desk map will unfold into a route with a small airplane animation.',
-    },
+const HOTSPOTS = {
+    door: 'Enter room',
+    computer: 'Open computer',
+    photos: 'Photos',
+    music: 'Music Disk',
+    light: 'Change lighting',
 };
 
 const REDUCED_MOTION = window.matchMedia(
@@ -145,10 +69,6 @@ const BAKED_ENVIRONMENT_MODEL_URL =
 const BAKED_SURFACE_TEXTURE_VERSION = 6;
 const BAKED_ROOM_FLOOR_SURFACE_TEXTURE_URL = `/textures/baked/real_room_floor_baked_surface.png?v=${BAKED_SURFACE_TEXTURE_VERSION}`;
 const BAKED_DESK_SURFACE_TEXTURE_URL = `/textures/baked/real_desk_baked_surface.png?v=${BAKED_SURFACE_TEXTURE_VERSION}`;
-const HUD_VOLUME_ON_ICON_URL = '/textures/UI/volume_on.svg';
-const HUD_VOLUME_OFF_ICON_URL = '/textures/UI/volume_off.svg';
-const HUD_CAMERA_ICON_URL = '/textures/UI/camera.svg';
-const HUD_MOUSE_ICON_URL = '/textures/UI/mouse.svg';
 const ROOM_AMBIENCE_AUDIO_URL = '/audio/room/jerry-room-house-tone.mp3';
 const ROOM_STARTUP_AUDIO_URL = '/audio/startup/jerry-room-entry.mp3';
 const DOOR_OPEN_AUDIO_URL = '/audio/room/door-open-b-hard-cut-105.mp3';
@@ -170,20 +90,14 @@ const THRESHOLD_WHOOSH_VOLUME = 0;
 const MONITOR_MOUSE_DOWN_VOLUME = 0.3;
 const MONITOR_MOUSE_UP_VOLUME = 0.22;
 const MONITOR_KEYBOARD_VOLUME = 0.26;
-const HUD_TYPE_VOLUME = 0.028;
 const MONITOR_RAISER_HEIGHT = 0.15;
 const DOOR_REVEAL_ORIGIN_Y = 1.08;
 const DOOR_REVEAL_START_SCALE = 0.006;
-const DOOR_REVEAL_DURATION = 2350;
+const DOOR_REVEAL_DURATION = 840;
 const PORTAL_PLANE_WIDTH = 0.82;
 const PORTAL_PLANE_HEIGHT = 2.04;
 const PORTAL_VOLUME_HALF_DEPTH = 1.18;
 const PORTAL_VOLUME_PADDING = 0.08;
-const PORTAL_RENDER_WIDTH = 640;
-const PORTAL_RENDER_HEIGHT = Math.round(
-    PORTAL_RENDER_WIDTH / (PORTAL_PLANE_WIDTH / PORTAL_PLANE_HEIGHT)
-);
-const PORTAL_ASPECT = PORTAL_PLANE_WIDTH / PORTAL_PLANE_HEIGHT;
 const PORTAL_SOURCE_POSITION = new THREE.Vector3(0, 1.08, -0.082);
 // The logical portal camera stays centred at 1.08, but the binary stencil must
 // reach the floor. The old 2.04m mask stopped at y=0.06 and exposed a visible
@@ -213,29 +127,24 @@ const DOOR_BAKED_SHADOW_OPACITY = 0.45;
 const DOOR_BAKED_SHADOW_OPEN_OPACITY = 0.22;
 const DOOR_BAKED_SHADOW_FADE_DURATION = 1050;
 const PORTAL_CROSSING_POSITION = new THREE.Vector3(0, 1.62, 0.08);
-const PORTAL_DESTINATION_POSITION = new THREE.Vector3(0, 1.9, 3.2);
-const PORTAL_DESTINATION_TARGET = CAMERA_POSES.room.target.clone();
-const PORTAL_CROSSING_TARGET = PORTAL_CROSSING_POSITION.clone().add(
-    PORTAL_DESTINATION_TARGET.clone().sub(PORTAL_DESTINATION_POSITION)
-);
 const THRESHOLD_SCREEN_FADE_PROGRESS = 0.78;
 const THRESHOLD_SWITCH_PROGRESS = 0.9;
-const HENRY_ENTRY_EASING = TWEEN.Easing.Quartic.Out;
+const ENTRY_EASING = TWEEN.Easing.Quartic.Out;
 const smootherStep = (amount: number) =>
     amount * amount * amount * (amount * (amount * 6 - 15) + 10);
 const ENTRY_INTRO_DELAY = 80;
-const ENTRY_INTRO_DURATION = 3400;
+const ENTRY_INTRO_DURATION = 1240;
 const ENTRY_INTRO_SNAP_PROGRESS = 0.985;
 const ROOM_ORBIT_SPEED = 0.00012;
-const ROOM_ORBIT_YAW_AMPLITUDE = 0.24;
+const ROOM_ORBIT_YAW_AMPLITUDE = 0.16;
 const ROOM_ORBIT_POSITION_LERP = 0.008;
 const ROOM_ORBIT_TARGET_LERP = 0.03;
 const ENTRY_PARALLAX_POSITION_LERP = 0.045;
 const ENTRY_PARALLAX_TARGET_LERP = 0.06;
 const ENTRY_PARALLAX_X = 0.16;
 const ENTRY_PARALLAX_Y = 0.07;
-const ENTRY_PARALLAX_TARGET_X = 0.08;
-const ENTRY_PARALLAX_TARGET_Y = 0.04;
+const ENTRY_PARALLAX_TARGET_X = 0.027;
+const ENTRY_PARALLAX_TARGET_Y = 0.012;
 const MONITOR_CSS_SIZE = new THREE.Vector2(1280, 720);
 const MOBILE_MONITOR_QUERY =
     '(max-width: 768px), (max-width: 1024px) and (pointer: coarse)';
@@ -254,7 +163,29 @@ const USE_BAKED_ENVIRONMENT_MODEL = false;
 export default class SpatialPortfolio {
     private container: HTMLElement;
     private cssRoot: HTMLElement;
-    private uiContainer: HTMLElement;
+    private ui: RoomChrome;
+    private readonly portrait = window.matchMedia(portraitLayout);
+    private readonly sky = new THREE.HemisphereLight(0xf8f5ee, 0xcac2b5, .5);
+    private readonly key = new THREE.DirectionalLight(0xffefdc, .9);
+    private readonly fill = new THREE.DirectionalLight(0xe7ecff, .12);
+    private evening = false;
+    private lightMix = { value: 0 };
+    private lightTween: { stop: () => void } | null = null;
+    private deskReady = false;
+    private monitorReady = false;
+    private enterRequested = false;
+    private focusedApp: RoomApp | null = null;
+    private initialApp = appFromHash();
+    private expanded = false;
+    private deskZoom = 0;
+    private fallback = false;
+    private roomScheduled = false;
+    private decorScheduled = false;
+    private orbitHintTimer?: number;
+    private dirty = true;
+    private monitorTimeout?: number;
+    private castShadow?: THREE.Mesh;
+    private entrySettled = false;
     private renderer: THREE.WebGLRenderer;
     private cssRenderer: CSS3DRenderer;
     private orbitControls: OrbitControls;
@@ -268,40 +199,15 @@ export default class SpatialPortfolio {
     private entryDoorRoot: THREE.Group;
     private entrySeed: THREE.Sprite | null;
     private portalStencil: THREE.Mesh;
-    private portalSurface: THREE.Mesh;
-    private portalCamera: THREE.PerspectiveCamera;
-    private portalCameraTarget: THREE.Vector3;
-    private portalRenderTarget: THREE.WebGLRenderTarget;
-    private portalSourceMatrix: THREE.Matrix4;
-    private portalDestinationMatrix: THREE.Matrix4;
-    private portalTransformMatrix: THREE.Matrix4;
     private roomWarmVoid: THREE.Mesh | null;
-    private portalPreviewGroup: THREE.Group;
     private roomGroup: THREE.Group;
     private riserSetGroup: THREE.Group;
     private doorReady: boolean;
     private doorObjects: THREE.Object3D[];
     private hotspotObjects: THREE.Object3D[];
-    private hotspotGroups: Map<HotspotKey, THREE.Group>;
     private hoveredKey: HotspotKey | null;
     private hoverPausedUntil: number;
     private focusedKey: HotspotKey | null;
-    private labelEl: HTMLDivElement;
-    private hintEl: HTMLDivElement;
-    private thresholdFlareEl: HTMLDivElement;
-    private panelEl: HTMLDivElement;
-    private backButtonEl: HTMLButtonElement;
-    private roomHudEl: HTMLDivElement;
-    private hudNameRowEl: HTMLDivElement;
-    private hudTitleRowEl: HTMLDivElement;
-    private hudTimeRowEl: HTMLDivElement;
-    private hudNameEl: HTMLSpanElement;
-    private hudTitleEl: HTMLSpanElement;
-    private hudTimeEl: HTMLSpanElement;
-    private muteButtonEl: HTMLButtonElement;
-    private muteIconEl: HTMLImageElement;
-    private freeOrbitButtonEl: HTMLButtonElement;
-    private freeOrbitIconEl: HTMLImageElement;
     private animationFrame: number | null;
     private cameraTween: { stop: () => void } | null = null;
     private roomOrbitStartedAt: number;
@@ -310,7 +216,6 @@ export default class SpatialPortfolio {
     private entryParallaxPosition: THREE.Vector3;
     private entryParallaxTarget: THREE.Vector3;
     private thresholdFlareTimer: number | null;
-    private portalFullscreenActive: boolean;
     private portalReleased: boolean;
     private entryDoorFadeTween: { stop: () => void } | null;
     private doorFloorPoolMesh: THREE.Mesh | null;
@@ -320,12 +225,8 @@ export default class SpatialPortfolio {
     private monitorCssObject: CSS3DObject | null;
     private monitorElement: HTMLIFrameElement | null;
     private monitorIframe: HTMLIFrameElement | null;
-    private monitorInputProxyEl: HTMLDivElement;
     private mobileMonitorQuery = window.matchMedia(MOBILE_MONITOR_QUERY);
-    private mobileMonitorActive = false;
     private monitorViewportSize = MONITOR_CSS_SIZE.clone();
-    private mobileMonitorHintEl: HTMLDivElement;
-    private openComputerButtonEl: HTMLButtonElement;
     private monitorGlassMaterial: THREE.MeshBasicMaterial | null;
     private monitorDimmingMaterial: THREE.MeshBasicMaterial | null;
     private monitorWorldPosition: THREE.Vector3;
@@ -340,15 +241,9 @@ export default class SpatialPortfolio {
     private placementPanelEl: HTMLDivElement | null;
     private placementCodeEl: HTMLPreElement | null;
     private placementStatusEl: HTMLDivElement | null;
-    private hudTimeTimer: number | null;
-    private hudIntroStarted: boolean;
-    private hudIntroDone: boolean;
-    private hudIntroTimers: number[];
     private muted: boolean;
     private freeOrbitEnabled: boolean;
     private doorTravelProgress: number;
-    private audioContext: AudioContext | null;
-    private audioMasterGain: GainNode | null;
     private roomAmbienceAudio: HTMLAudioElement | null;
     private roomStartupAudio: HTMLAudioElement | null;
     private doorOpenAudio: HTMLAudioElement | null;
@@ -369,7 +264,6 @@ export default class SpatialPortfolio {
         this.cssRoot =
             document.getElementById('css') ||
             document.body.insertBefore(document.createElement('div'), this.container);
-        this.uiContainer = document.getElementById('ui') || document.body;
         this.scene = new THREE.Scene();
         this.scene.background = null;
         this.scene.fog = new THREE.Fog(0xdfe0de, 7.5, 15);
@@ -382,29 +276,11 @@ export default class SpatialPortfolio {
         this.cameraTarget = CAMERA_POSES.loading.target.clone();
         this.camera.position.copy(CAMERA_POSES.loading.position);
         this.camera.lookAt(this.cameraTarget);
-        this.portalCamera = new THREE.PerspectiveCamera(42, PORTAL_ASPECT, 0.05, 100);
-        this.portalCamera.position.copy(CAMERA_POSES.room.position);
-        this.portalCameraTarget = CAMERA_POSES.room.target.clone();
-        this.portalCamera.lookAt(this.portalCameraTarget);
-        this.portalSourceMatrix = new THREE.Matrix4().makeTranslation(
-            PORTAL_SOURCE_POSITION.x,
-            PORTAL_SOURCE_POSITION.y,
-            PORTAL_SOURCE_POSITION.z
-        );
-        this.portalDestinationMatrix = new THREE.Matrix4().makeTranslation(
-            PORTAL_DESTINATION_POSITION.x,
-            PORTAL_DESTINATION_POSITION.y,
-            PORTAL_DESTINATION_POSITION.z
-        );
-        this.portalTransformMatrix = new THREE.Matrix4();
         this.raycaster = new THREE.Raycaster();
         this.pointer = new THREE.Vector2(10, 10);
         this.state = 'entry-door';
         this.entrySeed = null;
         this.roomWarmVoid = null;
-        this.portalPreviewGroup = new THREE.Group();
-        this.portalPreviewGroup.name = 'PortalPreviewGroup';
-        this.portalPreviewGroup.visible = false;
         this.roomGroup = new THREE.Group();
         this.roomGroup.position.z = ROOM_DEPTH_OFFSET;
         this.roomGroup.visible = false;
@@ -415,7 +291,6 @@ export default class SpatialPortfolio {
         this.doorReady = false;
         this.doorObjects = [];
         this.hotspotObjects = [];
-        this.hotspotGroups = new Map();
         this.hoveredKey = null;
         this.hoverPausedUntil = 0;
         this.focusedKey = null;
@@ -426,7 +301,6 @@ export default class SpatialPortfolio {
         this.entryParallaxPosition = CAMERA_POSES.entry.position.clone();
         this.entryParallaxTarget = CAMERA_POSES.entry.target.clone();
         this.thresholdFlareTimer = null;
-        this.portalFullscreenActive = false;
         this.portalReleased = false;
         this.entryDoorFadeTween = null;
         this.doorFloorPoolMesh = null;
@@ -436,13 +310,6 @@ export default class SpatialPortfolio {
         this.monitorCssObject = null;
         this.monitorElement = null;
         this.monitorIframe = null;
-        document
-            .querySelectorAll('.v2-monitor-input-proxy')
-            .forEach((element) => element.remove());
-        this.monitorInputProxyEl = document.createElement('div');
-        this.monitorInputProxyEl.className = 'v2-monitor-input-proxy';
-        this.bindMonitorInputProxy();
-        document.body.appendChild(this.monitorInputProxyEl);
         this.monitorGlassMaterial = null;
         this.monitorDimmingMaterial = null;
         this.monitorWorldPosition = new THREE.Vector3();
@@ -473,15 +340,9 @@ export default class SpatialPortfolio {
         this.placementPanelEl = null;
         this.placementCodeEl = null;
         this.placementStatusEl = null;
-        this.hudTimeTimer = null;
-        this.hudIntroStarted = false;
-        this.hudIntroDone = false;
-        this.hudIntroTimers = [];
-        this.muted = false;
+        this.muted = true;
         this.freeOrbitEnabled = false;
         this.doorTravelProgress = 0;
-        this.audioContext = null;
-        this.audioMasterGain = null;
         this.roomAmbienceAudio = null;
         this.roomStartupAudio = null;
         this.doorOpenAudio = null;
@@ -493,7 +354,6 @@ export default class SpatialPortfolio {
         this.ambienceFadeTween = null;
         this.ambienceVolume = 0;
         this.roomAmbienceStarted = false;
-        this.setupSpatialAudio();
 
         this.renderer = new THREE.WebGLRenderer({
             antialias: true,
@@ -533,19 +393,6 @@ export default class SpatialPortfolio {
         this.cssRenderer.setSize(window.innerWidth, window.innerHeight);
         this.cssRenderer.domElement.className = 'v2-css3d';
         this.setupEnvironment();
-        this.portalRenderTarget = new THREE.WebGLRenderTarget(
-            PORTAL_RENDER_WIDTH,
-            PORTAL_RENDER_HEIGHT,
-            {
-                depthBuffer: true,
-                stencilBuffer: false,
-            }
-        );
-        this.portalRenderTarget.texture.encoding = THREE.sRGBEncoding;
-        this.portalRenderTarget.texture.generateMipmaps = false;
-        this.portalRenderTarget.texture.minFilter = THREE.LinearFilter;
-        this.portalRenderTarget.texture.magFilter = THREE.LinearFilter;
-
         this.container.innerHTML = '';
         this.cssRoot.innerHTML = '';
         this.container.style.pointerEvents = 'auto';
@@ -553,534 +400,189 @@ export default class SpatialPortfolio {
         this.cssRoot.appendChild(this.cssRenderer.domElement);
         this.container.appendChild(this.renderer.domElement);
 
+        this.ui = new RoomChrome();
         this.setupUI();
         this.addLights();
-        this.scene.add(this.portalPreviewGroup);
         this.scene.add(this.roomGroup);
-        this.addEntryHall();
-        this.addRoom();
-        this.addDesk();
-        this.addObjects();
         this.addEvents();
+        this.updateMonitorInteractivity();
+        if (this.initialApp || this.placementMode) {
+            this.ui.setEntering(true);
+            this.prepareDecor();
+        }
+        this.addEntryHall();
+        this.updateFraming();
+        window.setTimeout(() => {
+            if (this.state === 'entry-door' && !this.doorReady && !this.placementMode) this.useFallback();
+        }, 30000);
         this.animate();
     }
 
+    private useFallback() {
+        if (this.fallback) return;
+        this.fallback = true;
+        if (this.animationFrame !== null) window.cancelAnimationFrame(this.animationFrame);
+        window.clearTimeout(this.monitorTimeout);
+        this.roomAmbienceAudio?.pause();
+        this.roomStartupAudio?.pause();
+        showFallback();
+        const destination = this.initialApp ?? this.focusedApp ?? appFromHash();
+        if (destination) window.location.replace(desktopLink(destination));
+        else if (this.enterRequested || this.state !== 'entry-door') window.location.assign('/os/');
+    }
+
+    private prepareRoom() {
+        if (this.roomScheduled || this.fallback) return;
+        this.roomScheduled = true;
+        this.monitorTimeout = window.setTimeout(() => {
+            // A failed iframe navigation can fire 'load' without mounting the OS.
+            if (!this.placementMode && (!this.monitorReady || !this.deskReady)) this.useFallback();
+        }, 30000);
+        // Give the door and the functional part of the desk priority over decor.
+        this.addRoom();
+        this.loadStudioDisplayModel();
+        if (!USE_BAKED_ENVIRONMENT_MODEL) this.loadDeskModel();
+    }
+
+    // The chair, Mac, speaker, mouse and plant are the largest meshes.
+    // Visitors following a direct link should never have to fetch them.
+    private prepareDecor() {
+        this.prepareRoom();
+        if (this.decorScheduled || this.fallback) return;
+        this.decorScheduled = true;
+        this.loadMonitorRaiserModel();
+        this.loadKeyboardModel();
+        this.loadFloorLampModel();
+        this.loadChairModel();
+        const finish = () => {
+            if (this.fallback) return;
+            this.loadMacStudioModel();
+            this.loadMouseModel();
+            this.loadHomePodMiniModel();
+            this.loadPottedPlantModel();
+            const photo = createDeskPhoto();
+            this.registerHotspot('photos', photo.children);
+            this.roomGroup.add(photo);
+            this.dirty = true;
+        };
+        window.setTimeout(finish, this.placementMode ? 0 : 240);
+    }
+
     private setupUI() {
-        this.uiContainer.innerHTML = '';
-        this.uiContainer.style.pointerEvents = 'none';
-
-        const root = document.createElement('div');
-        root.className = 'v2-ui';
-
-        this.hintEl = document.createElement('div');
-        this.hintEl.className = 'v2-hint';
-        this.hintEl.textContent = '';
-
-        this.thresholdFlareEl = document.createElement('div');
-        this.thresholdFlareEl.className = 'v2-threshold-flare';
-
-        this.labelEl = document.createElement('div');
-        this.labelEl.className = 'v2-hotspot-label';
-
-        this.panelEl = document.createElement('div');
-        this.panelEl.className = 'v2-focus-panel';
-
-        this.backButtonEl = document.createElement('button');
-        this.backButtonEl.className = 'v2-back-button';
-        this.backButtonEl.type = 'button';
-        this.backButtonEl.textContent = 'Back to room';
-        this.backButtonEl.addEventListener('click', (event) => {
-            event.stopPropagation();
-            this.returnToRoom();
+        const { ui } = this;
+        ui.enter.addEventListener('pointerenter', () => this.prepareDecor(), { once: true });
+        ui.enter.addEventListener('focus', () => this.prepareDecor(), { once: true });
+        ui.enter.addEventListener('click', (event) => {
+            if (this.fallback || event.metaKey || event.ctrlKey || event.shiftKey) return;
+            event.preventDefault();
+            this.requestEntry();
         });
-
-        this.mobileMonitorHintEl = document.createElement('div');
-        this.mobileMonitorHintEl.className = 'v2-monitor-hint';
-        this.mobileMonitorHintEl.textContent = 'Rotate your phone for a wider screen';
-        this.mobileMonitorHintEl.hidden = true;
-
-        this.openComputerButtonEl = document.createElement('button');
-        this.openComputerButtonEl.type = 'button';
-        this.openComputerButtonEl.className = 'v2-open-computer';
-        this.openComputerButtonEl.textContent = 'Open computer';
-        this.openComputerButtonEl.hidden = true;
-        this.openComputerButtonEl.addEventListener('click', (event) => {
-            event.stopPropagation();
-            if (this.state === 'room-idle' && this.monitorIframe) {
-                this.focusObject('computer');
-            }
+        ui.back.addEventListener('click', () => this.returnToRoom());
+        ui.sound.addEventListener('click', () => this.toggleMuted());
+        ui.light.addEventListener('click', () => this.toggleEvening());
+        ui.orbit.addEventListener('click', () => this.toggleFreeOrbit());
+        ui.expand.addEventListener('click', () => {
+            this.expanded = !this.expanded;
+            this.updateMonitorInteractivity();
+            this.dirty = true;
         });
-
-        this.roomHudEl = document.createElement('div');
-        this.roomHudEl.className = 'v2-room-hud';
-        this.roomHudEl.innerHTML = `
-            <div class="v2-room-hud-row v2-room-hud-name v2-room-hud-sequenced">
-                <span></span>
-            </div>
-            <div class="v2-room-hud-row v2-room-hud-title v2-room-hud-sequenced">
-                <span></span>
-            </div>
-            <div class="v2-room-hud-actions">
-                <div class="v2-room-hud-row v2-room-hud-time v2-room-hud-sequenced">
-                    <span></span>
-                </div>
-            </div>
-        `;
-
-        this.hudNameRowEl = this.roomHudEl.querySelector(
-            '.v2-room-hud-name'
-        ) as HTMLDivElement;
-        this.hudTitleRowEl = this.roomHudEl.querySelector(
-            '.v2-room-hud-title'
-        ) as HTMLDivElement;
-        this.hudTimeRowEl = this.roomHudEl.querySelector(
-            '.v2-room-hud-time'
-        ) as HTMLDivElement;
-        this.hudNameEl = this.roomHudEl.querySelector(
-            '.v2-room-hud-name span'
-        ) as HTMLSpanElement;
-        this.hudTitleEl = this.roomHudEl.querySelector(
-            '.v2-room-hud-title span'
-        ) as HTMLSpanElement;
-        this.hudTimeEl = this.roomHudEl.querySelector(
-            '.v2-room-hud-time span'
-        ) as HTMLSpanElement;
-        const actionsEl = this.roomHudEl.querySelector(
-            '.v2-room-hud-actions'
-        ) as HTMLDivElement;
-        this.muteButtonEl = this.createHudIconButton(
-            'Mute sound',
-            HUD_VOLUME_ON_ICON_URL
-        );
-        this.muteButtonEl.classList.add('v2-room-hud-sequenced');
-        this.muteIconEl = this.muteButtonEl.querySelector('img') as HTMLImageElement;
-        this.freeOrbitButtonEl = this.createHudIconButton(
-            'Enable free rotation',
-            HUD_CAMERA_ICON_URL
-        );
-        this.freeOrbitButtonEl.classList.add('v2-room-hud-sequenced');
-        this.freeOrbitIconEl = this.freeOrbitButtonEl.querySelector(
-            'img'
-        ) as HTMLImageElement;
-        this.muteButtonEl.addEventListener('click', (event) => {
-            event.stopPropagation();
-            this.toggleMuted();
+        document.querySelectorAll<HTMLElement>('#ui [data-app]').forEach((item) => {
+            item.addEventListener('click', (event) => {
+                // Outside the room these links open the light, standalone OS.
+                if (this.fallback || this.state !== 'room-idle' ||
+                    event.metaKey || event.ctrlKey || event.shiftKey) return;
+                event.preventDefault();
+                this.focusComputer(item.dataset.app as RoomApp);
+            });
         });
-        this.freeOrbitButtonEl.addEventListener('click', (event) => {
-            event.stopPropagation();
-            this.toggleFreeOrbit();
-        });
-        actionsEl.appendChild(this.muteButtonEl);
-        actionsEl.appendChild(this.freeOrbitButtonEl);
-        this.updateHudTime();
-        this.hudTimeTimer = window.setInterval(() => this.updateHudTime(), 1000);
-
-        root.appendChild(this.thresholdFlareEl);
-        root.appendChild(this.roomHudEl);
-        root.appendChild(this.hintEl);
-        root.appendChild(this.labelEl);
-        root.appendChild(this.panelEl);
-        root.appendChild(this.backButtonEl);
-        root.appendChild(this.mobileMonitorHintEl);
-        root.appendChild(this.openComputerButtonEl);
-        this.uiContainer.appendChild(root);
+        this.renderer.domElement.addEventListener('webglcontextlost', () => this.useFallback());
     }
 
-    private createHudIconButton(label: string, iconUrl: string) {
-        const button = document.createElement('button');
-        button.className = 'v2-room-hud-button';
-        button.type = 'button';
-        button.setAttribute('aria-label', label);
-        button.title = label;
-        button.addEventListener('pointerdown', (event) => event.stopPropagation());
-        button.addEventListener('pointerup', (event) => event.stopPropagation());
-
-        const icon = document.createElement('img');
-        icon.src = iconUrl;
-        icon.alt = '';
-        icon.draggable = false;
-        button.appendChild(icon);
-        return button;
+    private requestEntry() {
+        if (this.state !== 'entry-door' || this.placementMode || this.fallback) return;
+        this.enterRequested = true;
+        this.ui.setEntering(true);
+        this.prepareDecor();
+        this.checkReady();
     }
 
-    private updateHudTime() {
-        if (!this.hudTimeEl) return;
-        if (!this.hudIntroDone) return;
-        this.hudTimeEl.textContent = this.getHudTimeText();
-    }
-
-    private getHudTimeText() {
-        const now = new Date();
-        const hours = String(now.getHours()).padStart(2, '0');
-        const minutes = String(now.getMinutes()).padStart(2, '0');
-        const seconds = String(now.getSeconds()).padStart(2, '0');
-        return `${hours}:${minutes}:${seconds}`;
-    }
-
-    private updateRoomHud() {
-        const visible =
-            !this.placementMode &&
-            this.roomGroup.visible &&
-            this.state !== 'entry-door' &&
-            this.state !== 'door-opening' &&
-            this.focusedKey !== 'computer';
-        const canToggleFreeOrbit =
-            visible &&
-            (this.state === 'room-idle' || this.freeOrbitEnabled) &&
-            !this.focusedKey;
-
-        this.roomHudEl.classList.toggle('is-visible', visible);
-        if (visible) this.startRoomHudIntro();
-        this.freeOrbitButtonEl.disabled = !canToggleFreeOrbit;
-        this.freeOrbitButtonEl.classList.toggle('is-disabled', !canToggleFreeOrbit);
+    private checkReady() {
+        this.dirty = true;
+        if (this.fallback || this.placementMode || !this.deskReady || !this.monitorIframe) return;
+        if (this.monitorReady) window.clearTimeout(this.monitorTimeout);
+        if (this.initialApp && this.monitorReady) {
+            const app = this.initialApp;
+            this.initialApp = null;
+            this.hideEntryDoorImmediately();
+            this.roomGroup.visible = true;
+            this.state = 'room-idle';
+            this.focusComputer(app, false, true);
+        } else if (this.enterRequested && !this.initialApp && this.doorReady && this.state === 'entry-door') {
+            this.openDoor();
+        }
     }
 
     private updateMonitorInteractivity() {
-        const interactive =
-            !this.placementMode &&
-            this.roomGroup.visible &&
-            this.focusedKey === 'computer' &&
-            this.state === 'focus-computer';
+        const active = this.state === 'focus-computer' && !this.cameraTween;
+        this.cssRoot.inert = !active;
+        this.cssRoot.classList.toggle('is-monitor-interactive', active);
+        this.cssRoot.classList.add('is-projected-monitor');
+        if (this.expanded && active) this.monitorIframe?.classList.remove('is-projection-hidden');
+        this.ui.setExpanded(active && this.expanded);
+        if (this.monitorIframe) this.monitorIframe.tabIndex = active ? 0 : -1;
+    }
 
-        const mobile = interactive && this.mobileMonitorQuery.matches;
-        const enteringMobileComputer = mobile && !this.mobileMonitorActive;
-        this.mobileMonitorActive = mobile;
-        this.cssRoot.classList.toggle('is-projected-monitor', this.mobileMonitorQuery.matches);
-        this.uiContainer.classList.toggle('is-mobile-computer-focused', mobile);
-        this.mobileMonitorHintEl.hidden = !(mobile && window.innerHeight > window.innerWidth);
-        this.backButtonEl.classList.toggle(
-            'is-visible',
-            Boolean(this.focusedKey) && (this.focusedKey !== 'computer' || mobile)
-        );
-        if (enteringMobileComputer) this.monitorIframe?.focus({ preventScroll: true });
-        this.openComputerButtonEl.hidden = !(
-            this.mobileMonitorQuery.matches &&
-            this.state === 'room-idle' &&
-            this.monitorIframe &&
-            !this.placementMode &&
-            !this.freeOrbitEnabled
-        );
-        this.cssRoot.classList.toggle('is-monitor-interactive', interactive);
-        this.monitorElement?.classList.toggle('is-interactive', interactive);
-        this.cssRoot.style.pointerEvents = mobile ? 'auto' : 'none';
-        this.cssRenderer.domElement.style.pointerEvents = mobile ? 'auto' : 'none';
-        // CSS3DObject sets pointer-events inline. Native mobile input stays
-        // inside the projected screen; room taps and desktop proxy stay outside.
-        if (this.monitorIframe) {
-            this.monitorIframe.style.pointerEvents = mobile ? 'auto' : 'none';
+    private updateFraming() {
+        const entry = this.state === 'entry-door' ? 1
+            : this.state === 'door-opening' ? 1 - smootherStep(Math.min(1, this.doorTravelProgress / .56))
+            : 0;
+        frameScene(this.camera, window.innerWidth, window.innerHeight,
+            this.portrait.matches, entry, this.deskZoom);
+    }
+
+    private toggleEvening() {
+        this.evening = !this.evening;
+        this.ui.setEvening(this.evening);
+        this.lightTween?.stop();
+        this.lightTween = new TWEEN.Tween(this.lightMix)
+            .to({ value: this.evening ? 1 : 0 }, REDUCED_MOTION ? 1 : 750)
+            .easing(TWEEN.Easing.Cubic.InOut)
+            .onUpdate(() => this.applyLight())
+            .onComplete(() => { this.lightTween = null; })
+            .start();
+        this.dirty = true;
+    }
+
+    private applyLight() {
+        const mix = this.lightMix.value;
+        this.sky.intensity = .5 - .35 * mix;
+        this.sky.color.setHex(0xf8f5ee).lerp(new THREE.Color(0xbacbff), mix);
+        this.key.intensity = .9 - .52 * mix;
+        this.key.color.setHex(0xffefdc).lerp(new THREE.Color(0xffb46d), mix);
+        this.fill.intensity = .12 + .05 * mix;
+        this.fill.color.setHex(0xe7ecff).lerp(new THREE.Color(0x8aa6ff), mix);
+        const backdrop = this.getRoomWarmVoidMaterial();
+        const tint = new THREE.Color(0xffffff).lerp(new THREE.Color(0x303743).convertSRGBToLinear(), mix);
+        backdrop?.color.copy(tint);
+        for (const name of ['BlenderBakedRealFloorSurface', 'BlenderBakedRealDeskSurface']) {
+            const plane = this.roomGroup.getObjectByName(name) as THREE.Mesh | undefined;
+            if (plane?.material instanceof THREE.MeshBasicMaterial) plane.material.color.copy(tint);
         }
-        if (this.monitorElement?.parentElement) {
-            this.monitorElement.parentElement.style.pointerEvents = mobile ? 'auto' : 'none';
-        }
-        // Native iframe input is essential for touch scrolling, selection,
-        // focus and the software keyboard; the mouse proxy is desktop-only.
-        this.updateMonitorInputProxy(interactive && !mobile);
-    }
-
-    private bindMonitorInputProxy() {
-        const forwardMouseEvent = (event: MouseEvent) =>
-            this.forwardMonitorMouseEvent(event);
-        const forwardDragEvent = (event: MouseEvent) => {
-            if (event.buttons !== 0) this.forwardMonitorMouseEvent(event);
-        };
-        this.monitorInputProxyEl.addEventListener('mousedown', forwardMouseEvent);
-        this.monitorInputProxyEl.addEventListener('mouseup', forwardMouseEvent);
-        this.monitorInputProxyEl.addEventListener('click', forwardMouseEvent);
-        this.monitorInputProxyEl.addEventListener('dblclick', forwardMouseEvent);
-        this.monitorInputProxyEl.addEventListener('mousemove', forwardDragEvent);
-        this.monitorInputProxyEl.addEventListener('contextmenu', (event) => {
-            event.preventDefault();
-        });
-        this.monitorInputProxyEl.addEventListener(
-            'wheel',
-            (event) => this.forwardMonitorWheelEvent(event),
-            { passive: false }
-        );
-    }
-
-    private updateMonitorInputProxy(interactive: boolean) {
-        if (!interactive || !this.monitorIframe) {
-            this.monitorInputProxyEl.classList.remove('is-visible');
-            return;
-        }
-
-        const rect = this.monitorIframe.getBoundingClientRect();
-        Object.assign(this.monitorInputProxyEl.style, {
-            left: `${rect.left}px`,
-            top: `${rect.top}px`,
-            width: `${rect.width}px`,
-            height: `${rect.height}px`,
-        });
-        this.monitorInputProxyEl.classList.add('is-visible');
-    }
-
-    private getMonitorIframePoint(clientX: number, clientY: number) {
-        if (!this.monitorIframe?.contentWindow) return null;
-        const rect = this.monitorIframe.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return null;
-        const width = this.monitorIframe.contentWindow.innerWidth || MONITOR_CSS_SIZE.x;
-        const height = this.monitorIframe.contentWindow.innerHeight || MONITOR_CSS_SIZE.y;
-
-        return {
-            x: THREE.MathUtils.clamp(
-                ((clientX - rect.left) / rect.width) * width,
-                0,
-                width
-            ),
-            y: THREE.MathUtils.clamp(
-                ((clientY - rect.top) / rect.height) * height,
-                0,
-                height
-            ),
-        };
-    }
-
-    private forwardMonitorMouseEvent(event: MouseEvent) {
-        if (
-            !this.monitorIframe?.contentDocument ||
-            !this.monitorIframe.contentWindow ||
-            !this.monitorInputProxyEl.classList.contains('is-visible')
-        ) {
-            return;
-        }
-
-        const point = this.getMonitorIframePoint(event.clientX, event.clientY);
-        if (!point) return;
-        event.preventDefault();
-        event.stopPropagation();
-        this.playMonitorMouseSound(event.type);
-
-        const iframeDocument = this.monitorIframe.contentDocument;
-        const target =
-            iframeDocument.elementFromPoint(point.x, point.y) ||
-            iframeDocument.body ||
-            iframeDocument.documentElement;
-        if (!target) return;
-
-        target.dispatchEvent(
-            new MouseEvent(event.type, {
-                bubbles: true,
-                cancelable: true,
-                view: this.monitorIframe.contentWindow,
-                clientX: point.x,
-                clientY: point.y,
-                screenX: event.screenX,
-                screenY: event.screenY,
-                button: event.button,
-                buttons: event.buttons,
-                detail: event.detail,
-                altKey: event.altKey,
-                ctrlKey: event.ctrlKey,
-                metaKey: event.metaKey,
-                shiftKey: event.shiftKey,
-            })
-        );
-    }
-
-    private forwardMonitorWheelEvent(event: WheelEvent) {
-        if (
-            !this.monitorIframe?.contentDocument ||
-            !this.monitorIframe.contentWindow ||
-            !this.monitorInputProxyEl.classList.contains('is-visible')
-        ) {
-            return;
-        }
-
-        const point = this.getMonitorIframePoint(event.clientX, event.clientY);
-        if (!point) return;
-        event.preventDefault();
-        event.stopPropagation();
-
-        const iframeDocument = this.monitorIframe.contentDocument;
-        const target =
-            iframeDocument.elementFromPoint(point.x, point.y) ||
-            iframeDocument.body ||
-            iframeDocument.documentElement;
-        if (!target) return;
-
-        const forwardedWheelEvent = new WheelEvent('wheel', {
-            bubbles: true,
-            cancelable: true,
-            view: this.monitorIframe.contentWindow,
-            clientX: point.x,
-            clientY: point.y,
-            deltaX: event.deltaX,
-            deltaY: event.deltaY,
-            deltaZ: event.deltaZ,
-            deltaMode: event.deltaMode,
-            altKey: event.altKey,
-            ctrlKey: event.ctrlKey,
-            metaKey: event.metaKey,
-            shiftKey: event.shiftKey,
-        });
-        target.dispatchEvent(forwardedWheelEvent);
-        if (!forwardedWheelEvent.defaultPrevented) {
-            this.scrollMonitorDocumentAtTarget(iframeDocument, target, event);
-        }
-    }
-
-    private scrollMonitorDocumentAtTarget(
-        iframeDocument: Document,
-        target: Element,
-        event: WheelEvent
-    ) {
-        const deltaMultiplier =
-            event.deltaMode === WheelEvent.DOM_DELTA_LINE
-                ? 18
-                : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
-                  ? iframeDocument.documentElement.clientHeight
-                  : 1;
-        const deltaX = event.deltaX * deltaMultiplier;
-        const deltaY = event.deltaY * deltaMultiplier;
-        const pageContent = iframeDocument.querySelector('.site-page-content');
-        const scrollTarget =
-            this.findScrollableAncestor(target, deltaX, deltaY) ||
-            (pageContent
-                ? this.findScrollableAncestor(pageContent, deltaX, deltaY)
-                : null) ||
-            iframeDocument.scrollingElement;
-
-        if (!scrollTarget) return;
-
-        scrollTarget.scrollLeft += deltaX;
-        scrollTarget.scrollTop += deltaY;
-    }
-
-    private findScrollableAncestor(
-        target: Element,
-        deltaX: number,
-        deltaY: number
-    ): Element | null {
-        let current: Element | null = target;
-        while (current) {
-            const view = current.ownerDocument.defaultView || window;
-            const style = view.getComputedStyle(current);
-            const hasVerticalOverflow = current.scrollHeight > current.clientHeight;
-            const hasHorizontalOverflow = current.scrollWidth > current.clientWidth;
-            const canScrollY =
-                Math.abs(deltaY) > 0 &&
-                /(auto|scroll|overlay)/.test(style.overflowY) &&
-                hasVerticalOverflow &&
-                ((deltaY > 0 &&
-                    current.scrollTop + current.clientHeight < current.scrollHeight) ||
-                    (deltaY < 0 && current.scrollTop > 0));
-            const canScrollX =
-                Math.abs(deltaX) > 0 &&
-                /(auto|scroll|overlay)/.test(style.overflowX) &&
-                hasHorizontalOverflow &&
-                ((deltaX > 0 &&
-                    current.scrollLeft + current.clientWidth < current.scrollWidth) ||
-                    (deltaX < 0 && current.scrollLeft > 0));
-
-            if (canScrollY || canScrollX) return current;
-            current = current.parentElement;
-        }
-        return null;
-    }
-
-    private startRoomHudIntro() {
-        if (this.hudIntroStarted) return;
-        this.hudIntroStarted = true;
-        this.hudIntroDone = false;
-        this.clearHudIntroTimers();
-        this.hudNameEl.textContent = '';
-        this.hudTitleEl.textContent = '';
-        this.hudTimeEl.textContent = '';
-
-        if (REDUCED_MOTION) {
-            this.hudNameEl.textContent = 'Jerry Ni';
-            this.hudTitleEl.textContent = 'Software Engineer';
-            this.hudIntroDone = true;
-            this.updateHudTime();
-            [
-                this.hudNameRowEl,
-                this.hudTitleRowEl,
-                this.hudTimeRowEl,
-                this.muteButtonEl,
-                this.freeOrbitButtonEl,
-            ].forEach((element) => this.revealHudElement(element));
-            return;
-        }
-
-        this.queueHudIntroTimer(() => {
-            this.typeHudText('Jerry Ni', this.hudNameEl, this.hudNameRowEl, () => {
-                this.typeHudText(
-                    'Software Engineer',
-                    this.hudTitleEl,
-                    this.hudTitleRowEl,
-                    () => {
-                        this.typeHudText(
-                            this.getHudTimeText(),
-                            this.hudTimeEl,
-                            this.hudTimeRowEl,
-                            () => {
-                                this.hudIntroDone = true;
-                                this.updateHudTime();
-                                this.queueHudIntroTimer(() => {
-                                    this.revealHudElement(this.muteButtonEl);
-                                    this.queueHudIntroTimer(() => {
-                                        this.revealHudElement(this.freeOrbitButtonEl);
-                                    }, 250);
-                                }, 250);
-                            }
-                        );
-                    }
-                );
-            });
-        }, 400);
-    }
-
-    private typeHudText(
-        text: string,
-        target: HTMLSpanElement,
-        row: HTMLElement,
-        onComplete: () => void
-    ) {
-        this.revealHudElement(row);
-        let index = 0;
-        const typeNext = () => {
-            if (index >= text.length) {
-                onComplete();
-                return;
-            }
-            const nextCharacter = text[index];
-            target.textContent = `${target.textContent || ''}${nextCharacter}`;
-            this.pulseHudTypeSound(nextCharacter);
-            index += 1;
-            this.queueHudIntroTimer(typeNext, 50 + Math.random() * 50);
-        };
-        typeNext();
-    }
-
-    private revealHudElement(element: HTMLElement) {
-        element.classList.add('is-revealed');
-    }
-
-    private queueHudIntroTimer(callback: () => void, delay: number) {
-        const timer = window.setTimeout(() => {
-            this.hudIntroTimers = this.hudIntroTimers.filter((item) => item !== timer);
-            callback();
-        }, delay);
-        this.hudIntroTimers.push(timer);
-    }
-
-    private clearHudIntroTimers() {
-        this.hudIntroTimers.forEach((timer) => window.clearTimeout(timer));
-        this.hudIntroTimers = [];
-    }
-
-    private pulseHudTypeSound(character = '') {
-        this.playHudTypeSound(character);
+        const lamp = this.roomGroup.getObjectByName('FloorLampWarmGlow') as THREE.PointLight;
+        if (lamp) lamp.intensity = 1.72 + 1.8 * mix;
+        // Match the sill to the room so a light strip cannot leak through at night.
+        this.doorFloorPoolMaterial?.color.copy(tint);
+        this.dirty = true;
     }
 
     private setupSpatialAudio() {
         this.roomAmbienceAudio = new Audio(ROOM_AMBIENCE_AUDIO_URL);
         this.roomAmbienceAudio.loop = true;
-        this.roomAmbienceAudio.preload = 'auto';
+        this.roomAmbienceAudio.preload = 'none';
         this.roomAmbienceAudio.volume = 0;
 
         this.roomStartupAudio = new Audio(ROOM_STARTUP_AUDIO_URL);
-        this.roomStartupAudio.preload = 'auto';
+        this.roomStartupAudio.preload = 'none';
         this.roomStartupAudio.volume = ROOM_STARTUP_VOLUME;
 
         this.doorOpenAudio = this.createOneShotAudio(
@@ -1106,43 +608,10 @@ export default class SpatialPortfolio {
 
     private createOneShotAudio(src: string, volume: number) {
         const audio = new Audio(src);
-        audio.preload = 'auto';
+        audio.preload = 'none';
         audio.volume = volume;
         audio.muted = this.muted;
         return audio;
-    }
-
-    private getSpatialAudioContext() {
-        if (this.audioContext) return this.audioContext;
-
-        const AudioContextConstructor =
-            window.AudioContext ||
-            (window as typeof window & {
-                webkitAudioContext?: typeof AudioContext;
-            }).webkitAudioContext;
-        if (!AudioContextConstructor) return null;
-
-        this.audioContext = new AudioContextConstructor();
-        this.audioMasterGain = this.audioContext.createGain();
-        this.audioMasterGain.gain.value = this.muted ? 0 : 1;
-        this.audioMasterGain.connect(this.audioContext.destination);
-        return this.audioContext;
-    }
-
-    private unlockSpatialAudio() {
-        const context = this.getSpatialAudioContext();
-        if (!context) return null;
-        if (context.state !== 'running') {
-            context.resume().catch(() => {
-                // Browsers may still deny audio if this is not in a trusted gesture.
-            });
-        }
-        return context;
-    }
-
-    private connectToMaster(node: AudioNode) {
-        if (!this.audioMasterGain) return;
-        node.connect(this.audioMasterGain);
     }
 
     private playOneShotAudio(audio: HTMLAudioElement | null, volume: number) {
@@ -1157,12 +626,10 @@ export default class SpatialPortfolio {
     }
 
     private playDoorOpenSound() {
-        this.unlockSpatialAudio();
         this.playOneShotAudio(this.doorOpenAudio, DOOR_OPEN_VOLUME);
     }
 
     private playThresholdCrossingSound() {
-        this.unlockSpatialAudio();
         this.playOneShotAudio(this.thresholdWhooshAudio, THRESHOLD_WHOOSH_VOLUME);
     }
 
@@ -1196,7 +663,7 @@ export default class SpatialPortfolio {
             !this.placementMode &&
             this.state === 'focus-computer' &&
             this.focusedKey === 'computer' &&
-            this.monitorInputProxyEl.classList.contains('is-visible')
+            !this.cameraTween
         );
     }
 
@@ -1213,7 +680,7 @@ export default class SpatialPortfolio {
     }
 
     private playRoomArrivalSound() {
-        this.unlockSpatialAudio();
+        if (this.muted) return;
         this.startRoomAmbience();
 
         const startup = this.roomStartupAudio;
@@ -1267,13 +734,6 @@ export default class SpatialPortfolio {
     }
 
     private applyAudioMuteState() {
-        if (this.audioMasterGain && this.audioContext) {
-            this.audioMasterGain.gain.setTargetAtTime(
-                this.muted ? 0 : 1,
-                this.audioContext.currentTime,
-                0.018
-            );
-        }
         this.setRoomAmbienceVolume(this.ambienceVolume);
         if (this.roomStartupAudio) {
             this.roomStartupAudio.muted = this.muted;
@@ -1303,51 +763,20 @@ export default class SpatialPortfolio {
         });
     }
 
-    private playHudTypeSound(character = '') {
-        const context = this.getSpatialAudioContext();
-        if (!context || this.muted || !this.roomAmbienceStarted || REDUCED_MOTION) {
-            return;
-        }
-
-        const now = context.currentTime;
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        const charCode = character.charCodeAt(0) || 0;
-        oscillator.type = 'square';
-        oscillator.frequency.setValueAtTime(920 + (charCode % 6) * 34, now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(HUD_TYPE_VOLUME, now + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.052);
-        oscillator.connect(gain);
-        this.connectToMaster(gain);
-        oscillator.start(now);
-        oscillator.stop(now + 0.06);
-    }
-
     private toggleMuted() {
         this.muted = !this.muted;
-        this.muteIconEl.src = this.muted
-            ? HUD_VOLUME_OFF_ICON_URL
-            : HUD_VOLUME_ON_ICON_URL;
-        this.muteButtonEl.classList.toggle('is-active', this.muted);
-        this.muteButtonEl.setAttribute(
-            'aria-label',
-            this.muted ? 'Unmute sound' : 'Mute sound'
-        );
-        this.muteButtonEl.title = this.muted ? 'Unmute sound' : 'Mute sound';
-        document.querySelectorAll<HTMLMediaElement>('audio, video').forEach((media) => {
-            media.muted = this.muted;
-        });
+        if (!this.muted && !this.roomAmbienceAudio) this.setupSpatialAudio();
+        this.ui.setSound(!this.muted);
         this.applyAudioMuteState();
-        window.dispatchEvent(
-            new CustomEvent('roomMuteToggle', {
-                detail: { muted: this.muted },
-            })
-        );
+        if (!this.muted && this.state === 'room-idle') this.startRoomAmbience();
+        if (this.muted) {
+            this.roomAmbienceAudio?.pause();
+            this.roomAmbienceStarted = false;
+        }
     }
 
     private toggleFreeOrbit() {
-        if (this.freeOrbitButtonEl.disabled && !this.freeOrbitEnabled) return;
+        if (this.ui.orbit.disabled && !this.freeOrbitEnabled) return;
         this.setFreeOrbitEnabled(!this.freeOrbitEnabled, true);
     }
 
@@ -1355,15 +784,12 @@ export default class SpatialPortfolio {
         if (this.freeOrbitEnabled === enabled) return;
         this.freeOrbitEnabled = enabled;
         this.orbitControls.enabled = enabled;
-        this.freeOrbitButtonEl.classList.toggle('is-active', enabled);
-        this.freeOrbitIconEl.src = enabled ? HUD_MOUSE_ICON_URL : HUD_CAMERA_ICON_URL;
-        this.freeOrbitButtonEl.setAttribute(
-            'aria-label',
-            enabled ? 'Return to auto rotation' : 'Enable free rotation'
-        );
-        this.freeOrbitButtonEl.title = enabled
-            ? 'Return to auto rotation'
-            : 'Enable free rotation';
+        this.ui.orbit.setAttribute('aria-pressed', String(enabled));
+        this.ui.orbit.title = enabled ? 'Reset view' : 'Rotate the room';
+        this.ui.orbit.setAttribute('aria-label', this.ui.orbit.title);
+        window.clearTimeout(this.orbitHintTimer);
+        this.setHint(enabled && !this.placementMode ? 'Drag to rotate · Scroll or pinch to zoom' : '');
+        if (enabled) this.orbitHintTimer = window.setTimeout(() => this.setHint(''), 4000);
 
         if (enabled) {
             document.body.style.cursor = 'grab';
@@ -1441,18 +867,9 @@ export default class SpatialPortfolio {
     }
 
     private addLights() {
-        const hemisphere = new THREE.HemisphereLight(0xf8f5ee, 0xcac2b5, 0.5);
-        this.scene.add(hemisphere);
-
-        const key = new THREE.DirectionalLight(0xffefdc, 0.9);
-        key.position.set(-2.2, 6.4, 3.8);
-        key.castShadow = false;
-        this.scene.add(key);
-
-        const fill = new THREE.DirectionalLight(0xe7ecff, 0.12);
-        fill.position.set(3.4, 2.6, 4.2);
-        this.scene.add(fill);
-
+        this.key.position.set(-2.2, 6.4, 3.8);
+        this.fill.position.set(3.4, 2.6, 4.2);
+        this.scene.add(this.sky, this.key, this.fill);
     }
 
     private setupEnvironment() {
@@ -1491,20 +908,6 @@ export default class SpatialPortfolio {
         this.portalStencil.visible = false;
         this.scene.add(this.portalStencil);
 
-        this.portalSurface = new THREE.Mesh(
-            new THREE.PlaneGeometry(PORTAL_PLANE_WIDTH, PORTAL_PLANE_HEIGHT),
-            new THREE.MeshBasicMaterial({
-                map: this.portalRenderTarget.texture,
-                side: THREE.DoubleSide,
-                toneMapped: false,
-            })
-        );
-        this.portalSurface.name = 'DoorPortalSurface';
-        this.portalSurface.position.copy(PORTAL_SOURCE_POSITION);
-        this.portalSurface.renderOrder = -40;
-        this.portalSurface.visible = false;
-        this.scene.add(this.portalSurface);
-
         this.entryDoorRoot = new THREE.Group();
         this.entryDoorRoot.name = 'EntryDoorRoot';
         this.entryDoorRoot.visible = false;
@@ -1528,121 +931,19 @@ export default class SpatialPortfolio {
         this.scene.add(this.entrySeed);
     }
 
-    private addPortalPreview() {
-        const wallMat = new THREE.MeshBasicMaterial({
-            color: 0xb68552,
-            transparent: true,
-            opacity: 0.92,
-            side: THREE.DoubleSide,
-            toneMapped: false,
-        });
-        const floorMat = new THREE.MeshBasicMaterial({
-            color: 0xe6c08a,
-            transparent: true,
-            opacity: 0.78,
-            side: THREE.DoubleSide,
-            toneMapped: false,
-        });
-        const woodMat = new THREE.MeshStandardMaterial({
-            color: 0x9b6634,
-            roughness: 0.58,
-            metalness: 0.02,
-        });
-        const darkMat = new THREE.MeshStandardMaterial({
-            color: 0x2b2926,
-            roughness: 0.68,
-        });
-        const paperMat = new THREE.MeshBasicMaterial({
-            color: 0xfff5df,
-            side: THREE.DoubleSide,
-            toneMapped: false,
-        });
-        const lampMat = new THREE.MeshStandardMaterial({
-            color: 0x1f1e1c,
-            roughness: 0.36,
-            metalness: 0.14,
-            emissive: 0xffb35d,
-            emissiveIntensity: 0.24,
-        });
-        const bulbMat = new THREE.MeshBasicMaterial({
-            color: 0xffe4ad,
-            toneMapped: false,
-        });
-
-        const wall = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 2.05), wallMat);
-        wall.position.set(0, 1.03, -0.82);
-
-        const floor = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 1.15), floorMat);
-        floor.rotation.x = -Math.PI / 2;
-        floor.position.set(0, 0.005, -0.34);
-
-        const deskTop = this.box([0.78, 0.055, 0.28], [0.05, 0.62, -0.58], woodMat, false);
-        const deskLegs = [
-            [-0.28, 0.32, -0.48],
-            [0.38, 0.32, -0.48],
-            [-0.28, 0.32, -0.68],
-            [0.38, 0.32, -0.68],
-        ].map((position) => this.box([0.035, 0.55, 0.035], position, woodMat, false));
-
-        const chairSeat = this.box([0.28, 0.045, 0.24], [-0.22, 0.34, -0.32], darkMat, false);
-        const chairBack = this.box([0.28, 0.34, 0.035], [-0.22, 0.54, -0.22], darkMat, false);
-        chairBack.rotation.x = -0.12;
-
-        const paper = this.box([0.3, 0.006, 0.18], [-0.02, 0.654, -0.49], paperMat, false);
-        paper.rotation.y = -0.14;
-        paper.rotation.z = 0.06;
-
-        const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.07, 24), paperMat);
-        mug.position.set(-0.22, 0.685, -0.53);
-
-        const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.018, 24), darkMat);
-        lampBase.position.set(0.23, 0.66, -0.55);
-        const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 16), darkMat);
-        lampStem.position.set(0.28, 0.83, -0.55);
-        lampStem.rotation.z = -0.38;
-        const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.12, 24), lampMat);
-        lampShade.position.set(0.36, 0.98, -0.55);
-        lampShade.rotation.z = -0.74;
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.025, 18, 10), bulbMat);
-        bulb.position.set(0.33, 0.93, -0.55);
-
-        const warmLight = new THREE.PointLight(0xffb35d, 1.4, 2.2, 1.65);
-        warmLight.position.set(0.22, 0.94, -0.5);
-
-        [
-            wall,
-            floor,
-            deskTop,
-            ...deskLegs,
-            chairSeat,
-            chairBack,
-            paper,
-            mug,
-            lampBase,
-            lampStem,
-            lampShade,
-            bulb,
-        ].forEach((object) => {
-            object.castShadow = false;
-            object.receiveShadow = false;
-            this.portalPreviewGroup.add(object);
-        });
-        this.portalPreviewGroup.add(warmLight);
-    }
-
     private loadDoorAsset() {
         const loader = new GLTFLoader();
         loader.load(
             DOOR_MODEL_URL,
             (gltf) => {
-                if (this.state !== 'entry-door') return;
+                if (this.state !== 'entry-door' || this.fallback) return;
 
                 const modelRoot = gltf.scene;
                 modelRoot.name = 'JianweiDoorModel';
                 const swing = modelRoot.getObjectByName('DoorSwing') as
                     | THREE.Group
                     | undefined;
-                if (!swing) return;
+                if (!swing) return this.useFallback();
 
                 const loadedRoot = new THREE.Group();
                 loadedRoot.name = 'EntryDoorRoot';
@@ -1654,9 +955,9 @@ export default class SpatialPortfolio {
                 modelRoot.position.y = -DOOR_REVEAL_ORIGIN_Y;
                 loadedRoot.add(modelRoot);
 
-                const plaque = this.createDoorPlaque();
+                const plaque = createPlaque();
                 plaque.name = 'DoorPlaque';
-                plaque.position.set(-0.42, 1.5, 0.062);
+                plaque.position.set(-0.424, 1.51, 0.008);
                 plaque.userData.hotspotKey = 'door';
                 swing.add(plaque);
 
@@ -1676,17 +977,23 @@ export default class SpatialPortfolio {
                 // were mounted in a wall instead of standing in the void.
                 const pool = this.createDoorFloorPool();
                 if (pool) modelRoot.add(pool);
+                this.castShadow = createCastShadow();
+                modelRoot.add(this.castShadow);
 
                 this.scene.remove(this.entryDoorRoot);
                 this.entryDoorRoot = loadedRoot;
                 this.doorPivot = swing;
                 this.scene.add(this.entryDoorRoot);
                 this.setHint('');
-                this.scheduleEntryIntro();
+                this.applyLight();
+                if (!this.placementMode && !this.initialApp) this.scheduleEntryIntro();
+                // Warm up the screen once the door has emerged. Respect data saver.
+                const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+                if (!connection?.saveData) window.setTimeout(() => this.prepareRoom(), DOOR_REVEAL_DURATION);
             },
             undefined,
             () => {
-                this.setHint('Door model failed to load. Refresh to try again.');
+                if (this.state === 'entry-door' && !this.placementMode) this.useFallback();
             }
         );
     }
@@ -1832,18 +1139,7 @@ export default class SpatialPortfolio {
         this.camera.position.copy(CAMERA_POSES.loading.position);
         this.cameraTarget.copy(CAMERA_POSES.loading.target);
 
-        const beginIntro = () => {
-            window.setTimeout(
-                () => this.playEntryIntro(),
-                REDUCED_MOTION ? 0 : ENTRY_INTRO_DELAY
-            );
-        };
-
-        if (document.readyState === 'complete') {
-            beginIntro();
-        } else {
-            window.addEventListener('load', beginIntro, { once: true });
-        }
+        window.setTimeout(() => this.playEntryIntro(), REDUCED_MOTION ? 0 : ENTRY_INTRO_DELAY);
     }
 
     private playEntryIntro() {
@@ -1857,10 +1153,10 @@ export default class SpatialPortfolio {
                 window.requestAnimationFrame(() => {
                     if (this.state !== 'entry-door') return;
                     this.doorReady = true;
-                    this.setHint('Click the door to enter');
+                    this.checkReady();
                 });
             },
-            HENRY_ENTRY_EASING
+            ENTRY_EASING
         );
     }
 
@@ -1979,7 +1275,7 @@ export default class SpatialPortfolio {
         if (name.includes('handle') || name.includes('hinge')) {
             mesh.material = new THREE.MeshStandardMaterial({
                 ...materialOptions,
-                color: 0x85837d,
+                color: 0xb79964,
                 metalness: 0.82,
                 roughness: 0.36,
             });
@@ -2018,24 +1314,6 @@ export default class SpatialPortfolio {
         });
     }
 
-    private createDoorPlaque() {
-        return new THREE.Mesh(
-            new THREE.BoxGeometry(0.46, 0.14, 0.018),
-            new THREE.MeshStandardMaterial({
-                color: 0x2e3235,
-                roughness: 0.48,
-                metalness: 0.12,
-                map: this.makeTextTexture("Jerry's Room", {
-                    width: 768,
-                    height: 240,
-                    background: '#2e3235',
-                    foreground: '#f7efe2',
-                    font: 'bold 72px Helvetica, Arial, sans-serif',
-                }),
-            })
-        );
-    }
-
     private addRoom() {
         const warmVoidTexture = this.makeVignetteBackgroundTexture();
         const warmVoidMat = new THREE.MeshBasicMaterial({
@@ -2062,6 +1340,7 @@ export default class SpatialPortfolio {
             this.loadBakedEnvironmentModel();
         } else {
             this.addBakedRoomShadowPlanes();
+            this.applyLight();
         }
     }
 
@@ -2112,11 +1391,14 @@ export default class SpatialPortfolio {
                 });
 
                 this.roomGroup.add(environment);
+                this.deskReady = true;
+                this.checkReady();
             },
             undefined,
             (error) => {
                 console.warn('Baked environment model failed to load', error);
                 this.addBakedRoomShadowPlanes();
+                this.applyLight();
                 this.loadDeskModel();
             }
         );
@@ -2210,13 +1492,6 @@ export default class SpatialPortfolio {
         this.showRoomWarmVoid();
     }
 
-    private addDesk() {
-        if (!USE_BAKED_ENVIRONMENT_MODEL) {
-            this.loadDeskModel();
-        }
-        this.loadChairModel();
-    }
-
     private loadDeskModel() {
         const loader = new GLTFLoader();
         loader.load(
@@ -2278,10 +1553,13 @@ export default class SpatialPortfolio {
                     stretch: new THREE.Vector3(1.36, 1, 1.3),
                 });
                 this.roomGroup.add(desk);
+                this.deskReady = true;
+                this.checkReady();
             },
             undefined,
             (error) => {
                 console.warn('Office desk model failed to load', error);
+                this.useFallback();
             }
         );
     }
@@ -2340,12 +1618,6 @@ export default class SpatialPortfolio {
                 console.warn('Modern chair model failed to load', error);
             }
         );
-    }
-
-    private addObjects() {
-        this.addComputer();
-        this.loadPottedPlantModel();
-        this.loadFloorLampModel();
     }
 
     private loadFloorLampModel() {
@@ -2432,6 +1704,8 @@ export default class SpatialPortfolio {
                 floorLamp.position.set(-1.662, 1.10006, -4.08);
                 floorLamp.scale.set(1.55797, 1.55797, 1.55797);
                 this.roomGroup.add(floorLamp);
+                this.registerHotspot('light', [lampModel]);
+                this.applyLight();
                 this.enablePlacementMode(floorLamp, 'floor-lamp');
             },
             undefined,
@@ -2493,15 +1767,6 @@ export default class SpatialPortfolio {
         );
     }
 
-    private addComputer() {
-        this.loadMonitorRaiserModel();
-        this.loadMacStudioModel();
-        this.loadStudioDisplayModel();
-        this.loadKeyboardModel();
-        this.loadMouseModel();
-        this.loadHomePodMiniModel();
-    }
-
     private loadHomePodMiniModel() {
         const loader = new GLTFLoader();
         loader.load(
@@ -2544,6 +1809,7 @@ export default class SpatialPortfolio {
                 homePod.position.set(-0.928, 0.914, -4.43);
                 homePod.scale.set(0.045, 0.045, 0.045);
                 this.roomGroup.add(homePod);
+                this.registerHotspot('music', [homePod]);
                 this.enablePlacementMode(homePod, 'homepod');
             },
             undefined,
@@ -2582,6 +1848,7 @@ export default class SpatialPortfolio {
                 mouse.position.set(0.45198, 0.93479, -3.8189);
                 mouse.scale.set(0.06295, 0.02737, 0.07253);
                 this.roomGroup.add(mouse);
+                this.registerHotspot('computer', [mouse]);
                 this.enablePlacementMode(mouse, 'mouse');
             },
             undefined,
@@ -2620,6 +1887,7 @@ export default class SpatialPortfolio {
                 keyboard.position.set(-0.01932, 0.95312, -3.84155);
                 keyboard.scale.set(2.46395, 2.46395, 2.46395);
                 this.roomGroup.add(keyboard);
+                this.registerHotspot('computer', [keyboard]);
                 this.enablePlacementMode(keyboard, 'keyboard');
             },
             undefined,
@@ -2816,14 +2084,17 @@ export default class SpatialPortfolio {
                 computer.rotation.y = 0;
                 computer.position.set(0, 1.47, -4.254);
                 computer.scale.set(1, 1, 1);
-                this.prepareHotspotGroup('computer', computer, [display, screenHitPlane]);
+                this.registerHotspot('computer', [display, screenHitPlane]);
                 this.riserSetGroup.add(computer);
                 this.enablePlacementMode(computer, 'computer');
+                this.scene.updateMatrixWorld(true);
+                this.checkReady();
                 this.enablePlacementMode(this.riserSetGroup, 'riser');
             },
             undefined,
             (error) => {
                 console.warn('Studio Display model failed to load', error);
+                this.useFallback();
             }
         );
     }
@@ -3025,11 +2296,15 @@ export default class SpatialPortfolio {
         iframe.height = String(MONITOR_CSS_SIZE.y);
         iframe.style.width = `${MONITOR_CSS_SIZE.x}px`;
         iframe.style.height = `${MONITOR_CSS_SIZE.y}px`;
-        iframe.frameBorder = '0';
+        iframe.tabIndex = -1;
         iframe.addEventListener('load', () => {
             iframe.classList.add('is-loaded');
+            this.dirty = true;
+            iframe.contentWindow?.addEventListener('mousedown', () => this.playMonitorMouseSound('mousedown'));
+            iframe.contentWindow?.addEventListener('mouseup', () => this.playMonitorMouseSound('mouseup'));
             iframe.contentWindow?.addEventListener('keydown', (event) => {
-                if (event.key !== 'Escape') return;
+                this.playMonitorKeyboardSound(event);
+                if (event.key !== 'Escape' || event.repeat) return;
                 // Let an OS menu or viewer consume Escape first. Focus can
                 // remain in this document after rotating back to desktop.
                 window.setTimeout(() => {
@@ -3146,100 +2421,7 @@ export default class SpatialPortfolio {
         return layer;
     }
 
-    private addPhotoStack() {
-        const group = new THREE.Group();
-        group.userData.hotspotKey = 'gallery';
-
-        const paperMat = new THREE.MeshStandardMaterial({
-            color: 0xfdfbf7,
-            roughness: 0.84,
-        });
-        const photoMat = new THREE.MeshStandardMaterial({
-            color: 0xf4efe6,
-            roughness: 0.65,
-            map: this.makePhotoTexture(),
-        });
-
-        for (let i = 0; i < 5; i++) {
-            const card = this.box(
-                [0.48, 0.012, 0.34],
-                [-1.02 + i * 0.006, DESK_SURFACE_Y + 0.012 + i * 0.012, deskZ(-3.42 - i * 0.004)],
-                i === 4 ? photoMat : paperMat,
-                true
-            );
-            card.rotation.y = -0.08;
-            card.rotation.z = 0.035;
-            group.add(card);
-        }
-
-        this.prepareHotspotGroup('gallery', group, Array.from(group.children));
-        this.roomGroup.add(group);
-    }
-
-    private addGameObject() {
-        const group = new THREE.Group();
-        group.userData.hotspotKey = 'game-log';
-
-        const controllerMat = new THREE.MeshStandardMaterial({
-            color: 0x24292c,
-            roughness: 0.58,
-        });
-        const accentMat = new THREE.MeshStandardMaterial({
-            color: 0xb9f4ed,
-            roughness: 0.3,
-            emissive: 0x59d5ce,
-            emissiveIntensity: 0.24,
-        });
-        const body = this.box([0.44, 0.08, 0.22], [1.04, DESK_SURFACE_Y + 0.04, deskZ(-3.42)], controllerMat, true);
-        body.rotation.y = 0.1;
-        const leftGrip = new THREE.Mesh(new THREE.SphereGeometry(0.095, 24, 12), controllerMat);
-        leftGrip.scale.set(0.86, 0.42, 1.05);
-        leftGrip.position.set(0.83, DESK_SURFACE_Y + 0.04, deskZ(-3.41));
-        const rightGrip = leftGrip.clone();
-        rightGrip.position.x = 1.25;
-        const buttonA = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.012, 20), accentMat);
-        buttonA.position.set(1.16, DESK_SURFACE_Y + 0.09, deskZ(-3.34));
-        const buttonB = buttonA.clone();
-        buttonB.position.set(1.23, DESK_SURFACE_Y + 0.09, deskZ(-3.37));
-        [leftGrip, rightGrip, buttonA, buttonB].forEach((mesh) => {
-            mesh.castShadow = false;
-            mesh.receiveShadow = false;
-        });
-        group.add(body, leftGrip, rightGrip, buttonA, buttonB);
-
-        this.prepareHotspotGroup('game-log', group, Array.from(group.children));
-        this.roomGroup.add(group);
-    }
-
-    private addJourneyMap() {
-        const group = new THREE.Group();
-        group.userData.hotspotKey = 'journey';
-
-        const mapTexture = this.makeMapTexture();
-        const mapMat = new THREE.MeshStandardMaterial({
-            color: 0xf7f0de,
-            roughness: 0.76,
-            map: mapTexture,
-        });
-        const map = this.box([0.58, 0.01, 0.38], [-1.0, DESK_SURFACE_Y + 0.012, deskZ(-3.12)], mapMat, true);
-        map.rotation.y = 0.26;
-        map.rotation.z = -0.12;
-
-        const foldMat = new THREE.MeshStandardMaterial({
-            color: 0xe9dcc3,
-            roughness: 0.82,
-        });
-        const fold = this.box([0.012, 0.012, 0.38], [-1.0, DESK_SURFACE_Y + 0.02, deskZ(-3.12)], foldMat, true);
-        fold.rotation.y = 0.26;
-        fold.rotation.z = -0.12;
-        group.add(map, fold);
-
-        this.prepareHotspotGroup('journey', group, [map, fold]);
-        this.roomGroup.add(group);
-    }
-
-    private prepareHotspotGroup(key: HotspotKey, group: THREE.Group, objects: THREE.Object3D[]) {
-        this.hotspotGroups.set(key, group);
+    private registerHotspot(key: HotspotKey, objects: THREE.Object3D[]) {
         objects.forEach((object) => {
             object.userData.hotspotKey = key;
             this.hotspotObjects.push(object);
@@ -3255,114 +2437,67 @@ export default class SpatialPortfolio {
 
     private addEvents() {
         window.addEventListener('resize', () => this.resize());
-        this.mobileMonitorQuery.addEventListener('change', () => this.resize());
+        this.mobileMonitorQuery.addEventListener('change', () => {
+            if (this.focusedKey) this.expanded = this.mobileMonitorQuery.matches;
+            this.resize();
+        });
         window.addEventListener('mousemove', (event) => this.onPointerMove(event));
-        window.addEventListener('click', (event) => this.onClick(event));
+        this.renderer.domElement.addEventListener('click', (event) => this.onClick(event));
         window.addEventListener('keydown', (event) => this.onKeyDown(event));
-        window.addEventListener('keyup', (event) => this.onKeyUp(event));
+        window.addEventListener('message', (event) => {
+            if (event.origin !== location.origin || event.source !== this.monitorIframe?.contentWindow ||
+                event.data?.type !== 'os:ready') return;
+            this.monitorReady = true;
+            this.monitorIframe?.classList.add('is-loaded');
+            this.checkReady();
+            if (this.focusedKey && !this.cameraTween) this.openFocusedApp();
+        });
         window.addEventListener('popstate', () => {
-            if (this.focusedKey) this.returnToRoom(false);
+            const app = appFromHash();
+            if (app && this.roomGroup.visible) this.focusComputer(app, false);
+            else if (this.focusedKey) this.returnToRoom(false);
         });
     }
 
     private onPointerMove(event: MouseEvent) {
-        const rect = this.renderer.domElement.getBoundingClientRect();
-        this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-        this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-        this.labelEl.style.left = `${event.clientX}px`;
-        this.labelEl.style.top = `${event.clientY}px`;
+        if (this.fallback || this.state === 'focus-computer') return;
+        this.entrySettled = false;
+        this.dirty = true;
+        if (event.target !== this.renderer.domElement) {
+            this.pointer.set(10, 10);
+            this.setHovered(null);
+            return;
+        }
+        this.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
+        this.pointer.y = 1 - (event.clientY / window.innerHeight) * 2;
+        this.ui.label.style.left = Math.min(window.innerWidth - 156, event.clientX) + 'px';
+        this.ui.label.style.top = Math.min(window.innerHeight - 60, event.clientY) + 'px';
     }
 
     private onClick(event: MouseEvent) {
-        if (this.mobileMonitorActive) return;
-        // A touch click must use its own coordinates, not the last hover.
+        if (this.placementMode || this.freeOrbitEnabled || this.fallback) return;
+        if (this.state === 'focus-computer') {
+            if (!this.cameraTween) this.returnToRoom();
+            return;
+        }
+        if (this.state !== 'entry-door' && this.state !== 'room-idle') return;
         this.onPointerMove(event);
-        if (this.placementMode) return;
-        if (this.state === 'door-opening' || this.state === 'returning-room') return;
-
-        if (this.state === 'focus-computer' && this.focusedKey === 'computer') {
-            this.returnToRoom();
-            return;
-        }
-
         const hit = this.getIntersectedHotspot();
-        if (!hit) return;
-        if (hit === 'door' && this.state === 'entry-door') {
-            this.openDoor();
-            return;
-        }
-        if (
-            this.state === 'room-idle' &&
-            hit !== 'door' &&
-            !this.freeOrbitEnabled
-        ) {
-            this.focusObject(hit);
-        }
+        if (hit === 'door') this.requestEntry();
+        else if (hit === 'light') this.toggleEvening();
+        else if (hit) this.focusComputer(hit);
     }
 
     private onKeyDown(event: KeyboardEvent) {
-        if (this.handlePlacementKey(event)) return;
-        this.playMonitorKeyboardSound(event);
-
-        // Escape always leaves the focused view; every other key belongs to
-        // the OS while its screen is interactive, so forward it into the
-        // iframe (the CSS3D-transformed frame never receives real focus, so
-        // its own keydown listeners never fire otherwise).
-        if (event.key !== 'Escape' && this.forwardMonitorKeyboardEvent(event)) {
+        if (this.fallback || this.handlePlacementKey(event) || event.defaultPrevented) return;
+        if (event.key === 'Escape') {
+            if (this.focusedKey) this.returnToRoom();
+            else if (this.freeOrbitEnabled) this.toggleFreeOrbit();
+        } else if (this.state === 'entry-door' && event.target === document.body &&
+            (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
-            return;
+            this.requestEntry();
         }
-
-        if (
-            this.state === 'entry-door' &&
-            this.doorReady &&
-            (event.key === 'Enter' || event.key === ' ')
-        ) {
-            this.openDoor();
-        }
-        if (event.key === 'Escape' && this.focusedKey) {
-            this.returnToRoom();
-        }
-    }
-
-    private onKeyUp(event: KeyboardEvent) {
-        if (event.key !== 'Escape' && this.forwardMonitorKeyboardEvent(event)) {
-            event.preventDefault();
-        }
-    }
-
-    private forwardMonitorKeyboardEvent(event: KeyboardEvent) {
-        if (
-            !this.monitorIframe?.contentDocument ||
-            !this.monitorIframe.contentWindow ||
-            !this.monitorInputProxyEl.classList.contains('is-visible')
-        ) {
-            return false;
-        }
-
-        const iframeDocument = this.monitorIframe.contentDocument;
-        const target =
-            iframeDocument.activeElement ||
-            iframeDocument.body ||
-            iframeDocument.documentElement;
-        if (!target) return false;
-
-        target.dispatchEvent(
-            new KeyboardEvent(event.type, {
-                bubbles: true,
-                cancelable: true,
-                view: this.monitorIframe.contentWindow,
-                key: event.key,
-                code: event.code,
-                location: event.location,
-                repeat: event.repeat,
-                altKey: event.altKey,
-                ctrlKey: event.ctrlKey,
-                metaKey: event.metaKey,
-                shiftKey: event.shiftKey,
-            })
-        );
-        return true;
     }
 
     private enablePlacementMode(target: THREE.Object3D, key: PlacementKey) {
@@ -3379,14 +2514,14 @@ export default class SpatialPortfolio {
         if (!this.placementTarget) return;
 
         this.state = 'room-idle';
+        this.ui.setView('placement');
+        this.deskZoom = 1;
+        this.updateFraming();
         this.focusedKey = null;
         this.roomGroup.visible = true;
         this.completeRoomWarmth();
-        this.portalPreviewGroup.visible = false;
         this.portalStencil.visible = false;
-        this.portalSurface.visible = false;
         this.hideEntryDoorImmediately();
-        this.setPortalPreviewMode(false);
         this.setRoomPortalMode(false);
         this.setHovered(null);
         this.setHint('');
@@ -3447,7 +2582,7 @@ export default class SpatialPortfolio {
 
         panel.appendChild(status);
         panel.appendChild(code);
-        this.uiContainer.appendChild(panel);
+        document.getElementById("ui")!.appendChild(panel);
 
         this.placementPanelEl = panel;
         this.placementStatusEl = status;
@@ -3649,24 +2784,21 @@ export default class SpatialPortfolio {
     private openDoor() {
         if (!this.doorReady) return;
         this.state = 'door-opening';
+        this.enterRequested = false;
+        this.ui.setView('transition');
         this.doorTravelProgress = 0;
         this.playDoorOpenSound();
         this.resetEntryDoorFade();
         this.resetRoomWarmth();
         this.setHovered(null);
         this.setHint('');
-        this.portalPreviewGroup.visible = false;
         this.roomGroup.visible = true;
-        this.portalStencil.visible = false;
         this.portalStencil.visible = true;
-        this.portalSurface.visible = false;
-        this.setPortalPreviewMode(false);
         this.setRoomPortalMode(false);
-        this.portalFullscreenActive = false;
         this.portalReleased = false;
-        const doorDuration = REDUCED_MOTION ? 1 : 2100;
-        const cameraDuration = REDUCED_MOTION ? 1 : 4700;
-        const cameraStartDelay = REDUCED_MOTION ? 0 : 320;
+        const doorDuration = REDUCED_MOTION ? 1 : 1280;
+        const cameraDuration = REDUCED_MOTION ? 1 : 2670;
+        const cameraStartDelay = REDUCED_MOTION ? 0 : 170;
 
         const openAngle =
             this.doorPivot.position.x > 0 ? -Math.PI * 0.55 : Math.PI * 0.55;
@@ -3675,6 +2807,14 @@ export default class SpatialPortfolio {
             .to({ y: openAngle }, doorDuration)
             .easing(TWEEN.Easing.Cubic.InOut)
             .start();
+
+        if (this.castShadow) {
+            const shadow = this.castShadow;
+            new TWEEN.Tween(shadow.material as THREE.MeshBasicMaterial)
+                .to({ opacity: 0 }, REDUCED_MOTION ? 1 : 560)
+                .onComplete(() => { shadow.visible = false; })
+                .start();
+        }
 
         if (this.doorFloorPoolMaterial) {
             const poolState = {
@@ -3725,43 +2865,53 @@ export default class SpatialPortfolio {
                     this.state = 'room-idle';
                     this.setHint('');
                     this.fadeEntryDoorAfterCameraSettles();
+                    this.ui.setView('desk');
+                    this.ui.launch.focus({ preventScroll: true });
                 });
             },
             cameraStartDelay
         );
     }
 
-    private focusObject(key: HotspotKey) {
-        if (key === 'door') return;
-        const config = HOTSPOTS[key as Exclude<HotspotKey, 'door'>];
-        if (!config.camera || !config.target || !config.focusState) return;
+    private focusComputer(app: RoomApp, push = true, instant = false) {
+        if (this.fallback || !this.monitorIframe || this.placementMode) return;
+        const pose = this.getComputerFocusPose();
+        if (!pose) return;
         this.setFreeOrbitEnabled(false);
-        this.focusedKey = key;
-        this.state = config.focusState;
+        this.focusedKey = 'computer';
+        this.focusedApp = app;
+        this.state = 'focus-computer';
+        this.expanded = this.mobileMonitorQuery.matches;
         this.setHovered(null);
-        this.setHotspotEmphasis(key, true);
-        if (key === 'computer') {
-            this.hidePanel();
-        } else {
-            this.showPanel(config);
-        }
-        this.backButtonEl.classList.toggle('is-visible', key !== 'computer');
-        window.history.pushState({ roomFocus: key }, '', `#${key}`);
-        const focusPose =
-            key === 'computer'
-                ? this.getComputerFocusPose() || {
-                      position: config.camera,
-                      target: config.target,
-                  }
-                : {
-                      position: config.camera,
-                      target: config.target,
-                  };
-        this.moveCamera(
-            focusPose,
-            REDUCED_MOTION ? 1 : 1300
-        );
+        this.setHint('');
+        this.ui.setView('transition');
+        if (push) window.history.pushState({ roomFocus: app }, '', '#' + app);
+        this.moveCamera(pose, instant || REDUCED_MOTION ? 1 : 1000, () => this.activateMonitor());
         this.updateMonitorInteractivity();
+    }
+
+    private activateMonitor() {
+        this.ui.setView('computer');
+        this.updateMonitorInteractivity();
+        if (!this.monitorReady) this.setHint('Opening JianweiOS…');
+        this.openFocusedApp();
+    }
+
+    private openFocusedApp() {
+        if (!this.monitorReady || !this.monitorIframe || !this.focusedApp) return;
+        this.setHint('');
+        this.monitorIframe.focus({ preventScroll: true });
+        if (this.focusedApp !== 'computer') {
+            this.monitorIframe.contentWindow?.postMessage({
+                type: 'room:open', app: this.focusedApp,
+            }, location.origin);
+        } else {
+            const doc = this.monitorIframe.contentDocument;
+            const target = doc?.querySelector<HTMLElement>('.os-window-layer.is-active') ??
+                doc?.querySelector<HTMLElement>('.os-shortcut[data-app="projects"]');
+            target?.focus({ preventScroll: true });
+        }
+        this.focusedApp = null;
     }
 
     private getComputerFocusPose(): CameraPose | null {
@@ -3786,18 +2936,9 @@ export default class SpatialPortfolio {
             2 * Math.atan(Math.tan(verticalFov / 2) * this.camera.aspect);
 
         const mobile = this.mobileMonitorQuery.matches;
-        const framedWidth = mobile ? screenWidth : screenWidth * 1.12;
-        const framedHeight = mobile ? screenHeight : screenHeight * 1.18;
-        const distanceForWidth =
-            framedWidth / (2 * Math.tan(horizontalFov / 2) * (mobile ? 0.94 : 0.88));
-        const distanceForHeight =
-            framedHeight / (2 * Math.tan(verticalFov / 2) * (
-                mobile ? this.getMobileMonitorHeight() / window.innerHeight : 0.88
-            ));
-        const fittedDistance = Math.max(distanceForWidth, distanceForHeight);
-        const distance = mobile
-            ? Math.max(0.3, fittedDistance)
-            : THREE.MathUtils.clamp(fittedDistance, 1.05, 2.4);
+        const fitWidth = screenWidth / (2 * Math.tan(horizontalFov / 2) * (mobile ? .94 : .9));
+        const fitHeight = screenHeight / (2 * Math.tan(verticalFov / 2) * (mobile ? .68 : .81));
+        const distance = Math.max(.35, fitWidth, fitHeight);
 
         return {
             position: center.clone().addScaledVector(normal, distance),
@@ -3807,24 +2948,22 @@ export default class SpatialPortfolio {
 
     private returnToRoom(updateHistory = true) {
         if (!this.focusedKey) return;
-        const wasMobile = this.mobileMonitorActive;
-        this.setFreeOrbitEnabled(false);
         this.state = 'returning-room';
-        this.setHotspotEmphasis(this.focusedKey, false);
+        this.setHint('');
         this.focusedKey = null;
-        this.hidePanel();
-        this.backButtonEl.classList.remove('is-visible');
+        this.focusedApp = null;
+        this.expanded = false;
+        this.ui.setView('transition');
         this.updateMonitorInteractivity();
         if (updateHistory && window.location.hash) {
-            window.history.pushState({}, '', window.location.pathname + window.location.search);
+            if (window.history.state?.roomFocus) window.history.back();
+            else window.history.replaceState({}, '', location.pathname + location.search);
         }
-        this.moveCamera(CAMERA_POSES.room, REDUCED_MOTION ? 1 : 1100, () => {
+        this.moveCamera(CAMERA_POSES.room, REDUCED_MOTION ? 1 : 860, () => {
             this.beginRoomOrbit();
             this.state = 'room-idle';
-            this.updateMonitorInteractivity();
-            if (wasMobile && !this.openComputerButtonEl.hidden) {
-                this.openComputerButtonEl.focus({ preventScroll: true });
-            }
+            this.ui.setView('desk');
+            this.ui.launch.focus({ preventScroll: true });
         });
     }
 
@@ -3838,6 +2977,7 @@ export default class SpatialPortfolio {
         const startPosition = this.camera.position.clone();
         const startTarget = this.cameraTarget.clone();
         const tweenState = {
+            zoom: this.deskZoom,
             positionX: startPosition.x,
             positionY: startPosition.y,
             positionZ: startPosition.z,
@@ -3849,6 +2989,7 @@ export default class SpatialPortfolio {
         this.cameraTween = new TWEEN.Tween(tweenState)
             .to(
                 {
+                    zoom: this.focusedKey ? 0 : 1,
                     positionX: pose.position.x,
                     positionY: pose.position.y,
                     positionZ: pose.position.z,
@@ -3860,6 +3001,8 @@ export default class SpatialPortfolio {
             )
             .easing(easing)
             .onUpdate(() => {
+                this.deskZoom = tweenState.zoom;
+                this.updateFraming();
                 this.camera.position.set(
                     tweenState.positionX,
                     tweenState.positionY,
@@ -3928,11 +3071,11 @@ export default class SpatialPortfolio {
         const positionCurve = new THREE.CatmullRomCurve3(
             [
                 startPosition,
-                new THREE.Vector3(0, 1.62, 3.12),
+                new THREE.Vector3(0.45, 1.49, 3.12),
                 new THREE.Vector3(0.012, 1.63, 1.58),
                 new THREE.Vector3(0.006, 1.65, 0.24),
                 new THREE.Vector3(0, 1.72, -0.52),
-                roomPoint(0, 1.84, -0.32),
+                roomPoint(0, 1.84, 0.14),
                 roomPosition,
             ],
             false,
@@ -3941,7 +3084,7 @@ export default class SpatialPortfolio {
         const targetCurve = new THREE.CatmullRomCurve3(
             [
                 startTarget,
-                new THREE.Vector3(0, 1.43, -0.24),
+                new THREE.Vector3(0, 1.19, -0.24),
                 new THREE.Vector3(0, 1.33, -0.98),
                 new THREE.Vector3(0, 1.16, -2.04),
                 roomPoint(0, 1.02, -2.82),
@@ -3961,6 +3104,7 @@ export default class SpatialPortfolio {
         const playEntrySoundOnce = () => {
             if (entrySoundPlayed) return;
             entrySoundPlayed = true;
+            this.pulseThresholdFlare();
             this.playThresholdCrossingSound();
             this.playRoomArrivalSound();
         };
@@ -3971,6 +3115,8 @@ export default class SpatialPortfolio {
             .onUpdate(() => {
                 const value = smootherStep(progress.value);
                 this.doorTravelProgress = value;
+                this.deskZoom = smootherStep(Math.max(0, (value - .6) / .4));
+                this.updateFraming();
 
                 this.camera.position.copy(positionCurve.getPointAt(value));
                 this.cameraTarget.copy(targetCurve.getPointAt(value));
@@ -3983,13 +3129,9 @@ export default class SpatialPortfolio {
                     if (!portalReleased) {
                         playEntrySoundOnce();
                         this.portalStencil.visible = false;
-                        this.portalSurface.visible = false;
-                        this.setPortalPreviewMode(false);
-                        this.portalPreviewGroup.visible = false;
                         this.roomGroup.visible = true;
                         this.completeRoomWarmth();
                         this.setRoomPortalMode(false);
-                        this.portalFullscreenActive = false;
                         this.portalReleased = true;
                         portalReleased = true;
                     }
@@ -3998,13 +3140,9 @@ export default class SpatialPortfolio {
             .onComplete(() => {
                 playEntrySoundOnce();
                 this.portalStencil.visible = false;
-                this.portalSurface.visible = false;
-                this.setPortalPreviewMode(false);
-                this.portalPreviewGroup.visible = false;
                 this.roomGroup.visible = true;
                 this.completeRoomWarmth();
                 this.setRoomPortalMode(false);
-                this.portalFullscreenActive = false;
                 this.portalReleased = true;
                 this.doorTravelProgress = 1;
                 this.camera.position.copy(roomPosition);
@@ -4052,6 +3190,8 @@ export default class SpatialPortfolio {
             this.entryParallaxTarget,
             ENTRY_PARALLAX_TARGET_LERP
         );
+        this.entrySettled = this.camera.position.distanceToSquared(this.entryParallaxPosition) < 1e-7 &&
+            this.cameraTarget.distanceToSquared(this.entryParallaxTarget) < 1e-7;
     }
 
     private beginRoomOrbit() {
@@ -4096,10 +3236,6 @@ export default class SpatialPortfolio {
         this.setGroupPortalMode(this.roomGroup, enabled);
     }
 
-    private setPortalPreviewMode(enabled: boolean) {
-        this.setGroupPortalMode(this.portalPreviewGroup, enabled);
-    }
-
     private setGroupPortalMode(group: THREE.Group, enabled: boolean) {
         group.traverse((child) => {
             if (!(child instanceof THREE.Mesh)) return;
@@ -4116,14 +3252,6 @@ export default class SpatialPortfolio {
                 material.stencilZFail = THREE.KeepStencilOp;
                 material.stencilZPass = THREE.KeepStencilOp;
             });
-        });
-    }
-
-    private setRoomShadowCasting(enabled: boolean) {
-        void enabled;
-        this.roomGroup.traverse((child) => {
-            if (!(child instanceof THREE.Mesh)) return;
-            child.castShadow = false;
         });
     }
 
@@ -4144,7 +3272,6 @@ export default class SpatialPortfolio {
 
         if (this.state === 'focus-computer' && this.focusedKey === 'computer') {
             this.setHovered(null);
-            document.body.style.cursor = 'pointer';
             return;
         }
 
@@ -4153,89 +3280,51 @@ export default class SpatialPortfolio {
             return;
         }
         const hit = this.getIntersectedHotspot();
-        if (hit === 'computer') {
-            this.setHovered(null);
-            document.body.style.cursor = 'pointer';
-            return;
-        }
         this.setHovered(hit);
     }
 
     private getIntersectedHotspot(): HotspotKey | null {
+        if (Math.abs(this.pointer.x) > 1 || Math.abs(this.pointer.y) > 1) return null;
         this.raycaster.setFromCamera(this.pointer, this.camera);
         const candidates =
             this.state === 'entry-door'
-                ? this.doorReady
+                ? this.entryDoorRoot.visible
                     ? this.doorObjects
                     : []
                 : this.hotspotObjects;
-        const hits = this.raycaster.intersectObjects(candidates, true);
+        const hits = this.raycaster.intersectObjects(candidates, this.state !== 'entry-door');
         if (!hits.length) return null;
         const key = hits[0].object.userData.hotspotKey as HotspotKey | undefined;
         return key || null;
     }
 
     private setHovered(key: HotspotKey | null) {
-        const unchanged = this.hoveredKey === key;
-        if (!unchanged && this.hoveredKey) {
+        if (this.hoveredKey === key) return;
+        if (this.hoveredKey) {
             this.setHotspotEmphasis(this.hoveredKey, false);
         }
         this.hoveredKey = key;
         if (this.hoveredKey) {
-            if (!unchanged) {
-                this.setHotspotEmphasis(this.hoveredKey, true);
-                this.labelEl.textContent = this.getHotspotLabel(this.hoveredKey);
-                this.labelEl.classList.add('is-visible');
-            }
+            this.setHotspotEmphasis(this.hoveredKey, true);
+            this.ui.label.textContent = HOTSPOTS[this.hoveredKey];
+            this.ui.label.classList.add('is-visible');
             document.body.style.cursor = 'pointer';
         } else {
-            if (!unchanged) this.labelEl.classList.remove('is-visible');
+            this.ui.label.classList.remove('is-visible');
             document.body.style.cursor = this.freeOrbitEnabled ? 'grab' : '';
         }
     }
 
     private setHotspotEmphasis(key: HotspotKey, active: boolean) {
-        // The monitor shows the live OS when focused; skip the cyan glow so the
-        // display never brightens on hover/click.
-        if (key === 'door' || key === 'computer') return;
-        const group = this.hotspotGroups.get(key);
-        if (!group) return;
-        group.traverse((child) => {
-            if (!(child instanceof THREE.Mesh)) return;
-            const material = child.material;
-            if (!material || Array.isArray(material)) return;
-            if (!child.userData.baseEmissive && 'emissive' in material) {
-                child.userData.baseEmissive = material.emissive.clone();
-                child.userData.baseEmissiveIntensity = material.emissiveIntensity || 0;
+        if (key === 'door') {
+            if (active) this.prepareDecor();
+            document.body.classList.toggle('door-hover', active);
+            const handle = this.entryDoorRoot.getObjectByName('DoorHandle') as THREE.Mesh;
+            if (handle?.material instanceof THREE.MeshStandardMaterial) {
+                handle.material.emissive.setHex(active ? 0x694424 : 0);
             }
-            if ('emissive' in material) {
-                if (active) {
-                    material.emissive = new THREE.Color(0x7ce9e0);
-                    material.emissiveIntensity = 0.08;
-                } else if (child.userData.baseEmissive) {
-                    material.emissive = child.userData.baseEmissive.clone();
-                    material.emissiveIntensity = child.userData.baseEmissiveIntensity;
-                }
-            }
-        });
-    }
-
-    private getHotspotLabel(key: HotspotKey) {
-        if (key === 'door') return "Enter Jerry's Room";
-        return HOTSPOTS[key as Exclude<HotspotKey, 'door'>].label;
-    }
-
-    private showPanel(config: HotspotConfig) {
-        this.panelEl.innerHTML = `
-            <p class="v2-focus-kicker">Prototype module</p>
-            <h2>${config.title}</h2>
-            <p>${config.body}</p>
-        `;
-        this.panelEl.classList.add('is-visible');
-    }
-
-    private hidePanel() {
-        this.panelEl.classList.remove('is-visible');
+        }
+        this.dirty = true;
     }
 
     private pulseThresholdFlare() {
@@ -4244,73 +3333,56 @@ export default class SpatialPortfolio {
             window.clearTimeout(this.thresholdFlareTimer);
         }
 
-        this.thresholdFlareEl.classList.add('is-visible');
+        this.ui.flare.classList.add('is-visible');
         this.thresholdFlareTimer = window.setTimeout(() => {
-            this.thresholdFlareEl.classList.remove('is-visible');
+            this.ui.flare.classList.remove('is-visible');
             this.thresholdFlareTimer = null;
         }, 320);
     }
 
     private setHint(text: string) {
-        this.hintEl.textContent = text;
-        this.hintEl.classList.toggle('is-visible', Boolean(text));
+        this.ui.hint.textContent = text;
+        this.ui.hint.classList.toggle('is-visible', Boolean(text));
     }
 
     private resize() {
+        this.dirty = true;
         this.camera.aspect = window.innerWidth / window.innerHeight;
-        this.camera.updateProjectionMatrix();
-        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        if (this.focusedKey && this.mobileMonitorQuery.matches && !this.expanded && this.cameraTween) {
+            this.expanded = true;
+        }
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.cssRenderer.setSize(window.innerWidth, window.innerHeight);
         this.updateMonitorViewport();
-        this.updateMonitorInteractivity();
         if (this.focusedKey === 'computer') {
             const pose = this.getComputerFocusPose();
             if (pose) {
                 this.cameraTween?.stop();
                 this.cameraTween = null;
+                this.deskZoom = 0;
                 this.camera.position.copy(pose.position);
                 this.cameraTarget.copy(pose.target);
+                this.activateMonitor();
             }
         }
-    }
-
-    private getMobileMonitorHeight() {
-        // Leave room below the physical frame for the native return control,
-        // including in landscape with browser chrome and a home indicator.
-        return Math.max(80, Math.min(window.innerHeight * 0.74, window.innerHeight - 144));
+        this.updateFraming();
     }
 
     private updateMonitorViewport() {
         if (!this.monitorIframe || !this.monitorCssObject) return;
         const aspect = this.monitorPlaneSize.x / this.monitorPlaneSize.y;
-        const mobileWidth = Math.max(280, Math.round(Math.min(
-            window.innerWidth * 0.94,
-            this.getMobileMonitorHeight() * aspect,
-            768
-        )));
-        const width = this.mobileMonitorQuery.matches ? mobileWidth : MONITOR_CSS_SIZE.x;
-        const height = this.mobileMonitorQuery.matches
-            ? Math.round(width / aspect)
-            : MONITOR_CSS_SIZE.y;
+        const width = monitorWidth(window.innerWidth, window.innerHeight, aspect, this.mobileMonitorQuery.matches);
+        const height = Math.round(width / aspect);
         this.monitorViewportSize.set(width, height);
-        this.monitorIframe.style.width = `${width}px`;
-        this.monitorIframe.style.height = `${height}px`;
-        this.monitorIframe.width = String(width);
-        this.monitorIframe.height = String(height);
-        this.monitorCssObject.scale.set(
-            this.monitorPlaneSize.x / width,
-            this.monitorPlaneSize.y / height,
-            1
-        );
+        this.monitorIframe.style.width = width + 'px';
+        this.monitorIframe.style.height = height + 'px';
+        this.monitorCssObject.scale.set(this.monitorPlaneSize.x / width, this.monitorPlaneSize.y / height, 1);
     }
 
     private updateMonitorProjection() {
         if (!this.monitorIframe || !this.monitorCssObject) return;
-        if (!this.mobileMonitorQuery.matches) {
-            this.monitorIframe.classList.remove('is-projection-hidden');
-            return;
-        }
+        if (this.expanded && !this.cameraTween) return;
         const canvas = this.renderer.domElement.getBoundingClientRect();
         const root = this.cssRoot.getBoundingClientRect();
         const projection = getMonitorProjection(
@@ -4385,39 +3457,12 @@ export default class SpatialPortfolio {
 
         if (this.monitorGlassMaterial) {
             this.monitorGlassMaterial.opacity = contentOpacity * 0.045;
-            this.monitorGlassMaterial.needsUpdate = true;
         }
         this.monitorDimmingMaterial.opacity = Math.max(
             contentOpacity * dimOpacity,
             blackScreenOpacity
         );
         this.monitorElement.style.opacity = cssOpacity.toFixed(3);
-        this.monitorElement.style.filter = `brightness(${THREE.MathUtils.lerp(
-            1,
-            0.42,
-            dimOpacity
-        ).toFixed(3)})`;
-    }
-
-    private updatePortalCamera() {
-        this.portalTransformMatrix
-            .copy(this.portalDestinationMatrix)
-            .multiply(this.portalSourceMatrix.clone().invert());
-
-        this.portalCamera.position
-            .copy(this.camera.position)
-            .applyMatrix4(this.portalTransformMatrix);
-        this.portalCameraTarget
-            .copy(this.cameraTarget)
-            .applyMatrix4(this.portalTransformMatrix);
-        this.portalCamera.fov = this.camera.fov;
-        this.portalCamera.aspect = this.camera.aspect;
-        this.portalCamera.projectionMatrix.copy(this.camera.projectionMatrix);
-        this.portalCamera.projectionMatrixInverse.copy(
-            this.camera.projectionMatrixInverse
-        );
-        this.portalCamera.lookAt(this.portalCameraTarget);
-        this.portalCamera.updateMatrixWorld(true);
     }
 
     private renderPortalSurface() {
@@ -4431,9 +3476,7 @@ export default class SpatialPortfolio {
         const previousAutoClear = this.renderer.autoClear;
         const previousRoomVisibility = this.roomGroup.visible;
         const previousDoorVisibility = this.entryDoorRoot.visible;
-        const previousPortalSurfaceVisibility = this.portalSurface.visible;
         const previousPortalStencilVisibility = this.portalStencil.visible;
-        const previousPortalPreviewVisibility = this.portalPreviewGroup.visible;
         const previousDoorFloorPoolVisibility = this.doorFloorPoolMesh?.visible;
         const previousDoorBakedShadowVisibility =
             this.doorBakedShadowMesh?.visible;
@@ -4441,9 +3484,7 @@ export default class SpatialPortfolio {
         this.renderer.autoClear = true;
 
         this.roomGroup.visible = false;
-        this.portalPreviewGroup.visible = false;
         this.portalStencil.visible = false;
-        this.portalSurface.visible = false;
         // Reserve the contact shadow for the final composite so it lands once
         // across both the room floor and the exterior side of the threshold.
         if (this.doorBakedShadowMesh) this.doorBakedShadowMesh.visible = false;
@@ -4453,8 +3494,6 @@ export default class SpatialPortfolio {
         this.entryDoorRoot.visible = false;
         this.roomGroup.visible = false;
         this.portalStencil.visible = true;
-        this.portalSurface.visible = false;
-        this.portalPreviewGroup.visible = false;
         this.renderer.render(this.scene, this.camera);
 
         this.renderer.clearDepth();
@@ -4468,12 +3507,12 @@ export default class SpatialPortfolio {
         this.entryDoorRoot.visible = true;
         this.roomGroup.visible = false;
         this.portalStencil.visible = false;
-        this.portalSurface.visible = false;
-        this.portalPreviewGroup.visible = false;
         // The floor pool was already composited by the first pass. Keep it out
         // of the door redraw, but restore the shadow so it bridges the portal
         // cut instead of disappearing or becoming a one-sided dark stripe.
         if (this.doorFloorPoolMesh) this.doorFloorPoolMesh.visible = false;
+        const showCastShadow = this.castShadow?.visible;
+        if (this.castShadow) this.castShadow.visible = false;
         if (
             this.doorBakedShadowMesh &&
             previousDoorBakedShadowVisibility !== undefined
@@ -4488,41 +3527,22 @@ export default class SpatialPortfolio {
         ) {
             this.doorFloorPoolMesh.visible = previousDoorFloorPoolVisibility;
         }
+        if (this.castShadow) this.castShadow.visible = Boolean(showCastShadow);
 
         this.renderer.autoClear = previousAutoClear;
         this.roomGroup.visible = previousRoomVisibility;
         this.entryDoorRoot.visible = previousDoorVisibility;
-        this.portalSurface.visible = previousPortalSurfaceVisibility;
         this.portalStencil.visible = previousPortalStencilVisibility;
-        this.portalPreviewGroup.visible = previousPortalPreviewVisibility;
 
         return true;
     }
 
     private renderPortalFullscreen() {
-        const previousAutoClear = this.renderer.autoClear;
-        const previousRoomVisibility = this.roomGroup.visible;
-        const previousDoorVisibility = this.entryDoorRoot.visible;
-        const previousPortalSurfaceVisibility = this.portalSurface.visible;
-        const previousPortalStencilVisibility = this.portalStencil.visible;
-        const previousPortalPreviewVisibility = this.portalPreviewGroup.visible;
-
-        this.renderer.autoClear = false;
-        this.renderer.clear(true, true, true);
-        this.entryDoorRoot.visible = previousDoorVisibility;
-        this.roomGroup.visible = true;
+        // Inside the frame there is no need for the stencil passes.
+        const previous = this.portalStencil.visible;
         this.portalStencil.visible = false;
-        this.portalSurface.visible = false;
-        this.portalPreviewGroup.visible = false;
-        this.setRoomPortalMode(false);
         this.renderer.render(this.scene, this.camera);
-
-        this.renderer.autoClear = previousAutoClear;
-        this.roomGroup.visible = previousRoomVisibility;
-        this.entryDoorRoot.visible = previousDoorVisibility;
-        this.portalSurface.visible = previousPortalSurfaceVisibility;
-        this.portalStencil.visible = previousPortalStencilVisibility;
-        this.portalPreviewGroup.visible = previousPortalPreviewVisibility;
+        this.portalStencil.visible = previous;
     }
 
     private shouldRenderRoomFullscreenInPortalVolume() {
@@ -4539,13 +3559,19 @@ export default class SpatialPortfolio {
     }
 
     private animate = () => {
+        if (this.fallback) return;
         this.animationFrame = window.requestAnimationFrame(this.animate);
+        // A focused screen is native DOM. Stop redrawing millions of 3D
+        // vertices behind it until the camera, viewport or lighting changes.
+        const still = this.state === 'focus-computer' ||
+            (this.state === 'entry-door' && this.doorReady && (this.entrySettled || REDUCED_MOTION));
+        if (still && !this.dirty && !this.cameraTween && !TWEEN.getAll().length) return;
+        this.dirty = false;
         TWEEN.update();
         this.updateEntryParallax();
         this.updateRoomOrbit();
         this.updateHover();
-        this.updateRoomHud();
-        this.updateMonitorInteractivity();
+
         // Gate on orbitControls.enabled, not just freeOrbitEnabled: during
         // the fly-to-overview tween the controls are disabled and still hold
         // the previous target, so letting them drive the camera here would
@@ -4564,20 +3590,6 @@ export default class SpatialPortfolio {
             this.renderer.render(this.scene, this.camera);
         }
     };
-
-    private box(
-        size: [number, number, number],
-        position: number[] | [number, number, number],
-        material: THREE.Material,
-        receiveShadow = false
-    ) {
-        void receiveShadow;
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
-        mesh.position.set(position[0], position[1], position[2]);
-        mesh.castShadow = false;
-        mesh.receiveShadow = false;
-        return mesh;
-    }
 
     private fitModelToBox(
         object: THREE.Object3D,
@@ -4609,34 +3621,6 @@ export default class SpatialPortfolio {
         object.position.z += options.center.z - fittedCenter.z;
     }
 
-    private makeTextTexture(
-        text: string,
-        options: {
-            width: number;
-            height: number;
-            background: string;
-            foreground: string;
-            font: string;
-        }
-    ) {
-        const canvas = document.createElement('canvas');
-        canvas.width = options.width;
-        canvas.height = options.height;
-        const context = canvas.getContext('2d');
-        if (!context) return null;
-        context.fillStyle = options.background;
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.fillStyle = options.foreground;
-        context.font = options.font;
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.fillText(text, canvas.width / 2, canvas.height / 2 + 4);
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.encoding = THREE.sRGBEncoding;
-        texture.anisotropy = 8;
-        return texture;
-    }
-
     private makeVignetteBackgroundTexture() {
         const canvas = document.createElement('canvas');
         canvas.width = 1024;
@@ -4655,39 +3639,26 @@ export default class SpatialPortfolio {
             return t * t * (3 - 2 * t);
         };
 
+        // Hoist the vertical ramp and avoid allocating colour arrays per pixel.
         for (let y = 0; y < canvas.height; y++) {
+            const v = y / (canvas.height - 1);
+            const dy = (v - center.y) / 0.82;
+            const topWeight = smoothstep(0.44, 0.0, v) * 0.3;
+            const bottomBlend = smoothstep(0.62, 0.9, v);
+            const base = inner.map((channel, index) =>
+                channel * (1 - bottomBlend) + lower[index] * bottomBlend
+            );
             for (let x = 0; x < canvas.width; x++) {
-                const u = x / (canvas.width - 1);
-                const v = y / (canvas.height - 1);
-                const dx = (u - center.x) / 0.72;
-                const dy = (v - center.y) / 0.82;
-                const radius = Math.sqrt(dx * dx + dy * dy);
-                const vignette = smoothstep(0.42, 1.18, radius);
-                const topWeight = smoothstep(0.44, 0.0, v) * 0.3;
-                const bottomBlend = smoothstep(0.62, 0.9, v);
+                const dx = (x / (canvas.width - 1) - center.x) / 0.72;
+                const vignette = smoothstep(0.42, 1.18, Math.sqrt(dx * dx + dy * dy));
                 const shade = Math.min(1, vignette * 0.5 + topWeight);
-                const base = inner.map((channel, index) =>
-                    channel * (1 - bottomBlend) + lower[index] * bottomBlend
-                );
-                const color = base.map((channel, index) =>
-                    Math.round(channel * (1 - shade) + outer[index] * shade)
-                );
-                const grain =
-                    (((x * 73856093) ^ (y * 19349663)) & 255) / 255 - 0.5;
-                const grainAmount = 3.2 + vignette * 2.2;
+                const grain = ((((x * 73856093) ^ (y * 19349663)) & 255) / 255 - 0.5)
+                    * (3.2 + vignette * 2.2);
                 const offset = (y * canvas.width + x) * 4;
-                image.data[offset] = Math.max(
-                    0,
-                    Math.min(255, color[0] + grain * grainAmount)
-                );
-                image.data[offset + 1] = Math.max(
-                    0,
-                    Math.min(255, color[1] + grain * grainAmount)
-                );
-                image.data[offset + 2] = Math.max(
-                    0,
-                    Math.min(255, color[2] + grain * grainAmount)
-                );
+                for (let channel = 0; channel < 3; channel++) {
+                    image.data[offset + channel] =
+                        Math.round(base[channel] * (1 - shade) + outer[channel] * shade) + grain;
+                }
                 image.data[offset + 3] = 255;
             }
         }
@@ -4698,79 +3669,6 @@ export default class SpatialPortfolio {
         texture.encoding = THREE.sRGBEncoding;
         texture.magFilter = THREE.LinearFilter;
         texture.minFilter = THREE.LinearFilter;
-        return texture;
-    }
-
-    private makePhotoTexture() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 900;
-        canvas.height = 620;
-        const context = canvas.getContext('2d');
-        if (!context) return null;
-        context.fillStyle = '#f7f1e8';
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.fillStyle = '#ffffff';
-        context.fillRect(42, 42, 816, 438);
-        const gradient = context.createLinearGradient(42, 42, 858, 480);
-        gradient.addColorStop(0, '#7bc7d4');
-        gradient.addColorStop(0.55, '#e8d7b2');
-        gradient.addColorStop(1, '#1e3c55');
-        context.fillStyle = gradient;
-        context.fillRect(62, 62, 776, 398);
-        context.fillStyle = '#1d2529';
-        context.font = 'bold 42px Helvetica, Arial, sans-serif';
-        context.fillText('Gallery', 62, 555);
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.encoding = THREE.sRGBEncoding;
-        texture.anisotropy = 8;
-        return texture;
-    }
-
-    private makeMapTexture() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 900;
-        canvas.height = 620;
-        const context = canvas.getContext('2d');
-        if (!context) return null;
-        context.fillStyle = '#f4ecd8';
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.strokeStyle = '#cfbf9d';
-        context.lineWidth = 4;
-        for (let x = 90; x < canvas.width; x += 180) {
-            context.beginPath();
-            context.moveTo(x, 0);
-            context.lineTo(x, canvas.height);
-            context.stroke();
-        }
-        for (let y = 90; y < canvas.height; y += 150) {
-            context.beginPath();
-            context.moveTo(0, y);
-            context.lineTo(canvas.width, y);
-            context.stroke();
-        }
-        context.strokeStyle = '#42aaa3';
-        context.lineWidth = 12;
-        context.lineCap = 'round';
-        context.beginPath();
-        context.moveTo(110, 430);
-        context.bezierCurveTo(250, 250, 420, 360, 520, 240);
-        context.bezierCurveTo(620, 120, 720, 180, 790, 105);
-        context.stroke();
-        context.fillStyle = '#1f2a2d';
-        [
-            [110, 430],
-            [520, 240],
-            [790, 105],
-        ].forEach(([x, y]) => {
-            context.beginPath();
-            context.arc(x, y, 18, 0, Math.PI * 2);
-            context.fill();
-        });
-        context.font = 'bold 40px Helvetica, Arial, sans-serif';
-        context.fillText('Journey', 70, 560);
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.encoding = THREE.sRGBEncoding;
-        texture.anisotropy = 8;
         return texture;
     }
 }

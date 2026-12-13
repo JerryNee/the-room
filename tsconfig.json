@@ -19,6 +19,7 @@
   },
   "include": [
     "src/os",
+    "src/outer/script.ts",
     "src/config",
     "src/images",
     "src/types",

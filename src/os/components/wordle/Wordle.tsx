@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useAnimation } from 'framer-motion';
 import { isValidGuess } from './Words';
 import { Easing } from '../general/Animation';
@@ -215,6 +215,7 @@ const ROWS = [TOP_ROW, MIDDLE_ROW, BOTTOM_ROW];
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const Wordle: React.FC<WordleProps> = () => {
+    const game = useRef<HTMLDivElement>(null);
     const word = 'JERRY';
     const [guesses, setGuesses] = useState<string[]>([]);
     const [gameOver, setGameOver] = useState(false);
@@ -230,9 +231,10 @@ const Wordle: React.FC<WordleProps> = () => {
         setCurrentGuess('');
     };
 
-    // listen to keyboard events
+    // Other windows can have focus while this game remains mounted.
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.defaultPrevented || !game.current?.closest('.os-window-layer.is-active')) return;
             if (event.key === 'Backspace') {
                 setCurrentGuess(currentGuess.slice(0, -1));
             } else if (event.key === 'Enter') {
@@ -272,7 +274,7 @@ const Wordle: React.FC<WordleProps> = () => {
     }, [guesses]);
 
     return (
-        <div className="wordle-game" style={styles.container}>
+        <div className="wordle-game" style={styles.container} ref={game}>
             <div className="wordle-game__header" style={styles.header}>
                 <h2>Jerryordle</h2>
                 <p>Wordle but with a Jerry based twist.</p>

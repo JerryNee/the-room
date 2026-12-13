@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Window from '../os/Window';
+import { yearRange } from './yearRange';
 import MusicPlayer from '../general/MusicPlayer';
+import './DesktopFiles.css';
 import './PhotosFolder.css';
+import portrait from '../../assets/pictures/jianwei.webp';
 import {
-    aboutParagraphs,
+    careerList,
+    educationList,
     email,
     githubUsername,
     headline,
-    introduction,
     name,
     projects,
     publications,
@@ -59,6 +62,7 @@ interface FileWindowProps extends WindowAppProps {
     width?: number;
     height?: number;
     bottomLeftText?: string;
+    layout?: 'document' | 'reader' | 'gallery';
     children: React.ReactNode;
 }
 
@@ -158,7 +162,7 @@ const PHOTO_ALBUMS: PhotoAlbum[] = [
                 alt: 'A Swift Student Challenge 2026 winner letter beside an AirPods Max box and award package',
             },
         ],
-        description: [''],
+        description: ['My Swift Student Challenge winner letter arrived.'],
     },
     {
         id: 'powder-day-at-winter-park',
@@ -356,253 +360,326 @@ const PHOTO_ALBUMS: PhotoAlbum[] = [
 const formatItemCount = (count: number, singular: string) =>
     `${count} ${singular}${count === 1 ? '' : 's'}`;
 
-const openExternal = (href: string) => {
-    window.open(href, '_blank', 'noopener,noreferrer');
-};
+type RelatedApp = 'photos' | 'projects' | 'resume' | 'research' | 'contact' | 'credits';
+
+const FileLink: React.FC<{ app: RelatedApp; children: React.ReactNode }> = ({ app, children }) => (
+    <button
+        type="button"
+        className="file-link"
+        onClick={() => window.dispatchEvent(new CustomEvent('os:open', { detail: app }))}
+    >
+        {children} <span aria-hidden="true">→</span>
+    </button>
+);
 
 const FileWindow: React.FC<FileWindowProps> = ({
     title,
     icon = 'textFileIcon',
     top = 70,
-    left = 120,
+    left = 220,
     width = 640,
     height = 520,
+    layout = 'document',
     bottomLeftText = 'Desktop file',
     children,
     ...props
-}) => {
-    return (
-        <Window
-            top={top}
-            left={left}
-            width={width}
-            height={height}
-            windowTitle={title}
-            windowBarIcon={icon}
-            closeWindow={props.onClose}
-            onInteract={props.onInteract}
-            minimizeWindow={props.onMinimize}
-            bottomLeftText={bottomLeftText}
+}) => (
+    <Window
+        top={top}
+        left={left}
+        width={width}
+        height={height}
+        windowTitle={title}
+        windowBarIcon={icon}
+        closeWindow={props.onClose}
+        onInteract={props.onInteract}
+        minimizeWindow={props.onMinimize}
+        bottomLeftText={bottomLeftText}
+    >
+        <div
+            className="desktop-file-page"
+            data-layout={layout}
+            tabIndex={layout === 'document' ? 0 : undefined}
         >
-            <div className="desktop-file-page" style={styles.page}>{children}</div>
-        </Window>
-    );
-};
+            {children}
+        </div>
+    </Window>
+);
 
 export const ThisComputer: React.FC<WindowAppProps> = (props) => (
-    <FileWindow
-        {...props}
-        title="This Computer"
-        icon="computerBig"
-        top={36}
-        left={96}
-        width={600}
-        height={430}
-        bottomLeftText="JNOS local machine"
-    >
-        <h2 style={styles.title}>Jianwei Ni OS</h2>
-        <p style={styles.lead}>{headline}</p>
-        <div style={styles.rule} />
-        <p>
-            A compact desktop surface for portfolio browsing, project notes,
-            resume access, and the objects that live inside Jerry's room.
-        </p>
-        <div className="desktop-file-info" style={styles.infoGrid}>
-            <span>Owner</span>
-            <b>{name}</b>
-            <span>School</span>
-            <b>UIUC</b>
-            <span>Focus</span>
-            <b>Mixed Reality + Generative AI</b>
-            <span>Status</span>
-            <b>Online</b>
-        </div>
+    <FileWindow {...props} title="This Computer" icon="computerBig" top={82}
+        left={300} width={596} height={422} bottomLeftText="System information">
+        <article className="file-sheet">
+            <p className="file-caption">Jerry’s Room</p>
+            <h2>JianweiOS</h2>
+            <p>
+                This is my desk in miniature. The folders hold my work, the photos
+                I’ve taken and a few things I like to do away from the keyboard.
+            </p>
+            <dl className="file-details">
+                <dt>Owner</dt><dd>{name}</dd>
+                <dt>School</dt><dd>{headline}</dd>
+                <dt>Focus</dt><dd>Mixed reality and generative AI</dd>
+                <dt>Built with</dt><dd>Three.js, React and TypeScript</dd>
+            </dl>
+            <footer className="file-actions">
+                <FileLink app="projects">Projects</FileLink>
+                <FileLink app="photos">Photos</FileLink>
+                <FileLink app="credits">Credits</FileLink>
+            </footer>
+        </article>
     </FileWindow>
 );
 
 export const AboutTxt: React.FC<WindowAppProps> = (props) => (
-    <FileWindow {...props} title="ABOUT.TXT" top={82} left={150}>
-        <h2 style={styles.title}>ABOUT.TXT</h2>
-        <p style={styles.lead}>{introduction}</p>
-        {aboutParagraphs.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-        ))}
+    <FileWindow {...props} title="About Me" top={104} left={236} width={746}
+        height={474} bottomLeftText={name}>
+        <article className="file-sheet file-about">
+            <img src={portrait} alt="Portrait of Jianwei Ni" />
+            <section>
+                <p className="file-caption">Champaign, Illinois</p>
+                <h2>I’m {name}.</h2>
+                <p>
+                    I study computer science and statistics at UIUC. I build
+                    mixed reality experiences and work on how people learn
+                    with AI.
+                </p>
+                <p>
+                    At Carle Illinois College of Medicine, I’ve been building
+                    a tutor for Apple Vision Pro. One detail I keep coming
+                    back to is timing. When a student pauses, should the
+                    tutor offer a hint or give them another moment to think?
+                </p>
+                <p>My photo albums follow me from the Illinois campus to the shores of Lake Yamanaka.</p>
+                <footer className="file-actions">
+                    <FileLink app="projects">Projects</FileLink>
+                    <FileLink app="photos">Photos</FileLink>
+                    <FileLink app="contact">Contact</FileLink>
+                </footer>
+            </section>
+        </article>
     </FileWindow>
 );
 
-export const ResumePdf: React.FC<WindowAppProps> = (props) => (
-    <FileWindow
-        {...props}
-        title="Resume.pdf"
-        icon="pdfIcon"
-        top={48}
-        left={130}
-        width={760}
-        height={640}
-        bottomLeftText="/resume.pdf"
-    >
-        <div className="desktop-file-toolbar" style={styles.toolbar}>
-            <h2 style={styles.title}>Resume.pdf</h2>
-            <button
-                className="site-button"
-                onClick={() => openExternal('/resume.pdf')}
-            >
-                Open PDF
-            </button>
-        </div>
-        <iframe className="desktop-file-pdf" title="Resume PDF" src="/resume.pdf" style={styles.pdfFrame} />
-    </FileWindow>
-);
+export const ResumePdf: React.FC<WindowAppProps> = (props) => {
+    const [preview, setPreview] = useState(false);
+    return (
+        <FileWindow {...props} title="Resume.pdf" icon="pdfIcon" top={54} left={232}
+            width={808} height={622} layout="reader" bottomLeftText="/resume.pdf">
+            <header className="file-reader-tools">
+                {navigator.pdfViewerEnabled && (
+                    <button type="button" className="file-link" onClick={() => setPreview(!preview)}>
+                        {preview ? 'View summary' : 'Preview PDF'}
+                    </button>
+                )}
+                <a className="file-link" href="/resume.pdf" download="Jianwei-Ni-Resume.pdf"
+                    target="_blank" rel="noopener noreferrer">
+                    Download <span aria-hidden="true">↓</span>
+                </a>
+                <a className="file-primary" href="/resume.pdf" target="_blank" rel="noopener noreferrer">
+                    Open PDF <span aria-hidden="true">↗</span>
+                </a>
+            </header>
+            {preview ? (
+                <iframe className="file-pdf" title="Jianwei Ni’s résumé" src="/resume.pdf#view=FitH" />
+            ) : (
+                <article className="file-sheet file-resume" tabIndex={0} aria-label="Résumé summary">
+                    <h2>{name}</h2>
+                    <a href={`mailto:${email}`}>{email}</a>
+                    <h3 className="file-caption">Education</h3>
+                    {educationList.map((item) => (
+                        <section key={item.school}>
+                            <h4>{item.school}</h4>
+                            <p>{item.major}</p>
+                        </section>
+                    ))}
+                    <h3 className="file-caption">Experience</h3>
+                    {careerList.map((item) => (
+                        <section key={item.company}>
+                            <h4>{item.title}</h4>
+                            <span>{yearRange(item.start, item.end)}</span>
+                            <p>{item.company}</p>
+                        </section>
+                    ))}
+                    <footer className="file-actions">
+                        <FileLink app="projects">Selected projects</FileLink>
+                        <FileLink app="research">Research notes</FileLink>
+                    </footer>
+                </article>
+            )}
+        </FileWindow>
+    );
+};
 
-export const ProjectsFolder: React.FC<WindowAppProps> = (props) => (
-    <FileWindow
-        {...props}
-        title="Projects"
-        icon="folderIcon"
-        top={58}
-        left={180}
-        width={720}
-        height={560}
-        bottomLeftText="Selected project notes"
-    >
-        <h2 style={styles.title}>Projects</h2>
-        <p style={styles.lead}>A few things worth opening before the machine powers down.</p>
-        <div style={styles.list}>
-            {projects.map((project) => (
-                <div key={project.name} style={styles.listItem}>
-                    <h3>{project.name}</h3>
-                    <p>{project.description}</p>
-                    <p style={styles.tags}>{project.tags.join(' / ')}</p>
-                    {project.link.href && (
+export const ProjectsFolder: React.FC<WindowAppProps> = (props) => {
+    const [index, setIndex] = useState(0);
+    const projectButtons = useRef<HTMLButtonElement[]>([]);
+    const project = projects[index];
+    const nextIndex = (index + 1) % projects.length;
+
+    return (
+        <FileWindow {...props} title="Projects" icon="folderIcon" top={64}
+            left={180} width={920} height={600} layout="reader"
+            bottomLeftText={project.name}>
+            <div className="file-projects">
+                <nav aria-label="Selected projects">
+                    <h2 className="file-caption">Selected work</h2>
+                    {projects.map((item, i) => (
                         <button
-                            className="site-button"
-                            onClick={() => openExternal(project.link.href)}
+                            type="button"
+                            key={item.name}
+                            ref={(element) => { projectButtons.current[i] = element; }}
+                            aria-label={item.name}
+                            aria-pressed={i === index}
+                            onClick={() => setIndex(i)}
                         >
-                            Open Link
+                            <img src={item.image} alt="" />
+                            <span className="project-tab-long">{item.name}<small>{item.platform}</small></span>
+                            <span className="project-tab-short">{item.shortName}</span>
                         </button>
-                    )}
-                </div>
-            ))}
-        </div>
-    </FileWindow>
-);
+                    ))}
+                    <footer>
+                        <FileLink app="research">Research notes</FileLink>
+                        <FileLink app="resume">Résumé</FileLink>
+                    </footer>
+                </nav>
+                <article key={project.name} className="file-case" tabIndex={0} aria-labelledby="project-title">
+                    <header>
+                        <p className="file-caption">{project.focus} · {project.platform}</p>
+                        <h2 id="project-title">{project.name}</h2>
+                    </header>
+                    <a
+                        className="file-case-visual"
+                        href={project.link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Watch ${project.name} demo on YouTube`}
+                    >
+                        <img src={project.image} alt={project.alt} />
+                        <span>
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                                <path d="M2 1 11 6 2 11Z" />
+                            </svg>
+                            {project.link.label}
+                        </span>
+                    </a>
+                    <p className="file-case-intro">{project.description}</p>
+                    {project.notes.map((note) => <p key={note}>{note}</p>)}
+                    <p className="file-stack">{project.tags.join(' · ')}</p>
+                    <footer className="file-actions">
+                        <FileLink app="research">Research notes</FileLink>
+                        <button
+                            className="file-link"
+                            type="button"
+                            onClick={() => {
+                                projectButtons.current[nextIndex]?.focus();
+                                setIndex(nextIndex);
+                            }}
+                        >
+                            Next project <span aria-hidden="true">→</span>
+                        </button>
+                    </footer>
+                </article>
+            </div>
+        </FileWindow>
+    );
+};
 
 export const ResearchNotes: React.FC<WindowAppProps> = (props) => (
-    <FileWindow
-        {...props}
-        title="Research Notes"
-        icon="textFileIcon"
-        top={76}
-        left={210}
-        width={740}
-        height={520}
-        bottomLeftText="Publications"
-    >
-        <h2 style={styles.title}>Research Notes</h2>
-        <div style={styles.list}>
-            {publications.map((publication) => (
-                <div key={publication.title} style={styles.listItem}>
-                    <h3>
-                        {publication.year}. {publication.title}
-                    </h3>
-                    <p>{publication.authors}</p>
-                    <p style={styles.tags}>{publication.venue}</p>
-                </div>
+    <FileWindow {...props} title="Research Notes" top={74} left={250}
+        width={778} height={570} bottomLeftText="Publications">
+        <article className="file-sheet file-papers">
+            <p className="file-caption">Mixed reality &amp; AI</p>
+            <h2>Research notes</h2>
+            {publications.map(({ title, year, authors, venue }) => (
+                <section key={title}>
+                    <time>{year}</time>
+                    <h3>{title}</h3>
+                    <p>{authors.split(/(Ni, J\.)/).map((part, i) =>
+                        part === 'Ni, J.' ? <strong key={i}>{part}</strong> : part
+                    )}</p>
+                    <p>{venue}</p>
+                </section>
             ))}
-        </div>
+            <footer className="file-actions">
+                <FileLink app="projects">Related projects</FileLink>
+                <FileLink app="contact">Contact</FileLink>
+            </footer>
+        </article>
     </FileWindow>
 );
 
 export const ContactCard: React.FC<WindowAppProps> = (props) => {
     const linkedin = socialLinks.find((link) => link.name === 'Linkedin')?.href;
+    const [status, setStatus] = useState('');
+    const emailRef = useRef<HTMLAnchorElement>(null);
+    const copyEmail = async () => {
+        try {
+            await navigator.clipboard.writeText(email);
+            setStatus('Email copied');
+        } catch {
+            if (emailRef.current) window.getSelection()?.selectAllChildren(emailRef.current);
+            setStatus('Select and copy the email address');
+        }
+    };
+
     return (
-        <FileWindow
-            {...props}
-            title="Contact Card"
-            icon="linkIcon"
-            top={90}
-            left={240}
-            width={560}
-            height={380}
-            bottomLeftText="Address book"
-        >
-            <h2 style={styles.title}>{name}</h2>
-            <p style={styles.lead}>{headline}</p>
-            <div className="desktop-file-info" style={styles.infoGrid}>
-                <span>Email</span>
-                <button
-                    className="site-button"
-                    onClick={() => openExternal(`mailto:${email}`)}
-                >
-                    {email}
-                </button>
-                <span>GitHub</span>
-                <button
-                    className="site-button"
-                    onClick={() => openExternal(`https://github.com/${githubUsername}`)}
-                >
-                    github.com/{githubUsername}
-                </button>
-                <span>LinkedIn</span>
-                <button
-                    className="site-button"
-                    onClick={() => linkedin && openExternal(linkedin)}
-                    disabled={!linkedin}
-                >
-                    Open LinkedIn
-                </button>
-            </div>
+        <FileWindow {...props} title="Contact Card" icon="linkIcon" top={112}
+            left={324} width={568} height={394} bottomLeftText="Address book">
+            <article className="file-sheet file-contact">
+                <header>
+                    <img src={portrait} alt="" width={76} height={76} />
+                    <section><h2>{name}</h2><p>{headline}</p></section>
+                </header>
+                <dl className="file-details">
+                    <dt>Email</dt>
+                    <dd>
+                        <a ref={emailRef} href={`mailto:${email}`}>{email}</a>
+                        <button type="button" aria-label="Copy email address" title="Copy email address"
+                            onClick={copyEmail}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                strokeWidth="1.7" width="18" height="18" aria-hidden="true">
+                                <rect x="9" y="9" width="12" height="12" rx="2" />
+                                <path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1" />
+                            </svg>
+                        </button>
+                    </dd>
+                    <dt>GitHub</dt>
+                    <dd>
+                        <a href={`https://github.com/${githubUsername}`} target="_blank" rel="noopener noreferrer">
+                            @{githubUsername} <span aria-hidden="true">↗</span>
+                        </a>
+                    </dd>
+                    {linkedin && (
+                        <>
+                            <dt>LinkedIn</dt>
+                            <dd>
+                                <a href={linkedin} target="_blank" rel="noopener noreferrer">
+                                    {name} <span aria-hidden="true">↗</span>
+                                </a>
+                            </dd>
+                        </>
+                    )}
+                </dl>
+                <p role="status">{status}</p>
+            </article>
         </FileWindow>
     );
 };
 
-export const MusicDisk: React.FC<WindowAppProps> = (props) => {
-    const [currentSong, setCurrentSong] = useState('');
-    return (
-        <FileWindow
-            {...props}
-            title="Music Disk"
-            icon="musicDiskIcon"
-            top={52}
-            left={190}
-            width={760}
-            height={520}
-            bottomLeftText="Local audio"
-        >
-            <h2 style={styles.title}>Music Disk</h2>
-            <div style={styles.musicList}>
-                <MusicPlayer
-                    src={houseMaster}
-                    title="House Master"
-                    subtitle="Recovered local track"
-                    currentSong={currentSong}
-                    setCurrentSong={setCurrentSong}
-                />
-                <MusicPlayer
-                    src={edgeUnmastered}
-                    title="Edge Unmastered"
-                    subtitle="Recovered local track"
-                    currentSong={currentSong}
-                    setCurrentSong={setCurrentSong}
-                />
-                <MusicPlayer
-                    src={dnbDropDrums}
-                    title="DNB Drop Drums"
-                    subtitle="Recovered local loop"
-                    currentSong={currentSong}
-                    setCurrentSong={setCurrentSong}
-                />
-                <MusicPlayer
-                    src={breakBeat}
-                    title="Break"
-                    subtitle="Recovered local loop"
-                    currentSong={currentSong}
-                    setCurrentSong={setCurrentSong}
-                />
-            </div>
-        </FileWindow>
-    );
-};
+const tracks = [
+    { src: houseMaster, title: 'House Master', kind: 'Track' },
+    { src: edgeUnmastered, title: 'Edge Unmastered', kind: 'Track' },
+    { src: dnbDropDrums, title: 'DNB Drop Drums', kind: 'Loop' },
+    { src: breakBeat, title: 'Break', kind: 'Loop' },
+];
+
+export const MusicDisk: React.FC<WindowAppProps> = (props) => (
+    <FileWindow {...props} title="Music Disk" icon="musicDiskIcon" top={96}
+        left={274} width={720} height={478} bottomLeftText="Local audio">
+        <MusicPlayer tracks={tracks} />
+    </FileWindow>
+);
 
 export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
     const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
@@ -619,7 +696,9 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
     const viewerCloseButtonRef = useRef<HTMLButtonElement>(null);
     const restoreAlbumFocusRef = useRef(false);
     const restorePhotoFocusRef = useRef(false);
-    const ignoreOpeningDoubleClickUntilRef = useRef(Date.now() + 450);
+    const libraryRef = useRef<HTMLElement>(null);
+    const libraryScroll = useRef(0);
+    const swipeStart = useRef<{ x: number; y: number } | null>(null);
     const sortedAlbums = useMemo(
         () =>
             [...PHOTO_ALBUMS].sort((albumA, albumB) => {
@@ -647,6 +726,7 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
         }
 
         if (restoreAlbumFocusRef.current) {
+            if (libraryRef.current) libraryRef.current.scrollTop = libraryScroll.current;
             const lastOpenedAlbumId = lastOpenedAlbumIdRef.current;
             if (lastOpenedAlbumId) {
                 albumButtonRefs.current
@@ -684,11 +764,8 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
         albumId: string,
         event: React.MouseEvent<HTMLButtonElement>
     ) => {
-        const isOpeningDoubleClick =
-            event.detail > 1 ||
-            (event.detail > 0 &&
-                Date.now() < ignoreOpeningDoubleClickUntilRef.current);
-        if (isOpeningDoubleClick) return;
+        if (event.detail > 1) return;
+        libraryScroll.current = libraryRef.current?.scrollTop || 0;
         lastOpenedAlbumIdRef.current = albumId;
         setSelectedPhotoIndex(null);
         setSelectedAlbumId(albumId);
@@ -717,6 +794,12 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
     const navigatePhoto = (direction: -1 | 1) => {
         if (!selectedAlbum || selectedPhotoIndex === null) return;
 
+        // A disabled arrow otherwise drops keyboard focus to the document body.
+        const nextIndex = selectedPhotoIndex + direction;
+        if ((nextIndex === 0 || nextIndex === selectedAlbum.photos.length - 1) &&
+            document.activeElement?.classList.contains('photos-lightbox-nav')) {
+            viewerCloseButtonRef.current?.focus({ preventScroll: true });
+        }
         setSelectedPhotoIndex((currentIndex) => {
             if (currentIndex === null) return currentIndex;
             const nextIndex = currentIndex + direction;
@@ -727,45 +810,26 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
         });
     };
 
-    const handleAlbumKeyDown = (
-        albumId: string,
-        event: React.KeyboardEvent<HTMLButtonElement>
-    ) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        lastOpenedAlbumIdRef.current = albumId;
-        setSelectedPhotoIndex(null);
-        setSelectedAlbumId(albumId);
-    };
-
-    const handleSortKeyDown = (
-        nextSortOrder: PhotoSortOrder,
-        event: React.KeyboardEvent<HTMLButtonElement>
-    ) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        setSortOrder(nextSortOrder);
-    };
-
-    const handlePhotoKeyDown = (
-        photoIndex: number,
-        event: React.KeyboardEvent<HTMLButtonElement>
-    ) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        activePhotoButtonRef.current = event.currentTarget;
-        setSelectedPhotoIndex(photoIndex);
-    };
-
-    const handleBackKeyDown = (
-        event: React.KeyboardEvent<HTMLButtonElement>
-    ) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        closeAlbum();
+    const finishSwipe = (event: React.TouchEvent) => {
+        const start = swipeStart.current;
+        swipeStart.current = null;
+        if (!start || !event.changedTouches.length) return;
+        const deltaX = event.changedTouches[0].clientX - start.x;
+        const deltaY = event.changedTouches[0].clientY - start.y;
+        if (Math.abs(deltaX) >= 40 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+            navigatePhoto(deltaX < 0 ? 1 : -1);
+        }
     };
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        // Synthetic keys forwarded through the monitor have no browser default action.
+        if (!event.nativeEvent.isTrusted && event.target instanceof HTMLButtonElement &&
+            (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            event.target.click();
+            return;
+        }
+
         if (selectedPhoto) {
             if (event.key === 'Escape') {
                 event.preventDefault();
@@ -820,51 +884,6 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
         controls[nextControlIndex].focus({ preventScroll: true });
     };
 
-    const handleViewerActionKeyDown = (
-        action: () => void,
-        event: React.KeyboardEvent<HTMLButtonElement>
-    ) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        if (event.nativeEvent.isTrusted) return;
-        event.preventDefault();
-        event.stopPropagation();
-        action();
-    };
-
-    const handleViewerWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-        event.preventDefault();
-        event.stopPropagation();
-    };
-
-    const handlePaneWheel = (event: React.WheelEvent<HTMLElement>) => {
-        if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
-
-        const pane = event.currentTarget;
-        const paneStyle = window.getComputedStyle(pane);
-        const ownsVerticalScroll =
-            /(auto|scroll|overlay)/.test(paneStyle.overflowY) &&
-            pane.scrollHeight > pane.clientHeight;
-        if (!ownsVerticalScroll) return;
-
-        event.preventDefault();
-        event.stopPropagation();
-
-        const deltaMultiplier =
-            event.deltaMode === WheelEvent.DOM_DELTA_LINE
-                ? 18
-                : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
-                  ? pane.clientHeight
-                  : 1;
-        const maximumScroll = Math.max(
-            0,
-            pane.scrollHeight - pane.clientHeight
-        );
-        pane.scrollTop = Math.min(
-            maximumScroll,
-            Math.max(0, pane.scrollTop + event.deltaY * deltaMultiplier)
-        );
-    };
-
     const galleryLayout = !selectedAlbum
         ? 'single'
         : selectedAlbum.photos.length === 1
@@ -877,6 +896,7 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
         <FileWindow
             {...props}
             title="Photos"
+            layout="gallery"
             icon="photoIcon"
             top={44}
             left={180}
@@ -903,7 +923,6 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                         ref={detailSectionRef}
                         className="photos-view photos-detail"
                         aria-labelledby="photos-album-title"
-                        aria-hidden={isViewerOpen ? true : undefined}
                     >
                         <div className="photos-detail-toolbar">
                             <button
@@ -911,7 +930,6 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                                 type="button"
                                 className="photos-back-button"
                                 onClick={closeAlbum}
-                                onKeyDown={handleBackKeyDown}
                             >
                                 <span aria-hidden="true">‹</span>
                                 Albums
@@ -924,15 +942,11 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                             </span>
                         </div>
 
-                        <div
-                            className="photos-detail-body"
-                            onWheel={handlePaneWheel}
-                        >
+                        <div className="photos-detail-body">
                             <div
                                 className={`photos-detail-gallery photos-detail-gallery--${galleryLayout}`}
                                 aria-label={`${selectedAlbum.title} photos`}
                                 role="list"
-                                onWheel={handlePaneWheel}
                             >
                                 {selectedAlbum.photos.map((photo, photoIndex) => (
                                     <figure
@@ -951,12 +965,6 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                                             onClick={(event) =>
                                                 openPhoto(photoIndex, event)
                                             }
-                                            onKeyDown={(event) =>
-                                                handlePhotoKeyDown(
-                                                    photoIndex,
-                                                    event
-                                                )
-                                            }
                                         >
                                             <img
                                                 src={photo.src}
@@ -973,10 +981,7 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                                 ))}
                             </div>
 
-                            <article
-                                className="photos-story"
-                                onWheel={handlePaneWheel}
-                            >
+                            <article className="photos-story" tabIndex={0} aria-label="Album notes">
                                 <div className="photos-story-heading">
                                     <h2 id="photos-album-title">
                                         {selectedAlbum.title}
@@ -995,17 +1000,15 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                     </section>
                 ) : (
                     <section
+                        ref={libraryRef}
                         className="photos-view photos-library"
                         aria-labelledby="photos-library-title"
                     >
                         <header className="photos-library-header">
-                            <h2 id="photos-library-title">Photos</h2>
+                            <h2 id="photos-library-title">Albums</h2>
                             <div className="photos-library-tools">
                                 <span className="photos-album-count">
-                                    {PHOTO_ALBUMS.length}{' '}
-                                    {PHOTO_ALBUMS.length === 1
-                                        ? 'album'
-                                        : 'albums'}
+                                    {formatItemCount(PHOTO_ALBUMS.length, 'album')}
                                 </span>
                                 <div
                                     className="photos-sort-control"
@@ -1017,9 +1020,6 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                                         className="photos-sort-button"
                                         aria-pressed={sortOrder === 'newest'}
                                         onClick={() => setSortOrder('newest')}
-                                        onKeyDown={(event) =>
-                                            handleSortKeyDown('newest', event)
-                                        }
                                     >
                                         Newest
                                     </button>
@@ -1028,9 +1028,6 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                                         className="photos-sort-button"
                                         aria-pressed={sortOrder === 'oldest'}
                                         onClick={() => setSortOrder('oldest')}
-                                        onKeyDown={(event) =>
-                                            handleSortKeyDown('oldest', event)
-                                        }
                                     >
                                         Oldest
                                     </button>
@@ -1055,23 +1052,28 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                                     key={album.id}
                                     type="button"
                                     onClick={(event) => openAlbum(album.id, event)}
-                                    onKeyDown={(event) =>
-                                        handleAlbumKeyDown(album.id, event)
-                                    }
                                     aria-label={`Open ${album.title}, ${formatItemCount(
                                         album.photos.length,
                                         'photo'
                                     )}`}
                                 >
                                     <span className="photos-album-cover">
-                                        <img src={album.cover.src} alt={album.cover.alt} />
+                                        <img src={album.cover.src} alt={album.cover.alt}
+                                            loading="lazy" decoding="async" />
+                                        <span className="photos-cover-count" aria-hidden="true">
+                                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"
+                                                stroke="currentColor" strokeWidth="1.4">
+                                                <rect x="4.5" y="1.5" width="10" height="10" rx="2" />
+                                                <path d="M1.5 4.5v8a2 2 0 0 0 2 2h8" />
+                                            </svg>
+                                            {album.photos.length}
+                                        </span>
                                     </span>
                                     <span className="photos-album-title">
                                         {album.title}
                                     </span>
                                     <span className="photos-album-meta">
-                                        {album.date} ·{' '}
-                                        {formatItemCount(album.photos.length, 'photo')}
+                                        {album.date}
                                     </span>
                                 </button>
                             ))}
@@ -1089,7 +1091,6 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                         aria-modal="true"
                         aria-labelledby="photos-lightbox-title"
                         onKeyDown={handleViewerTabKey}
-                        onWheel={handleViewerWheel}
                     >
                         <div className="photos-lightbox-toolbar">
                             <div className="photos-lightbox-meta">
@@ -1107,9 +1108,6 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                                 className="photos-lightbox-close"
                                 aria-label="Close photo viewer"
                                 onClick={closePhoto}
-                                onKeyDown={(event) =>
-                                    handleViewerActionKeyDown(closePhoto, event)
-                                }
                             >
                                 <span aria-hidden="true">×</span>
                             </button>
@@ -1122,18 +1120,23 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                                 aria-label="Previous photo"
                                 disabled={selectedPhotoIndex === 0}
                                 onClick={() => navigatePhoto(-1)}
-                                onKeyDown={(event) =>
-                                    handleViewerActionKeyDown(
-                                        () => navigatePhoto(-1),
-                                        event
-                                    )
-                                }
                             >
                                 <span aria-hidden="true">‹</span>
                             </button>
 
-                            <figure className="photos-lightbox-photo">
+                            <figure
+                                className="photos-lightbox-photo"
+                                onTouchStart={(event) => {
+                                    const touch = event.touches[0];
+                                    swipeStart.current = event.touches.length === 1
+                                        ? { x: touch.clientX, y: touch.clientY }
+                                        : null;
+                                }}
+                                onTouchEnd={finishSwipe}
+                                onTouchCancel={() => { swipeStart.current = null; }}
+                            >
                                 <img
+                                    key={selectedPhoto.src}
                                     src={selectedPhoto.src}
                                     alt={selectedPhoto.alt}
                                 />
@@ -1148,12 +1151,6 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
                                     selectedAlbum.photos.length - 1
                                 }
                                 onClick={() => navigatePhoto(1)}
-                                onKeyDown={(event) =>
-                                    handleViewerActionKeyDown(
-                                        () => navigatePhoto(1),
-                                        event
-                                    )
-                                }
                             >
                                 <span aria-hidden="true">›</span>
                             </button>
@@ -1163,82 +1160,4 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
             </div>
         </FileWindow>
     );
-};
-
-const styles: Record<string, React.CSSProperties> = {
-    page: {
-        position: 'absolute',
-        inset: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-        padding: 24,
-        boxSizing: 'border-box',
-        overflow: 'auto',
-        background:
-            'linear-gradient(180deg, rgba(255,255,255,0.94), rgba(247,249,252,0.9))',
-        color: '#172123',
-        fontFamily:
-            '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
-    },
-    title: {
-        fontFamily:
-            '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif',
-        fontSize: 26,
-        fontWeight: 760,
-        lineHeight: 1.1,
-        letterSpacing: 0,
-    },
-    lead: {
-        color: 'rgba(23, 33, 35, 0.78)',
-        fontSize: 15,
-        lineHeight: 1.45,
-    },
-    rule: {
-        height: 1,
-        backgroundColor: 'rgba(23, 33, 35, 0.12)',
-        margin: '6px 0',
-        flexShrink: 0,
-    },
-    infoGrid: {
-        display: 'grid',
-        gridTemplateColumns: '120px minmax(0, 1fr)',
-        gap: '12px 18px',
-        alignItems: 'center',
-        marginTop: 12,
-    },
-    toolbar: {
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-        flexShrink: 0,
-    },
-    pdfFrame: {
-        flex: 1,
-        minHeight: 0,
-        border: '1px solid rgba(23, 33, 35, 0.12)',
-        borderRadius: 14,
-        backgroundColor: '#f5f7fa',
-    },
-    list: {
-        flexDirection: 'column',
-        gap: 14,
-    },
-    listItem: {
-        flexDirection: 'column',
-        gap: 6,
-        padding: 14,
-        border: '1px solid rgba(23, 33, 35, 0.1)',
-        borderRadius: 14,
-        backgroundColor: 'rgba(255,255,255,0.76)',
-        boxShadow: '0 8px 22px rgba(18, 28, 38, 0.06)',
-    },
-    tags: {
-        color: 'rgba(23, 33, 35, 0.58)',
-        fontSize: 13,
-    },
-    musicList: {
-        flexDirection: 'column',
-        gap: 10,
-    },
 };

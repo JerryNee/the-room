@@ -1,66 +1,45 @@
-import React from 'react';
-import avatar from '../../../images/avatar.jpg';
-import ResumeDownload from './ResumeDownload';
-import { introduction } from '../../../config/infoConfig';
+import ring from '../../assets/pictures/wwdc26-ring-building-flowers.jpg';
+import selfies from '../../assets/pictures/wwdc26-developer-selfies.jpg';
+import { Arrow, ResumeDownload } from './Actions';
 
-export interface AboutProps {}
-
-const About: React.FC<AboutProps> = () => {
+export default function About() {
     return (
-        <div className="site-page-content">
-            <h1>About</h1>
-            <h3>Jianwei “Jerry” Ni</h3>
-            <br />
-            <div className="text-block">
+        <div className="folio-split folio-about">
+            <article>
+                <span className="folio-label">About me</span>
+                <h1>Call me Jerry.</h1>
                 <p>
-                    My name is <b>Jianwei Ni</b> — that's the name on my
-                    passport. Most people know me as <b>Jerry</b>, which is my
-                    preferred name, so you'll see both used across this site.
-                    They're the same person: Jianwei is Jerry.
+                    I’m Jianwei Ni, though most people know me as Jerry. I study
+                    Computer Science and Statistics at the University of Illinois
+                    Urbana-Champaign.
                 </p>
-                <br />
-                <p>{introduction}</p>
-                <br />
                 <p>
-                    I study Computer Science & Statistics at UIUC and focus on
-                    building systems where emerging technology becomes useful
-                    for real people. My recent work explores mixed reality,
-                    medical training, computer vision, and generative AI.
+                    At Carle Illinois College of Medicine, I build simulations
+                    for Apple Vision Pro. I study how an AI tutor can help
+                    without interrupting a learner who has both hands busy.
                 </p>
-                <br />
                 <p>
-                    I enjoy making ideas tangible: from Vision Pro medical
-                    training prototypes to MR companions, immersive education
-                    tools, and practical software workflows.
+                    I also keep a photo diary. In June 2026 I spent three days at
+                    Apple Park, where I met developers from around the world and
+                    watched the WWDC keynote from the lawn.
                 </p>
-                <br />
-                <p>
-                    <b>Email: </b>
-                    <a href="mailto:nijianweijerry@gmail.com">
-                        nijianweijerry@gmail.com
-                    </a>
-                </p>
-            </div>
-            <div className="captioned-image">
-                <img src={avatar} alt="Jianwei Ni" style={styles.avatar} />
-                <p>
-                    <sub>
-                        <b>Figure 1:</b> Jianwei Ni
-                    </sub>
-                </p>
-            </div>
-            <ResumeDownload />
+                <div className="folio-actions">
+                    <button
+                        className="folio-button"
+                        onClick={() => window.dispatchEvent(
+                            new CustomEvent('os:open', { detail: 'photos' })
+                        )}
+                    >
+                        Open Photos <Arrow />
+                    </button>
+                    <ResumeDownload />
+                </div>
+            </article>
+            <figure>
+                <img src={ring} alt="White flowers below the curved glass facade of Apple Park" />
+                <img src={selfies} alt="Selfies with fellow developers at WWDC26" />
+                <figcaption>Apple Park, California · June 2026</figcaption>
+            </figure>
         </div>
     );
-};
-
-const styles: StyleSheetCSS = {
-    avatar: {
-        maxWidth: 420,
-        width: '100%',
-        border: '2px solid black',
-        boxSizing: 'border-box',
-    },
-};
-
-export default About;
+}

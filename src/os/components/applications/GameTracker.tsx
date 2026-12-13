@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Window from '../os/Window';
 import STEAM_LIBRARY, {
     GAME_OVERRIDES,
@@ -47,6 +47,7 @@ const formatLastPlayed = (timestamp?: number) => {
 };
 
 const GameTracker: React.FC<GameTrackerProps> = (props) => {
+    const library = useRef<HTMLDivElement>(null);
     const [sort, setSort] = useState<GameSort>('hours');
     const [selectedGame, setSelectedGame] = useState<GameEntry | null>(null);
     const [managerOpen, setManagerOpen] = useState(false);
@@ -77,10 +78,10 @@ const GameTracker: React.FC<GameTrackerProps> = (props) => {
     useEffect(() => {
         if (!selectedGame) return;
         const closeOnEscape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                setSelectedGame(null);
-            }
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            if (!library.current?.closest('.os-window-layer.is-active')) return;
+            event.preventDefault();
+            setSelectedGame(null);
         };
         window.addEventListener('keydown', closeOnEscape);
         return () => window.removeEventListener('keydown', closeOnEscape);
@@ -109,7 +110,7 @@ const GameTracker: React.FC<GameTrackerProps> = (props) => {
             minimizeWindow={props.onMinimize}
             bottomLeftText={`${games.length} games · ${totalHours.toLocaleString()} hours`}
         >
-            <div className="game-library">
+            <div className="game-library" ref={library}>
                 <header className="game-library__header">
                     <div>
                         <h2>Game Shelf</h2>

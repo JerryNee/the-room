@@ -1,273 +1,90 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import colors from '../../constants/colors';
-import twitterIcon from '../../assets/pictures/contact-twitter.png';
-import ghIcon from '../../assets/pictures/contact-gh.png';
-import inIcon from '../../assets/pictures/contact-in.png';
-import ResumeDownload from './ResumeDownload';
+import { useState } from 'react';
+import { email, githubUsername, socialLinks } from '../../../config/infoConfig';
+import { Arrow } from './Actions';
 
-export interface ContactProps {}
-
-// function to validate email
-const validateEmail = (email: string) => {
-    const re =
-        // eslint-disable-next-line
-        /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
-    return re.test(String(email).toLowerCase());
-};
-
-interface SocialBoxProps {
-    icon: string;
-    link: string;
+function openDraft(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const name = data.get('name');
+    const company = data.get('company');
+    const subject = `${name}${company ? ` from ${company}` : ''} via portfolio`;
+    const body = `${data.get('message')}\n\n${name}\n${data.get('email')}`;
+    window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-const SocialBox: React.FC<SocialBoxProps> = ({ link, icon }) => {
-    return (
-        <a rel="noreferrer" target="_blank" href={link}>
-            <div className="big-button-container" style={styles.social}>
-                <img src={icon} alt="" style={styles.socialImage} />
-            </div>
-        </a>
-    );
-};
-
-const Contact: React.FC<ContactProps> = (props) => {
-    const [company, setCompany] = useState('');
-    const [email, setEmail] = useState('');
-    const [name, setName] = useState('');
-    const [message, setMessage] = useState('');
-    const [isFormValid, setIsFormValid] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
-    const [formMessage, setFormMessage] = useState('');
-    const [formMessageColor, setFormMessageColor] = useState('');
-
-    useEffect(() => {
-        if (validateEmail(email) && name.length > 0 && message.length > 0) {
-            setIsFormValid(true);
-        } else {
-            setIsFormValid(false);
+export default function Contact({ draft }: { draft: React.MutableRefObject<FormData | null> }) {
+    const [status, setStatus] = useState('');
+    // Keep an unfinished message across section changes, only while this window is open.
+    const field = (name: string) => ({
+        name,
+        defaultValue: draft.current?.get(name)?.toString() ?? '',
+    });
+    const copyEmail = async () => {
+        try {
+            await navigator.clipboard.writeText(email);
+            setStatus('Email address copied.');
+        } catch {
+            setStatus('Select the address above to copy it manually.');
         }
-    }, [email, name, message]);
-
-    async function submitForm() {
-        if (!isFormValid) {
-            setFormMessage('Form unable to validate, please try again.');
-            setFormMessageColor('red');
-            return;
-        }
-        setIsLoading(true);
-        const subject = encodeURIComponent(
-            `${name}${company ? ` from ${company}` : ''} via portfolio`
-        );
-        const body = encodeURIComponent(
-            `${message}\n\nFrom: ${name}\nEmail: ${email}${
-                company ? `\nCompany: ${company}` : ''
-            }`
-        );
-        window.location.href = `mailto:nijianweijerry@gmail.com?subject=${subject}&body=${body}`;
-        setFormMessage(`Opening your email client. Thank you ${name}!`);
-        setFormMessageColor(colors.blue);
-        setIsLoading(false);
-    }
-
-    useEffect(() => {
-        if (formMessage.length > 0) {
-            setTimeout(() => {
-                setFormMessage('');
-                setFormMessageColor('');
-            }, 4000);
-        }
-    }, [formMessage]);
+    };
 
     return (
-        <div className="site-page-content">
-            <div className="showcase-contact__header" style={styles.header}>
-                <h1>Contact</h1>
-                <div className="showcase-contact__socials" style={styles.socials}>
-                    <SocialBox
-                        icon={ghIcon}
-                        link={'https://github.com/JerryNee'}
-                    />
-                    <SocialBox
-                        icon={inIcon}
-                        link={'https://www.linkedin.com/in/jianwei-ni-984134139/'}
-                    />
-                    <SocialBox
-                        icon={twitterIcon}
-                        link={'https://github.com/JerryNee'}
-                    />
-                </div>
-            </div>
-            <div className="text-block">
+        <div className="folio-split folio-contact">
+            <header>
+                <h1>Get in touch</h1>
                 <p>
-                    I am always happy to talk about mixed reality, generative
-                    AI, medical training, research collaborations, and ambitious
-                    product ideas. Reach me by email or use the form below to
-                    open a draft message.
+                    Working on a mixed reality app or a research project?
+                    I’d love to hear what you’re building.
                 </p>
-                <br />
-                <p>
-                    <b>Email: </b>
-                    <a href="mailto:nijianweijerry@gmail.com">
-                        nijianweijerry@gmail.com
+                <div className="folio-address">
+                    <a href={`mailto:${email}`}>{email}</a>
+                    <button type="button" title="Copy email" aria-label="Copy email" onClick={copyEmail}>
+                        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                            strokeWidth="1.5" aria-hidden="true">
+                            <rect x="7" y="7" width="11" height="11" rx="2" />
+                            <path d="M4 13a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2" />
+                        </svg>
+                    </button>
+                </div>
+                <small role="status">{status}</small>
+                <div className="folio-actions">
+                    <a className="folio-link" target="_blank" rel="noopener noreferrer"
+                        href={`https://github.com/${githubUsername}`}>
+                        GitHub <Arrow external />
                     </a>
-                </p>
-
-                <div style={styles.form}>
-                    <label>
-                        <p>
-                            {!name && <span style={styles.star}>*</span>}
-                            <b>Your name:</b>
-                        </p>
-                    </label>
-                    <input
-                        style={styles.formItem}
-                        type="text"
-                        name="name"
-                        placeholder="Name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                    />
-                    <label>
-                        <p>
-                            {!validateEmail(email) && (
-                                <span style={styles.star}>*</span>
-                            )}
-                            <b>Email:</b>
-                        </p>
-                    </label>
-                    <input
-                        style={styles.formItem}
-                        type="email"
-                        name="email"
-                        placeholder="Email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                    />
-                    <label>
-                        <p>
-                            <b>Company (optional):</b>
-                        </p>
-                    </label>
-                    <input
-                        style={styles.formItem}
-                        type="company"
-                        name="company"
-                        placeholder="Company"
-                        value={company}
-                        onChange={(e) => setCompany(e.target.value)}
-                    />
-                    <label>
-                        <p>
-                            {!message && <span style={styles.star}>*</span>}
-                            <b>Message:</b>
-                        </p>
-                    </label>
-                    <textarea
-                        name="message"
-                        placeholder="Message"
-                        style={styles.formItem}
-                        value={message}
-                        onChange={(e) => setMessage(e.target.value)}
-                    />
-                    <div className="showcase-contact__actions" style={styles.buttons}>
-                        <button
-                            className="site-button"
-                            style={styles.button}
-                            type="submit"
-                            disabled={!isFormValid || isLoading}
-                            onClick={submitForm}
-                        >
-                            {!isLoading ? (
-                                'Send Message'
-                            ) : (
-                                <p className="loading">Sending</p>
-                            )}
-                        </button>
-                        <div className="showcase-contact__info" style={styles.formInfo}>
-                            <p
-                                style={Object.assign(
-                                    {},
-                                    { color: formMessageColor }
-                                )}
-                            >
-                                <b>
-                                    <sub>
-                                        {formMessage
-                                            ? `${formMessage}`
-                                            : ' All messages get forwarded straight to my personal email'}
-                                    </sub>
-                                </b>
-                            </p>
-                            <p>
-                                <sub>
-                                    {!isFormValid ? (
-                                        <span>
-                                            <b style={styles.star}>*</b> =
-                                            required
-                                        </span>
-                                    ) : (
-                                        '\xa0'
-                                    )}
-                                </sub>
-                            </p>
-                        </div>
-                    </div>
+                    {socialLinks.map((link) => (
+                        <a key={link.href} className="folio-link" target="_blank"
+                            rel="noopener noreferrer" href={link.href}>
+                            {link.icon === 'linkedin' ? 'LinkedIn' : link.name} <Arrow external />
+                        </a>
+                    ))}
                 </div>
-            </div>
-            <ResumeDownload altText="Need a copy of my Resume?" />
+            </header>
+            <form
+                onSubmit={openDraft}
+                onInput={(event) => { draft.current = new FormData(event.currentTarget); }}
+            >
+                <label>
+                    Name
+                    <input {...field('name')} autoComplete="name" required pattern=".*\S.*" />
+                </label>
+                <label>
+                    Email
+                    <input {...field('email')} type="email" autoComplete="email" required />
+                </label>
+                <label>
+                    Company (optional)
+                    <input {...field('company')} autoComplete="organization" />
+                </label>
+                <label>
+                    Message
+                    <textarea {...field('message')} rows={4} required />
+                </label>
+                <small>You can review and send this draft in your email app.</small>
+                <button type="submit" className="folio-button">
+                    Open email draft <Arrow external />
+                </button>
+            </form>
         </div>
     );
-};
-
-const styles: StyleSheetCSS = {
-    form: {
-        flexDirection: 'column',
-        marginTop: 32,
-    },
-    formItem: {
-        marginTop: 4,
-        marginBottom: 16,
-    },
-    socialImage: {
-        width: 36,
-        height: 36,
-    },
-    buttons: {
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    formInfo: {
-        textAlign: 'right',
-
-        flexDirection: 'column',
-        alignItems: 'flex-end',
-        paddingLeft: 24,
-    },
-    star: {
-        paddingRight: 4,
-        color: 'red',
-    },
-    button: {
-        minWidth: 184,
-        height: 32,
-    },
-    header: {
-        alignItems: 'flex-end',
-        justifyContent: 'space-between',
-    },
-    socials: {
-        marginBottom: 16,
-        justifyContent: 'flex-end',
-    },
-    social: {
-        width: 4,
-        height: 4,
-        // borderRadius: 1000,
-
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginLeft: 8,
-    },
-};
-
-export default Contact;
+}
