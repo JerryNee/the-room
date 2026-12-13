@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import TWEEN from '@tweenjs/tween.js';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { CafePlayer } from '../../shared/cafe';
+import { Hands, type Target } from '../studio/hands';
+import { Prints } from '../studio/prints';
+import { photographs } from '../studio/photographs';
+import { createRadio } from '../studio/radio';
+import { createJournal } from '../studio/journal';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { appFromHash, desktopLink, RoomChrome, showFallback, type RoomApp } from './RoomChrome';
 import { CAMERA_POSES, frameScene, portraitLayout, studioViews, type CameraPose } from './framing';
@@ -9,11 +14,8 @@ import { Monitor } from '../studio/monitor';
 import { RoomSound } from '../studio/sound';
 import { createStudio } from '../studio/studio';
 
-const labels = {
-    door: 'Enter room', computer: 'Open computer', photos: 'Photos', music: 'Music Disk',
-    light: 'Change lighting', projects: 'Projects', about: 'About me', detail: 'Look closer',
-};
-type Hit = keyof typeof labels;
+const stops = ['Desk','Coffee','Windows','Photo wall','Bookshelf','Workbench','Radio','Notebook'];
+const clamp = THREE.MathUtils.clamp;
 type View = 'entry' | 'entering' | 'desk' | 'moving' | 'computer';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const smooth = (t: number, a = 0, b = 1) => THREE.MathUtils.smootherstep(t, a, b);
@@ -25,7 +27,15 @@ export default class SpatialPortfolio {
     private readonly scene = new THREE.Scene();
     private readonly camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .026, 90);
     private readonly target = new THREE.Vector3();
-    private readonly orbit = new OrbitControls(this.camera, this.renderer.domElement);
+    private readonly player = new CafePlayer();
+    private hands: Hands;
+    private prints: Prints;
+    private radio: ReturnType<typeof createRadio>;
+    private journal: ReturnType<typeof createJournal>;
+    private orbiting = false;
+    private journalMoving = false;
+    private radioUntil = 0;
+    private hasPlayed = false;
     private readonly portrait = matchMedia(portraitLayout);
     private readonly ui = new RoomChrome();
     private readonly display = new Monitor();
@@ -50,11 +60,9 @@ export default class SpatialPortfolio {
     private travel?: {stop: () => void};
     private expanded = false;
     private openingApp = false;
-    private hovered: Hit | null = null;
-    private music = false;
+    private hovered: Target | 'door' | null = null;
     private keyPress = {value: 0};
     private keyTween?: { stop: () => void };
-    private hintTimer = 0;
     private lastFrame = 0;
     private quality = 1;
     private slowFrames = 0;
@@ -71,12 +79,18 @@ export default class SpatialPortfolio {
         r.shadowMap.type = THREE.PCFShadowMap;
         r.shadowMap.autoUpdate = false;
         document.getElementById('webgl')!.appendChild(r.domElement);
-        Object.assign(this.orbit, {
-            enabled: false, enableDamping: true, dampingFactor: .084, enablePan: false,
-            minPolarAngle: .98, maxPolarAngle: 1.64, minDistance: 1.46,
-            maxDistance: 3.85, minAzimuthAngle: -.595, maxAzimuthAngle: .96,
+        window.jerryCafe = this.player;
+        // The dial has no elapsed-time display. Audio timeupdate events
+        // should not wake up the room while the desktop is in use.
+        let station = '';
+        this.player.subscribe(() => {
+            const {index,playing,muted,level} = this.player;
+            const next = [index,playing,muted,level].join('/');
+            if (next === station) return;
+            station = next;
+            if (playing) this.hasPlayed = true;
+            if (this.state === 'desk') this.refreshRadio();
         });
-        this.orbit.target.copy(this.views[0].target);
         const generator = new THREE.PMREMGenerator(r);
         const environment = new RoomEnvironment();
         this.scene.environment = generator.fromScene(environment, .04).texture;
@@ -108,12 +122,14 @@ export default class SpatialPortfolio {
                         this.syncSound();
                         resolve();
                         break;
-                    case 'os:music':
-                        this.music = Boolean(event.data.playing);
-                        this.dirty = true;
+                    case 'os:display':
+                        this.syncSound();
                         break;
-                    case 'os:unmute':
-                        if (this.audio.muted) this.toggleSound();
+                    case 'os:room':
+                        if (this.state !== 'computer') return;
+                        if (event.data.action === 'back') this.back();
+                        if (event.data.action === 'expand' && !this.display.compact.matches) this.enableDisplay(true,!this.expanded);
+                        if (event.data.action === 'sound') this.toggleSound();
                         break;
                 }
             });
@@ -137,7 +153,17 @@ export default class SpatialPortfolio {
             this.studio = createStudio(this.scene,this.display.compact.matches);
         });
         await Promise.all([this.door.ready, textures]);
-        this.targets();
+        this.prints = new Prints(this.studio,this.camera,this.renderer);
+        this.radio = createRadio(this.studio,this.player);
+        this.journal = createJournal(this.studio);
+        this.hands = new Hands(this.renderer.domElement,this.camera,this.studio.root,this.prints,this.radio,{
+            ready: () => this.state === 'desk' && !this.fallback,
+            view: () => this.view,
+            hover: (hit,x,y) => { this.pointer.set(x,y); this.hover(hit); },
+            use: hit => this.use(hit),
+            orbit: (x,y,z) => this.orbit(x,y,z),
+            redraw: () => this.refreshRadio(),
+        });
         // Warm shaders, static sun and lamp shadows before the first slit
         // opens. The door pass replaces this frame before it is presented.
         const r = this.renderer;
@@ -167,16 +193,104 @@ export default class SpatialPortfolio {
         else if (this.requested || this.state !== 'entry') location.assign('/os/');
     }
 
-    private targets() {
-        const map: Record<string,Hit> = {
-            Display:'computer', MacStudioModel:'computer', KeyboardModel:'computer', MouseModel:'computer',
-            StudioLamp:'light', Radio:'music', Rangefinder:'photos', JapanPrints:'photos',
-            FujiPrint:'photos', Photograph:'photos', Sketchbook:'projects', Coffee:'detail',
-            TeakCabinet:'about', WritingPad:'detail',
-        };
-        this.studio.root.traverse(obj => {
-            if (map[obj.name]) obj.userData.action = map[obj.name];
-        });
+    private refreshRadio() {
+        this.dirty = true;
+        this.radioUntil = performance.now() + 340;
+    }
+
+    private controls() {
+        const leave = () => this.leaveDetail();
+        if (this.prints.active) {
+            this.ui.controls({'Turn photograph over':() => this.prints.flip(), 'Put photograph back':leave});
+        } else if (this.view === 6) {
+            this.ui.controls({
+                'Play or pause': () => this.use('body'),
+                'Previous track': () => this.player.step(-1),
+                'Next track': () => this.player.step(1),
+                'Lower volume': () => this.player.volume(-.1),
+                'Raise volume': () => this.player.volume(.1),
+                'Mute or unmute music': () => this.player.setMuted(!this.player.muted),
+                'Back to desk':leave,
+            });
+        } else if (this.view) {
+            this.ui.controls({'Back to desk':leave, 'Next view': () => this.inspect((this.view+1)%stops.length)});
+        } else {
+            const actions: Record<string,()=>void> = {
+                'Open computer': () => this.focus('computer'),
+                'Switch lamp': () => this.toggleTime(),
+                'Listen to Café Hours': () => this.use('radio'),
+            };
+            photographs.forEach((photo,i) => { actions['Pick up '+photo.place] = () => this.use(i); });
+            stops.forEach((label,i) => { if (i && i!==6) actions['Look closer · '+label] = () => this.inspect(i); });
+            actions['Toggle room sounds'] = () => this.toggleSound();
+            if (this.orbiting) actions['Return to desk'] = leave;
+            this.ui.controls(actions);
+        }
+    }
+
+    private use(hit: Target, remember = true) {
+        if (this.state !== 'desk') return;
+        if (this.prints.active) {
+            if (hit === 'paper') this.prints.flip();
+            else this.leaveDetail();
+            return;
+        }
+        if (typeof hit === 'number') {
+            this.hover(null);
+            this.prints.lift(hit);
+            if (remember) history.pushState({roomView:this.view, roomPrint:hit},'');
+            this.controls();
+            const photo = photographs[hit];
+            this.ui.announce(photo.place + ', ' + photo.date + '. Enter to turn over. Escape to return.');
+            this.dirty = true;
+            return;
+        }
+        if (hit === 'lamp') return this.toggleTime();
+        if (hit === 'radio') {
+            // A first deliberate tap starts the radio. Returning to the dial
+            // must respect a pause the visitor chose in Music Disk.
+            if (!this.hasPlayed && !this.player.playing) this.player.play();
+            this.inspect(6);
+            return;
+        }
+        if (hit === 'tune' || hit === 'volume' || hit === 'body') {
+            this.radio.press(hit);
+            this.refreshRadio();
+            return;
+        }
+        if (hit === 'computer') return this.focus('computer');
+        const details = { coffee:1, window:2, poster:3, shelf:4, pad:5, journal:7 };
+        const next = details[hit] || 0;
+        if (next && next !== this.view) this.inspect(next);
+        else this.leaveDetail();
+    }
+
+    private leaveDetail() {
+        this.ui.stage.focus({preventScroll:true});
+        if (this.prints.active) {
+            this.prints.drop();
+            if (Number.isInteger(history.state?.roomPrint)) history.back();
+            return;
+        }
+        if (this.view || this.orbiting) this.inspect(0);
+    }
+
+    private orbit(dx: number,dy: number,zoom: number) {
+        if (this.state !== 'desk' || this.view || this.prints.active) return;
+        if (!this.orbiting) {
+            this.hover(null);
+            this.orbiting = true;
+            this.controls();
+        }
+        this.renderer.domElement.style.cursor = 'grabbing';
+        const offset = this.camera.position.clone().sub(this.target);
+        const a = new THREE.Spherical().setFromVector3(offset);
+        const rate = 2.6 / Math.max(500,innerWidth);
+        a.theta = clamp(a.theta - dx * rate, -.55,.94);
+        a.phi = clamp(a.phi - dy * rate, .98,1.62);
+        a.radius = clamp(a.radius * Math.exp(zoom),1.75,4.08);
+        this.camera.position.copy(this.target).add(offset.setFromSpherical(a));
+        this.dirty = true;
     }
 
     private bind() {
@@ -188,37 +302,23 @@ export default class SpatialPortfolio {
         };
         ui.sound.onclick = () => this.toggleSound();
         ui.light.onclick = () => this.toggleTime();
-        ui.back.onclick = () => this.back();
-        ui.orbit.onclick = () => this.toggleOrbit();
-        ui.inspect.onclick = () => this.inspect((this.view + 1) % this.views.length);
-        this.ui.previous.onclick = () => this.inspect(this.view - 1);
-        this.ui.home.onclick = () => this.inspect(0);
-        ui.expand.onclick = () => this.enableDisplay(true,!this.expanded);
-        document.querySelectorAll<HTMLElement>('#ui [data-app]').forEach(el => {
-            el.onclick = e => {
-                if (this.fallback || this.state === 'entry' || e.metaKey || e.ctrlKey || e.shiftKey) return;
-                e.preventDefault();
-                this.focus(el.dataset.app as RoomApp);
-            };
-        });
         canvas.addEventListener('webglcontextlost', () => this.fail());
         canvas.addEventListener('pointerleave', () => {
-            this.pointer.set(0,0);
-            this.hover(null);
+            if (this.state === 'entry') {
+                this.pointer.set(0,0);
+                this.hover(null);
+            }
         });
         canvas.addEventListener('pointermove', event => {
-            if (event.pointerType === 'touch' || this.orbit.enabled) return;
-            this.pointer.copy(this.ndc(event));
-            this.hover(this.hit(event));
-            ui.label.style.left = Math.min(innerWidth-160,event.clientX) + 'px';
-            ui.label.style.top = Math.min(innerHeight-70,event.clientY) + 'px';
+            if (this.state !== 'entry' || event.pointerType === 'touch') return;
+            this.hover(this.atDoor(event) ? 'door' : null);
         });
         canvas.addEventListener('click', event => {
-            const hit = this.hit(event);
-            if (hit === 'door') this.enter();
-            else if (hit === 'light') this.toggleTime();
-            else if (hit === 'detail') this.inspect(this.view ? 0 : this.ndc(event).x > -.3 ? 5 : 1);
-            else if (hit) this.focus(hit);
+            if (this.state === 'entry' && this.atDoor(event)) this.enter();
+        });
+        document.addEventListener('click', event => {
+            if (this.state === 'computer' && !this.expanded &&
+                (event.target === document.body || event.target === document.documentElement)) this.back();
         });
         window.addEventListener('resize', () => this.resize());
         this.display.compact.addEventListener('change', () => {
@@ -226,49 +326,67 @@ export default class SpatialPortfolio {
             this.resize();
         });
         window.addEventListener('keydown', event => {
-            if (event.defaultPrevented || event.repeat || this.fallback) return;
+            if (event.defaultPrevented || event.repeat || this.fallback ||
+                event.metaKey || event.altKey || event.ctrlKey) return;
             if (event.key === 'Escape') {
-                if (this.orbit.enabled) this.toggleOrbit();
-                else if (this.state === 'desk' && this.view) this.inspect(0);
+                if (this.state === 'desk') this.leaveDetail();
+                else if (this.state === 'moving' && !this.openingApp && this.view) this.inspect(0);
                 else this.back();
+                return;
             }
-            if (this.state === 'desk' && this.view && !event.altKey && !event.metaKey) {
-                if (event.key === 'ArrowLeft') this.inspect(this.view-1);
-                if (event.key === 'ArrowRight') this.inspect((this.view+1) % this.views.length);
-            }
-            if (event.target !== document.body) return;
-            if (event.key === 'Enter' || event.key === ' ') {
-                if (this.state === 'entry') this.enter();
-                else if (this.state === 'desk') this.focus('computer');
+            if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) return;
+            if (this.state === 'entry' && (event.key === 'Enter' || event.key === ' ')) this.enter();
+            if (this.state !== 'desk') return;
+            const key = event.key.toLowerCase();
+            if (key === 'm') this.toggleSound();
+            else if (key === 'l') this.toggleTime();
+            else if (key === ' ') { event.preventDefault(); this.player.toggle(); }
+            else if (this.prints.active) {
+                if (['enter','arrowleft','arrowright'].includes(key)) this.prints.flip();
+            } else if (/^[1-4]$/.test(key) && !this.view) this.use(Number(key)-1);
+            else if (key === 'r') this.inspect(this.view===6 ? 0 : 6);
+            else if (key === 'enter') this.view===6 ? this.use('body') : this.focus('computer');
+            else if (key === 'arrowleft' || key === 'arrowright') {
+                const delta = key==='arrowright' ? 1 : -1;
+                if (this.view===6) this.player.step(delta);
+                else this.inspect((this.view+delta+stops.length)%stops.length);
+            } else if (this.view===6 && (key==='arrowup' || key==='arrowdown')) {
+                this.player.volume(key==='arrowup' ? .06 : -.06);
             }
         });
         window.addEventListener('popstate', () => {
             const app = appFromHash();
             if (!this.ready || this.state === 'entering') return;
-            if (app) this.focus(app,false);
-            else if (this.state === 'computer' || this.openingApp) this.back(false);
+            if (app) return this.focus(app,false);
+            if (this.state === 'computer' || this.openingApp) return this.back(false);
+            // A browser swipe dismisses the held print before leaving its
+            // parent view. Restoring a radio angle never starts playback.
+            const print = history.state?.roomPrint;
+            if (Number.isInteger(print) && photographs[print]) this.use(print,false);
+            else if (this.prints.active) this.prints.drop();
+            else {
+                const view = history.state?.roomView || 0;
+                if (this.view !== view) this.inspect(view,false);
+            }
         });
     }
 
-    private ndc(e: MouseEvent) {
-        return new THREE.Vector2(e.clientX / innerWidth*2-1,1-e.clientY / innerHeight*2);
+    private atDoor(e: MouseEvent) {
+        this.pointer.set(e.clientX / innerWidth*2-1,1-e.clientY / innerHeight*2);
+        this.ray.setFromCamera(this.pointer,this.camera);
+        return this.ray.intersectObjects(this.door.objects,false).length > 0;
     }
 
-    private hit(e: MouseEvent): Hit | null {
-        if (this.orbit.enabled || (this.state !== 'entry' && this.state !== 'desk')) return null;
-        this.ray.setFromCamera(this.ndc(e),this.camera);
-        if (this.state === 'entry') return this.ray.intersectObjects(this.door.objects,false).length ? 'door' : null;
-        let obj = this.ray.intersectObject(this.studio.root,true)[0]?.object;
-        while (obj) {
-            if (obj.userData.action) return obj.userData.action;
-            obj = obj.parent;
-        }
-        return null;
-    }
-
-    private hover(hit: Hit | null) {
+    private hover(hit: Target | 'door') {
+        const canvas = this.renderer.domElement;
+        canvas.style.cursor = typeof hit === 'number' || hit === 'paper' ? 'grab' :
+            hit === 'volume' || hit === 'tune' ? 'ew-resize' :
+            hit === 'putDown' || (!hit && this.view) ? 'zoom-out' :
+            hit === 'poster' || hit === 'shelf' || hit === 'window' || hit === 'coffee' ? 'zoom-in' :
+            hit ? 'pointer' : this.orbiting ? 'grab' : '';
         if (this.hovered === hit) return;
         if (this.state === 'entry') this.door.setHover(hit === 'door',reduced.matches);
+        if (this.state === 'desk') this.prints.hover(typeof hit === 'number' ? hit : -1);
         if (!reduced.matches && (hit === 'computer' || this.hovered === 'computer')) {
             this.keyTween?.stop();
             this.keyTween = new TWEEN.Tween(this.keyPress).to({ value: hit === 'computer' ? .54 : 0 },160)
@@ -276,32 +394,25 @@ export default class SpatialPortfolio {
         }
         this.hovered = hit;
         document.body.classList.toggle('door-hover', hit === 'door');
-        this.renderer.domElement.style.cursor = hit ? 'pointer' : this.orbit.enabled ? 'grab' : '';
-        this.ui.label.classList.toggle('is-visible', !!hit && hit !== 'door');
-        if (hit) this.ui.label.textContent = labels[hit];
         this.dirty = true;
     }
 
-    private hint(text: string) {
-        clearTimeout(this.hintTimer);
-        this.ui.hint.textContent = text;
-        this.ui.hint.classList.toggle('is-visible', Boolean(text));
-        this.hintTimer = window.setTimeout(() => this.ui.hint.classList.remove('is-visible'),2300);
-    }
-
     private syncSound() {
-        this.display.post({type:'room:mute',muted:this.audio.muted});
+        this.display.post({type:'room:display', active:this.state==='computer',
+            expanded:this.expanded, compact:this.display.compact.matches, effects:!this.audio.muted});
         this.ui.setSound(!this.audio.muted);
     }
 
     private toggleSound() {
         this.audio.toggle(this.state !== 'entry');
+        this.ui.announce(this.audio.muted ? 'Room sounds off' : 'Room sounds on');
         this.syncSound();
     }
 
     private toggleTime() {
         this.evening = !this.evening;
         this.ui.setEvening(this.evening);
+        this.ui.announce(this.evening ? 'Evening' : 'Daylight');
         this.timeTween?.stop();
         this.timeTween = new TWEEN.Tween(this.lightMix)
             .to({value:this.evening ? 1 : 0},reduced.matches ? 1 : 1240)
@@ -371,17 +482,19 @@ export default class SpatialPortfolio {
         this.doorWeight = 0;
         this.deskWeight = 1;
         this.snap(this.views[0]);
+        if (!location.hash && history.state?.roomView !== undefined) history.replaceState({},'');
         this.display.frame.style.opacity = '1';
         this.door.dispose();
         this.ui.setEntering(false);
         this.ui.setView('desk');
+        this.controls();
     }
 
     private transition(destination: () => CameraPose, weight: number, ms: number,
         finish: () => void, arc = 0) {
         const position = this.camera.position.clone(), aim = this.target.clone(), zoom = this.deskWeight;
         this.state = 'moving';
-        this.hint('');
+
         this.move(ms,t => {
             const p = destination(), f = smooth(t);
             this.camera.position.lerpVectors(position,p.position,f);
@@ -391,51 +504,39 @@ export default class SpatialPortfolio {
         },finish);
     }
 
-    private inspect(index: number) {
-        if (this.state !== 'desk') return;
-        this.stopOrbit();
-        if (index<0 || index>=this.views.length) return;
-        const arc = this.view === 4 || index === 4 ? .36 : .085;
+    private inspect(index: number, remember = true) {
+        if (this.state !== 'desk' && !(this.state==='moving' && index===0)) return;
+        if (index<0 || index>=this.views.length || this.prints.active) return;
+        if (remember) {
+            if (index && !this.view) history.pushState({roomView:index},'');
+            else if (index) history.replaceState({roomView:index},'');
+            else if (history.state?.roomView) history.back();
+        }
+        this.orbiting = false;
+        const arc = this.view === 4 || index === 4 ? .37 : .075;
         this.view = index;
-        this.ui.detail(index);
-        this.transition(() => this.views[index], index ? 0 : 1, index ? 1350 : 1060,() => {
+        this.journal.setOpen(index===7);
+        this.ui.keys.inert = true;
+        this.transition(() => this.views[index], index ? 0 : 1, index === 6 ? 785 : 935, () => {
             this.state = 'desk';
-            this.hint(['','Café Hours','The Quad','Japan','On the shelf','Workbench'][index]);
+            this.ui.keys.inert = false;
+            this.controls();
+            this.ui.announce(stops[index]+(index ? '. Escape to return.' : ''));
         },arc);
-    }
-
-    private stopOrbit() {
-        this.orbit.enabled = false;
-        this.ui.orbit.setAttribute('aria-pressed','false');
-        this.renderer.domElement.style.cursor = '';
-    }
-
-    private toggleOrbit() {
-        if (this.state !== 'desk') return;
-        if (this.orbit.enabled) return this.inspect(0);
-        this.view = 0;
-        this.ui.detail(0);
-        this.ui.orbit.setAttribute('aria-pressed','true');
-        this.transition(() => this.views[0], 1, 700, () => {
-            this.state = 'desk';
-            this.orbit.target.copy(this.target);
-            this.orbit.enabled = true;
-            this.renderer.domElement.style.cursor = 'grab';
-            this.hint('Drag to look around · Pinch or scroll to zoom');
-        },.12);
     }
 
     private enableDisplay(active: boolean, expand = false) {
         this.expanded = active && expand;
         this.display.enable(active,this.expanded);
-        this.ui.setExpanded(this.expanded);
+        document.body.classList.toggle('expanded',this.expanded);
+        this.syncSound();
         this.dirty = true;
     }
 
     private focus(app: RoomApp, push = true, instant = false) {
-        this.stopOrbit();
-        this.view = 0;
-        this.ui.detail(0);
+        if (this.prints.active) this.prints.drop();
+        this.journal.setOpen(false);
+        this.orbiting = false;
         this.ui.setView('transition');
         this.openingApp = true;
         if (push) history.pushState({roomFocus:app},'','#'+app);
@@ -451,16 +552,18 @@ export default class SpatialPortfolio {
     private back(updateHistory = true) {
         if (this.state !== 'computer' && !this.openingApp) return;
         this.openingApp = false;
+        this.state = 'moving';
         this.enableDisplay(false);
         this.ui.setView('transition');
         if (updateHistory && location.hash) {
             if (history.state?.roomFocus) history.back();
             else history.replaceState({},'',location.pathname + location.search);
         }
-        this.transition(() => this.views[0],1,945,() => {
+        this.journal.setOpen(this.view===7);
+        this.transition(() => this.views[this.view],this.view ? 0 : 1,945,() => {
             this.state = 'desk';
             this.ui.setView('desk');
-            this.ui.launch.focus({preventScroll:true});
+            this.controls();
         });
     }
 
@@ -468,7 +571,8 @@ export default class SpatialPortfolio {
         this.camera.aspect = innerWidth / innerHeight;
         this.views = studioViews(this.camera.aspect);
         if (this.state === 'computer') this.snap(this.display.pose(this.camera));
-        if (this.state === 'desk' && !this.orbit.enabled) this.snap(this.views[this.view]);
+        if (this.state === 'desk' && !this.orbiting) this.snap(this.views[this.view]);
+        this.prints?.resize();
         this.display.resize();
         this.resolution();
     }
@@ -484,12 +588,8 @@ export default class SpatialPortfolio {
     }
 
     private updateCamera(dt: number) {
-        if (this.orbit.enabled) {
-            const changed = this.orbit.update();
-            this.target.copy(this.orbit.target);
-            return changed;
-        }
-        if (this.travel || this.state === 'computer' || reduced.matches) return false;
+        if (this.travel || this.state === 'computer' || reduced.matches || this.orbiting ||
+            this.hands?.busy || this.prints?.active || this.view===6 || this.view===7) return false;
         if (this.drift.distanceToSquared(this.pointer) < .000001) return false;
         this.drift.lerp(this.pointer,1 - Math.exp(-dt*.005));
         const entry = this.state === 'entry';
@@ -510,6 +610,18 @@ export default class SpatialPortfolio {
         this.previousTime = time;
         const tweening = TWEEN.update(time);
         const moving = this.updateCamera(dt);
+        if (this.ready && this.state !== 'computer') {
+            const holding = this.prints.active;
+            if (this.prints.update(time,dt,this.lightMix.value)) this.dirty = true;
+            if (holding && !this.prints.active) this.controls();
+            const journal = this.journal.update(time);
+            if (journal || this.journalMoving) {
+                this.dirty = true;
+                if (this.journalMoving !== journal || reduced.matches) this.renderer.shadowMap.needsUpdate = true;
+                this.journalMoving = journal;
+            }
+            if (time < this.radioUntil) this.dirty = true;
+        }
         if (!moving && !this.dirty && !tweening &&
             (this.state !== 'desk' || reduced.matches || time-this.lastFrame < 32.5)) return;
         // Only sample continuous motion. The lower idle cadence, hidden
@@ -531,11 +643,10 @@ export default class SpatialPortfolio {
         if (this.state !== 'entry') {
             this.display.project(c);
             this.studio.animate(reduced.matches ? 0 : time,this.quality,this.keyPress.value);
-            const {glass,dial} = this.studio;
+            const {glass} = this.studio;
             const dist = c.position.distanceTo(glass.position);
             glass.material.uniforms.shine.value = this.hovered === 'computer' ? 0 : .065*smooth(dist,1.38,3.5);
-            if (dial) dial.emissiveIntensity = this.hovered === 'music' ? 1.8 :
-                this.music ? 1.24 + (reduced.matches ? 0 : .29*Math.sin(time*.004)) : .19;
+            this.radio.update(time,this.hovered==='radio');
         }
         if (this.state === 'entry') this.door.render(r,c);
         else if (this.state === 'entering') this.door.render(r,c,this.scene);

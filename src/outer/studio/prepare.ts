@@ -4,7 +4,7 @@ import { contactLayout, projectOcclusion } from './occlusion';
 import contact from './contact.generated.json';
 
 const assemblies = new Set(['StudioArchitecture', 'Workbench', 'PrintsAndLibrary', 'StudioObjects']);
-const repeatParts = new Set(['TurnedLeg', 'Volume', 'Print']);
+const repeatParts = new Set(['TurnedLeg', 'Volume']);
 const linearized = new WeakSet<THREE.Material>();
 let atlas: THREE.Texture;
 

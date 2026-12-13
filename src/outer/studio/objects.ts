@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import applePark from '../../os/assets/pictures/wwdc26-ring-building-flowers.jpg';
+import { photographs } from './photographs';
 import { finish, plaster, wood } from './materials';
 
 type Point = [number, number, number];
@@ -157,9 +157,11 @@ function radio(group: THREE.Group, brass: THREE.Material, ink: THREE.Material) {
     for (const [y, r] of [[.092, .021], [.047, .013]]) {
         const knob = turned(g, brass, [[r * 1.11, 0], [r * 1.11, .001], [r, .003],
             [r, .013], [.91 * r, .015], [0, .015]], 32);
+        const control = y > .07 ? 'Volume' : 'Tune';
+        knob.name = control + 'Knob';
         knob.rotation.x = PI / 2;
         knob.position.set(.088, y, .081);
-        box(g, ink, [.0017, r * .58, .0008], [.088, y + r * .48, .0964]);
+        box(g, ink, [.0017, r * .58, .0008], [.088, y + r * .48, .0964]).name = control + 'Mark';
     }
 }
 
@@ -207,14 +209,18 @@ function photograph(group: THREE.Group, brass: THREE.Material) {
     box(g, walnut, [.276, .033, .098], [0, .0165, 0], .005);
     const frame = new THREE.Group();
     g.add(frame);
+    const photo = photographs[3];
+    frame.name = photo.name;
     frame.rotation.x = -.153;
     frame.position.set(0, .021, .012);
-    box(frame, walnut, [.273, .354, .023], [0, .177, 0], .005);
+    box(frame, walnut, [photo.w, photo.h, .023], [0, .177, 0], .005);
     box(frame, brass, [.258, .34, .003], [0, .177, .012], .001);
     box(frame, finish(0xfff7e1, .87), [.251, .333, .002], [0, .177, .013], .001);
     const image = new THREE.MeshStandardMaterial({ color: 0xfaf7f2, roughness: .56 });
     if (typeof document !== 'undefined' && typeof Image !== 'undefined') {
-        const map = new THREE.TextureLoader().load(applePark);
+        const map = new THREE.TextureLoader().load(photo.url, texture => {
+            frame.userData.original = texture.image;
+        });
         map.encoding = THREE.sRGBEncoding;
         map.anisotropy = 4;
         image.map = map;
@@ -303,17 +309,23 @@ function sketchbook(group: THREE.Group, brass: THREE.Material, ink: THREE.Materi
         g.position.y = y;
         g.rotation.y = angle;
         box(g, paper, [w - .009, h - .007, d - .01], [0, h / 2, 0], .001);
-        for (const v of [.002, h - .002]) box(g, cover, [w, .004, d], [0, v, 0], .001);
+        box(g, cover, [w, .004, d], [0, .002, 0], .001);
+        const lid = box(g, cover, [w, .004, d], [0, h - .002, 0], .001);
+        if (y > 0) lid.name = 'JournalCover';
         box(g, cover, [.009, h, d], [-w / 2 + .004, h / 2, 0], .004);
         return g;
     }
     book(.39, .335, .052, 0, -.04, finish(0xa54a28, .7));
     const notes = book(.281, .321, .035, .052, .215, finish(0x233f3a, .69));
-    box(notes, ink, [.012, .003, .322], [.104, .036, 0], .001);
-    box(notes, ink, [.012, .035, .004], [.104, .0175, .161], .001);
-    box(notes, brass, [.054, .0008, .034], [-.06, .0354, -.095]);
+    // These pieces need to remain separate after batching. Attach the
+    // movable hinge at runtime so the mesh transforms match the bake.
+    notes.name = 'PocketJournal';
+    box(notes, ink, [.012, .003, .322], [.104, .036, 0], .001).name = 'JournalBand';
+    box(notes, ink, [.012, .035, .004], [.104, .0175, .161], .001).name = 'JournalReturn';
+    box(notes, brass, [.054, .0008, .034], [-.06, .0354, -.095]).name = 'JournalBadge';
     box(notes, finish(0x9d4125), [.012, .0012, .057], [-.057, .009, .176]).rotation.y = .14;
     const pencil = new THREE.Group();
+    pencil.name = 'Graphite';
     notes.add(pencil);
     pencil.rotation.set(0, .88, PI / 2, 'YXZ');
     pencil.position.set(-.008, .042, .029);

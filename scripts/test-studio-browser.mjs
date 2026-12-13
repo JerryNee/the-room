@@ -1,4 +1,4 @@
-// Optional release check using Playwright and a locally installed Chrome or WebKit.
+// Run after npm run build with Playwright and a locally installed Chrome or WebKit.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium, webkit } = createRequire(import.meta.url)('playwright');
@@ -15,79 +15,149 @@ async function exercise(mobile) {
         reducedMotion: mobile ? 'reduce' : 'no-preference',
     });
     const press = locator => mobile ? locator.tap() : locator.click();
-    const button = selector => press(page.locator(selector));
-    const waitForView = name => page.locator('body[data-view="' + name + '"]').waitFor();
-    page.setDefaultTimeout(20000);
+    const tap = (x,y) => {
+        const {width,height} = page.viewportSize();
+        return mobile ? page.touchscreen.tap(x*width,y*height) : page.mouse.click(x*width,y*height);
+    };
+    const view = name => page.locator('body[data-view="' + name + '"]').waitFor();
+    const at = name => page.waitForFunction(text =>
+        document.querySelector('#room-status').textContent.startsWith(text),name);
+    const playback = (title, playing) => page.waitForFunction(([title,playing]) => {
+        const p = window.jerryCafe;
+        return p.title === title && p.playing === playing && (!playing || p.time > .05);
+    }, [title, playing]);
+    page.setDefaultTimeout(18000);
     page.on('pageerror', err => errors.push(err.message));
     page.on('console', msg => {
         if (msg.type() === 'error' || /WebGL.*(?:error|invalid)/i.test(msg.text())) errors.push(msg.text());
     });
-    page.on('response', res => {
-        if (res.status() >= 400) errors.push(res.status() + ' ' + res.url());
-    });
+    page.on('response', res => { if (res.status() >= 400) errors.push(res.status() + ' ' + res.url()); });
     await page.goto(url);
     const display = page.locator('#computer-screen');
-    await page.locator('#computer-screen.is-loaded').waitFor({ state: 'attached' });
-    if (mobile) await button('#enter');
+    await page.locator('#computer-screen.is-loaded').waitFor({ state:'attached' });
+    if (mobile) await press(page.locator('#enter'));
     else await page.keyboard.press('Enter');
-    await waitForView('desk');
-    await button('#light');
+    await view('desk');
+    assert.equal(await page.evaluate(() => window.jerryCafe.audio.src), '');
+    assert.equal(await page.locator('#welcome:visible,.room-header:visible,.room-footer:visible').count(),0);
+
+    // Use projected objects, not in-page shortcuts or application commands.
+    const held = page.locator('canvas.held-print');
+    await tap(...(mobile ? [.61,.326] : [.601,.18]));
+    await held.waitFor({state:'visible'});
+    await page.waitForTimeout(mobile ? 140 : 850);
+    await tap(.5,.5);
+    await page.waitForTimeout(mobile ? 130 : 480);
+    if (mobile) await page.goBack();
+    else await tap(.93,.93);
+    await held.waitFor({state:'hidden'});
+    assert.equal(new URL(page.url()).hash,'');
+    await tap(...(mobile ? [.9,.62] : [.804,.81]));
+    await at('Notebook');
+    await tap(.2,.82);
+    await at('Desk');
+    await tap(...(mobile ? [.19,.473] : [.33,.51]));
     await page.locator('body.evening').waitFor();
-    const screen = await display.boundingBox();
-    assert(screen && screen.width > viewport.width * .18 && screen.x > 0);
-    const center = [screen.x + screen.width / 2, screen.y + screen.height / 2];
-    if (mobile) await page.touchscreen.tap(...center);
-    else await page.mouse.click(...center);
-    await waitForView('computer');
+
+    const radio = () => tap(...(mobile ? [.18,.566] : [.328,.665]));
+    await radio();
+    await at('Radio');
+    await playback('Window Seat',true);
+    await tap(...(mobile ? [.745,.557] : [.647,.61]));
+    await playback('Almond Latte',true);
+    await page.mouse.move(viewport.width*(mobile ? .745 : .65),viewport.height*.495);
+    await page.mouse.down();
+    await page.mouse.move(viewport.width*(mobile ? .83 : .70),viewport.height*.485,{steps:6});
+    await page.mouse.up();
+    const before = await page.evaluate(() => [window.jerryCafe.level,window.jerryCafe.time]);
+    assert.ok(before[0]>.36);
+    await tap(.87,.92);
+    await at('Desk');
+
+    const open = async () => {
+        const s = await display.boundingBox();
+        const {width,height} = page.viewportSize();
+        assert(s && s.width>width*.18 && s.x>0);
+        await tap((s.x+s.width/2)/width,(s.y+s.height/2)/height);
+        await view('computer');
+    };
+    await open();
     const desktop = await (await display.elementHandle()).contentFrame();
+    assert(await desktop.evaluate(() => window.jerryCafe === window.parent.jerryCafe &&
+        window.jerryCafe.audio === window.parent.jerryCafe.audio));
     const music = desktop.locator('.os-shortcut[data-app="music"]');
     await press(music);
-    await press(desktop.locator('.record-play'));
-    await desktop.waitForFunction(() => document.querySelector('audio')?.currentTime > 0);
-    await desktop.evaluate(() => {
-        const audio = document.querySelector('audio');
+    await desktop.getByRole('heading',{name:'Almond Latte'}).waitFor();
+    assert.equal(Number(await desktop.locator('.record-level').inputValue()),Math.round(before[0]*100));
+    assert(await page.evaluate(time => window.jerryCafe.time > time,before[1]));
+    await press(desktop.getByRole('button',{name:'Mute music',exact:true}));
+    await page.waitForFunction(() => window.jerryCafe.muted);
+    await press(desktop.locator('.record-controls [aria-label="Unmute music"]'));
+    await page.waitForFunction(() => !window.jerryCafe.muted);
+
+    // Let the media element fire a real ended event.
+    await page.evaluate(() => {
+        const audio = window.jerryCafe.audio;
         audio.currentTime = audio.duration - .25;
     });
-    await desktop.waitForFunction(() => {
-        const audio = document.querySelector('audio');
-        return audio.src.includes('almond') && !audio.paused && audio.currentTime > 0;
-    });
+    await playback('After the Rain',true);
     if (mobile) {
-        for (const size of [{width: 844, height: 390}, viewport]) {
+        assert.equal(await desktop.locator('#expand').count(),0);
+        for (const size of [{width:844,height:390},viewport]) {
             await page.setViewportSize(size);
-            await desktop.waitForFunction(({width, height}) =>
-                Math.abs(innerWidth - width) < 2 && innerHeight <= height && innerHeight > height - 95, size);
-            const control = await desktop.locator('.record-play').boundingBox();
-            assert(control && control.x >= 0 && control.y >= 0 &&
-                control.x + control.width <= size.width && control.y + control.height <= size.height);
-            assert.equal(await desktop.locator('audio').evaluate(audio => audio.paused), false);
+            await desktop.waitForFunction(({width,height}) =>
+                Math.abs(innerWidth-width)<2 && innerHeight<=height && innerHeight>height-95,size);
+            const button = await desktop.locator('.v2-back-button').boundingBox();
+            assert(button && button.height>=43 && button.x+button.width<=size.width+1);
             await press(desktop.locator('.record-play'));
-            await desktop.waitForFunction(() => document.querySelector('audio').paused);
+            await playback('After the Rain',false);
             await press(desktop.locator('.record-play'));
-            await desktop.waitForFunction(() => !document.querySelector('audio').paused);
+            await playback('After the Rain',true);
         }
+    } else {
+        await press(desktop.locator('#expand'));
+        await page.locator('body.expanded').waitFor();
+        await press(desktop.locator('#expand'));
+        await page.locator('body:not(.expanded)').waitFor();
     }
     await press(desktop.locator('[aria-label="Minimize window"]').first());
-    await desktop.locator('.os-window-layer.is-active').waitFor({state: 'hidden'});
-    assert.equal(await desktop.locator('audio').evaluate(audio => audio.paused), false);
-    await press(music);
-    const audio = await desktop.locator('audio').elementHandle();
-    await press(desktop.locator('[aria-label="Close window"]').first());
-    await desktop.waitForFunction(element => element.paused, audio);
-    if (mobile) await button('.v2-back-button');
+    await desktop.locator('.os-window-layer.is-active').waitFor({state:'hidden'});
+    await playback('After the Rain',true);
+    if (mobile) await press(desktop.locator('.v2-back-button'));
     else await page.keyboard.press('Escape');
-    await waitForView('desk');
-    const error = await page.locator('canvas.has-entry').evaluate(canvas =>
-        (canvas.getContext('webgl2') || canvas.getContext('webgl')).getError());
-    assert.equal(error, 0);
+    await view('desk');
+    await radio();
+    await at('Radio');
+    await playback('After the Rain',true);
+    await tap(.425,.46);
+    await playback('After the Rain',false);
+    const paused = await page.evaluate(() => window.jerryCafe.time);
+    await tap(.87,.92);
+    await at('Desk');
+    await open();
+    await press(music);
+    await desktop.locator('.record-play[aria-label="Play"]').waitFor();
+    assert.equal(await page.evaluate(() => window.jerryCafe.time),paused);
+    await press(desktop.locator('.record-play'));
+    await playback('After the Rain',true);
+    await press(desktop.getByRole('button',{name:'Close window',exact:true}));
+    await playback('After the Rain',false);
+    await press(desktop.locator('.v2-back-button'));
+    await view('desk');
+    await radio();
+    await at('Radio');
+    assert(await page.evaluate(() => !window.jerryCafe.playing && window.jerryCafe.time>0));
+    const gl = await page.locator('#webgl canvas').evaluateAll(canvases =>
+        canvases.map(canvas => (canvas.getContext('webgl2') || canvas.getContext('webgl')).getError()));
+    assert.deepEqual(gl,[0,0]);
     await page.close();
-    console.log(mobile ? 'Touch and rotation passed.' : 'Desktop passed.');
+    console.log(mobile ? 'Touch, rotation and two-way playback passed.' : 'Desktop and two-way playback passed.');
 }
 
 try {
     await exercise(false);
     await exercise(true);
-    assert.deepEqual(errors, []);
+    assert.deepEqual(errors,[]);
 } finally {
     await browser.close();
 }

@@ -1,3 +1,4 @@
+import { RoomTools, roomCommand, useRoom } from './RoomTools';
 import { useEffect, useRef, useState } from 'react';
 import AppIcon, { AppId, appNames } from './AppIcon';
 
@@ -29,6 +30,7 @@ function Clock() {
 const shortcuts: AppId[] = ['about', 'projects', 'resume', 'contact'];
 
 export default function Toolbar({ windows, active, song, open, toggle, shutdown }: ToolbarProps) {
+    const room = useRoom();
     const [expanded, setExpanded] = useState(false);
     const menu = useRef<HTMLDivElement>(null);
     const start = useRef<HTMLButtonElement>(null);
@@ -89,6 +91,16 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
                             </button>
                         ))}
                         <hr />
+                        {room && <button type="button" aria-pressed={room.effects} onClick={() => {
+                            roomCommand('sound');
+                            setExpanded(false);
+                        }}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                                strokeLinecap="round" width="20" height="20" aria-hidden="true">
+                                <path d="M3 10v4M7 7v10m5-14v18m5-14v10m4-7v4" />
+                            </svg>
+                            {room.effects ? 'Mute room sounds' : 'Enable room sounds'}
+                        </button>}
                         <button type="button" onClick={shutdown}>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
                                 strokeLinecap="round" width="20" height="20" aria-hidden="true">
@@ -137,6 +149,7 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
                 </a>
             )}
             <Clock />
+            {room && <RoomTools {...room} />}
         </div>
     );
 }

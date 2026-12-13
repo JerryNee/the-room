@@ -46,24 +46,15 @@ export function showFallback() {
     el('.room-footer').inert = false;
     el('#enter span').textContent = 'Open desktop';
     el('#enter').removeAttribute('aria-busy');
-    el('.v2-hotspot-label').hidden = true;
-    el('.v2-hint').hidden = true;
+    el('#room-keys').inert = true;
 }
 
 export class RoomChrome {
     readonly enter = el<HTMLAnchorElement>('#enter');
-    readonly orbit = el<HTMLButtonElement>('#orbit');
-    readonly previous = el<HTMLButtonElement>('#previous-detail');
-    readonly home = el<HTMLButtonElement>('#desk-home');
-    readonly inspect = el<HTMLButtonElement>('#inspect');
+    readonly stage = el('#webgl');
     readonly sound = el<HTMLButtonElement>('#sound');
     readonly light = el<HTMLButtonElement>('#light');
-    readonly expand = el<HTMLButtonElement>('#expand');
-    readonly back = el<HTMLButtonElement>('.v2-back-button');
-    readonly launch = el<HTMLButtonElement>('.v2-open-computer');
-    readonly label = el<HTMLDivElement>('.v2-hotspot-label');
-    readonly hint = el<HTMLDivElement>('.v2-hint');
-    private view?: RoomView;
+    readonly keys = el('#room-keys');
 
     constructor() {
         document.body.classList.add('spatial');
@@ -72,29 +63,30 @@ export class RoomChrome {
     }
 
     setView(view: RoomView) {
-        if (this.view === view) return;
-        this.view = view;
-        if (view === 'computer') el('#screen-actions').insertBefore(this.sound, this.expand);
-        else if (view === 'desk') el('.utilities').prepend(this.sound);
         document.body.dataset.view = view;
-        const chrome = view === 'entry' || view === 'desk';
-        el('.room-header').inert = !chrome;
-        el('.room-footer').inert = !chrome;
-        el('#welcome').inert = view !== 'entry';
-        el('#desk-actions').inert = view !== 'desk';
-        el('#screen-actions').inert = view !== 'computer';
+        for (const selector of ['.room-header','.room-footer','#welcome']) el(selector).inert = view !== 'entry';
+        this.keys.inert = view !== 'desk';
+        this.stage.inert = view === 'computer';
+        if (view === 'desk') this.stage.focus({ preventScroll: true });
     }
 
-    detail(index: number) {
-        const active = index > 0;
-        this.home.hidden = this.previous.hidden = !active;
-        this.orbit.hidden = el('[data-app="photos"]').hidden = active;
-        this.inspect.title = active ? 'Next view' : 'Explore details';
-        this.inspect.setAttribute('aria-label',this.inspect.title);
-        this.inspect.firstElementChild!.toggleAttribute('hidden',active);
-        this.inspect.lastElementChild!.toggleAttribute('hidden',!active);
-        if (!active && (document.activeElement === this.home || document.activeElement === this.previous))
-            this.inspect.focus({preventScroll:true});
+    announce(text: string) {
+        el('#room-status').textContent = text;
+    }
+
+    // Keyboard-only equivalents. The focused action is the only visible one.
+    controls(actions: Record<string, () => void>) {
+        const buttons = Object.entries(actions).map(([label, action]) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            button.onclick = () => {
+                this.stage.focus({preventScroll:true});
+                action();
+            };
+            return button;
+        });
+        this.keys.replaceChildren(...buttons);
     }
 
     setEntering(waiting: boolean) {
@@ -104,7 +96,7 @@ export class RoomChrome {
 
     setSound(enabled: boolean) {
         this.sound.setAttribute('aria-pressed', String(enabled));
-        el('.sound-label').textContent = enabled ? 'Sound on' : 'Sound off';
+        el('.sound-label').textContent = enabled ? 'Room sounds on' : 'Room sounds off';
     }
 
     setEvening(evening: boolean) {
@@ -112,14 +104,5 @@ export class RoomChrome {
         el<HTMLMetaElement>('meta[name="theme-color"]').content = evening ? '#17212b' : '#f6f3eb';
         this.light.setAttribute('aria-pressed', String(evening));
         this.light.title = evening ? 'Switch to daylight' : 'Switch to evening';
-    }
-
-    setExpanded(expanded: boolean) {
-        document.body.classList.toggle('expanded', expanded);
-        this.expand.setAttribute('aria-pressed', String(expanded));
-        el('#expand span').textContent = expanded ? 'Fit to display' : 'Expand';
-        el<SVGPathElement>('#expand path').setAttribute('d', expanded
-            ? 'M9 3v6H3m12-6v6h6m-6 12v-6h6M9 21v-6H3'
-            : 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6');
     }
 }

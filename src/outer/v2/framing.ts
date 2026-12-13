@@ -16,6 +16,8 @@ export const CAMERA_POSES = {
 export function studioViews(aspect: number): CameraPose[] {
     const narrow = aspect < .85;
     const square = aspect < 1.32;
+    const radio = Math.max(.462, .3 / (.768 * .874 * aspect));
+    const notes = narrow ? Math.max(.635,.3/(.768*.83*aspect)) : Math.max(.60,.66/(.768*aspect));
     return [
         narrow ? pose(1.3, 1.93, -1.323, -.384, 1.39, -5.02)
             : square ? pose(.96, 1.82, -1.8, -.14, 1.34, -5) : CAMERA_POSES.room,
@@ -29,6 +31,9 @@ export function studioViews(aspect: number): CameraPose[] {
             : pose(.807, 2.096, -5.031, 1.31, 1.88, -6.16),
         narrow ? pose(-.107, 3.09, -2.467, .023, .95, -4.76)
             : pose(.33, 1.842, -3.999, .07, .99, -4.796),
+        pose(-.86 + .355 * radio, 1.008 + .239 * radio, -4.758 + radio, -.86, 1.008, -4.758),
+        narrow ? pose(1.05,1.006+.958*notes,-4.711+.28*notes,1.018,1.006,-4.711)
+            : pose(.89 + .035*notes,1.01+.946*notes,-4.695+.324*notes,.89,1.01,-4.695),
     ];
 }
 
@@ -51,7 +56,11 @@ export function frameScene(
     const offsetX = portrait ? 0 : -Math.min(width * .201, 360);
     const offsetY = portrait ? height * .185 : 0;
     camera.zoom = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1, doorScale, entry), roomScale, desk);
-    camera.setViewOffset(width, height, offsetX * entry, offsetY * entry, width, height);
+    // Leave the two controls at opposite ends of the desk within reach on phones.
+    const shift = aspect < .85 ? desk : 0;
+    camera.zoom *= 1 - .073 * shift;
+    if (aspect > 2.2) camera.zoom *= 1 - .06 * desk;
+    camera.setViewOffset(width, height, offsetX * entry + width * .112 * shift, offsetY * entry, width, height);
 }
 
 export function monitorWidth(width: number, height: number, aspect: number, compact: boolean) {

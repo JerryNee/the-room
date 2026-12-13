@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import torii from '../../os/assets/pictures/uji-torii-2024.jpg';
-import yamanaka from '../../os/assets/pictures/lake-yamanaka-first-light-2025.jpg';
-import sapporo from '../../os/assets/pictures/sapporo-bankei-yukata-fireworks-2024.jpg';
+import { photographs } from './photographs';
 import { finish, plaster, wood } from './materials';
 
 type Surface = THREE.Material;
@@ -156,30 +154,33 @@ function wall(parent: THREE.Group, iron: Surface, brass: Surface) {
     for (const x of [-.94, .606]) {
         mesh(photos, new THREE.CylinderGeometry(.006, .006, .006, 12), brass, x, 2.61, -.009).rotation.x = Math.PI / 2;
     }
-    const pin = (url: string, x: number, width: number, height: number, angle: number, offset: number) => {
-        const g = group(photos, 'Print', x, 2.615, -.007 + offset);
+    const pin = (index: number, x: number, angle: number, offset: number) => {
+        const { name, url, w, h } = photographs[index];
+        const width = w - .034, height = h - .068;
+        const g = group(photos, name, x, 2.615, -.007 + offset);
         g.rotation.z = angle;
         g.rotation.x = -.045;
-        const w = width + .034, h = height + .068;
-        box(g, paperStock, 0, -h / 2, 0, w, h, .004);
+        // Keep the brass clip on the rail when a print is picked up.
+        const stock = group(g, 'Souvenir', 0, -h / 2, 0);
+        box(stock, paperStock, 0, 0, 0, w, h, .004);
         const print = paper(Math.round(384 * width / height), 384, (ctx, map) => {
             const { width: u, height: v } = ctx.canvas;
             ctx.fillStyle = '#ddd1b4';
             ctx.fillRect(0, 0, u, v);
             if (typeof Image === 'undefined') return;
-            new THREE.ImageLoader().load(url, (image) => {
+            stock.userData.original = new THREE.ImageLoader().load(url, (image) => {
                 ctx.drawImage(image, 0, 0, u, v);
                 map.needsUpdate = true;
             });
         });
-        mesh(g, new THREE.PlaneGeometry(width, height), print, 0, -.017 - height / 2, .0026);
+        mesh(stock, new THREE.PlaneGeometry(width, height), print, 0, .017, .0026);
         box(g, iron, 0, -.005, .005, .071, .04, .013, .003);
         box(g, brass, 0, .014, .008, .073, .009, .011);
         mesh(g, new THREE.TorusGeometry(.017, .0024, 5, 12), brass, 0, .028, .007);
     };
-    pin(torii, -.75, .282, .423, -.061, 0);
-    pin(yamanaka, -.24, .564, .317, .034, .003);
-    pin(sapporo, .318, .338, .451, -.046, 0);
+    pin(0, -.75, -.061, 0);
+    pin(1, -.24, .034, .003);
+    pin(2, .318, -.046, 0);
 }
 
 const spines = [

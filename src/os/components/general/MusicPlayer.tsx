@@ -1,130 +1,33 @@
-import { useContext, useEffect, useRef, useState } from 'react';
-import { DesktopAudio } from '../os/DesktopAudio';
+import { useEffect, useSyncExternalStore } from 'react';
+import { tracks } from '../../../shared/cafe';
+import { cafe } from '../os/DesktopAudio';
 import './MusicPlayer.css';
-
-interface MusicPlayerProps {
-    album: string;
-    tracks: Array<{ src: string; title: string; kind: string; seconds: number }>;
-}
 
 function formatTime(seconds: number) {
     const total = Math.floor(seconds);
     return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
 }
 
-const repeatModes = ['album', 'one', 'off'] as const;
-type Repeat = typeof repeatModes[number];
-
-export default function MusicPlayer({ album, tracks }: MusicPlayerProps) {
-    const { roomMuted, report } = useContext(DesktopAudio);
-    const player = useRef<HTMLAudioElement>(null);
-    const [index, setIndex] = useState(0);
-    const [playing, setPlaying] = useState(false);
-    const [repeat, setRepeat] = useState<Repeat>('album');
-    const [muted, setMuted] = useState(false);
-    const [time, setTime] = useState(0);
-    const [duration, setDuration] = useState(0);
-    const [error, setError] = useState(false);
+export default function MusicPlayer({ album }: { album: string }) {
+    useSyncExternalStore(cafe.subscribe, cafe.snapshot);
+    const { index, playing, time, duration, repeat, nextRepeat, error, level, muted } = cafe;
     const track = tracks[index];
-    const silent = muted || roomMuted;
     const ratio = Math.min(1, time / (duration || track.seconds));
-    const volumeAction = roomMuted ? 'Unmute room' : muted ? 'Unmute music' : 'Mute music';
-    const cycle = repeatModes[(repeatModes.indexOf(repeat) + 1) % repeatModes.length];
+    const silent = muted || level === 0;
+    const volumeAction = silent ? 'Unmute music' : 'Mute music';
 
-    useEffect(() => {
-        const audio = player.current;
-        return () => {
-            audio?.pause();
-            report({ playing: false, title: '' });
-        };
-    }, [report]);
+    useEffect(() => { cafe.prepare(); }, []);
 
-    useEffect(() => {
-        report({ playing, title: track.title });
-    }, [report, playing, track.title]);
-
-    const toggleMute = () => {
-        if (roomMuted) {
-            setMuted(false);
-            window.parent.postMessage({ type: 'os:unmute' }, location.origin);
-        } else {
-            setMuted(value => !value);
-        }
-    };
-
-    const playbackError = () => {
-        setPlaying(false);
-        setError(true);
-    };
-
-    const selectTrack = (next: number, play: boolean) => {
-        const audio = player.current;
-        if (!audio) return;
-        setError(false);
-        if (next !== index || audio.error) {
-            // Reuse the user-activated element to continue the album on mobile.
-            audio.src = tracks[next].src;
-            setIndex(next);
-            setTime(0);
-            setDuration(0);
-        }
-        if (!play) return;
-        audio.play().catch((reason) => {
-            if (reason.name !== 'AbortError') playbackError();
-        });
-    };
-
-    const toggleTrack = (next: number) => {
-        if (next === index && player.current && !player.current.paused) {
-            player.current.pause();
-        } else {
-            selectTrack(next, true);
-        }
-    };
-
-    const stepTrack = (step: number) => {
-        selectTrack((index + step + tracks.length) % tracks.length, playing);
-    };
-
-    const seek = (seconds: number) => {
-        if (!player.current || !duration) return;
-        const next = Math.max(0, Math.min(duration, seconds));
-        player.current.currentTime = next;
-        setTime(next);
-    };
+    const toggleMute = () => cafe.setMuted(!silent);
 
     return (
         <section className="record-player" aria-label="Music Disk">
-            <audio
-                ref={player}
-                src={tracks[0].src}
-                muted={silent}
-                loop={repeat === 'one'}
-                preload="metadata"
-                onLoadedMetadata={({ currentTarget }) => {
-                    setDuration(Number.isFinite(currentTarget.duration) ? currentTarget.duration : 0);
-                }}
-                onTimeUpdate={({ currentTarget }) => setTime(currentTarget.currentTime)}
-                onPlaying={() => setPlaying(true)}
-                onPause={({ currentTarget }) => {
-                    if (currentTarget.paused) setPlaying(false);
-                }}
-                onEnded={() => {
-                    if (repeat === 'off' && index === tracks.length - 1) {
-                        setPlaying(false);
-                        seek(0);
-                    } else {
-                        selectTrack((index + 1) % tracks.length, true);
-                    }
-                }}
-                onError={playbackError}
-            />
             <section className="record-deck">
                 <button
                     type="button"
                     className="record-vinyl"
                     aria-label={`${playing ? 'Pause' : 'Play'} ${track.title}`}
-                    onClick={() => toggleTrack(index)}
+                    onClick={() => cafe.toggle()}
                     data-playing={playing}
                 >
                     <span aria-hidden="true">
@@ -155,7 +58,7 @@ export default function MusicPlayer({ album, tracks }: MusicPlayerProps) {
                             value={time}
                             style={{ '--played': ratio * 100 + '%' } as React.CSSProperties}
                             disabled={!duration}
-                            onChange={(event) => seek(event.currentTarget.valueAsNumber)}
+                            onChange={(event) => cafe.seek(event.currentTarget.valueAsNumber)}
                         />
                         <span>{formatTime(duration || track.seconds)}</span>
                     </div>
@@ -167,27 +70,39 @@ export default function MusicPlayer({ album, tracks }: MusicPlayerProps) {
                                     d={silent ? 'm16 9 6 6m0-6-6 6' : 'M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12'} />
                             </svg>
                         </button>
+                        <input
+                            className="record-level"
+                            type="range"
+                            aria-label="Music volume"
+                            aria-valuetext={Math.round(level * 100) + '%' + (muted ? ', muted' : '')}
+                            min="0"
+                            max="100"
+                            step="1"
+                            value={Math.round(level * 100)}
+                            style={{ '--played': level * 100 + '%' } as React.CSSProperties}
+                            onChange={(event) => cafe.volume(event.currentTarget.valueAsNumber / 100 - cafe.level)}
+                        />
                         <button type="button" aria-label="Previous track" title="Previous track"
-                            onClick={() => stepTrack(-1)}>
+                            onClick={() => cafe.step(-1)}>
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M5 5h2v14H5zM19 5 8 12l11 7z" />
                             </svg>
                         </button>
                         <button type="button" className="record-play" aria-label={playing ? 'Pause' : 'Play'}
-                            onClick={() => toggleTrack(index)}>
+                            onClick={() => cafe.toggle()}>
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d={playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z'} />
                             </svg>
                         </button>
                         <button type="button" aria-label="Next track" title="Next track"
-                            onClick={() => stepTrack(1)}>
+                            onClick={() => cafe.step(1)}>
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M17 5h2v14h-2zM5 5l11 7-11 7z" />
                             </svg>
                         </button>
-                        <button type="button" aria-label={`Repeat ${repeat}. Switch to ${cycle}`}
+                        <button type="button" aria-label={`Repeat ${repeat}. Switch to ${nextRepeat}`}
                             title={`Repeat ${repeat}`} data-repeat={repeat}
-                            onClick={() => setRepeat(cycle)}>
+                            onClick={() => cafe.cycleRepeat()}>
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path fill="none" stroke="currentColor" strokeWidth="2"
                                     d="M3 12V9a3 3 0 0 1 3-3h12m-3-3 3 3-3 3m6 3v3a3 3 0 0 1-3 3H6m3-3-3 3 3 3" />
@@ -197,7 +112,7 @@ export default function MusicPlayer({ album, tracks }: MusicPlayerProps) {
                     </div>
                     {silent && (
                         <button className="record-unmute" type="button" onClick={toggleMute}>
-                            {roomMuted ? 'Room muted · Turn sound on' : 'Music muted · Turn sound on'}
+                            Music muted · Turn sound on
                         </button>
                     )}
                 </div>
@@ -209,7 +124,7 @@ export default function MusicPlayer({ album, tracks }: MusicPlayerProps) {
                         <button
                             type="button"
                             aria-current={i === index ? 'true' : undefined}
-                            onClick={() => toggleTrack(i)}
+                            onClick={() => i === index ? cafe.toggle() : cafe.select(i)}
                         >
                             <span aria-hidden="true">{i === index && playing ? 'Ⅱ' : '0' + (i + 1)}</span>
                             {item.title}

@@ -12,7 +12,6 @@
     --line: rgb(36 45 39 / 15%);
     --paper: rgb(255 255 253 / 76%);
     --ease: cubic-bezier(.2, .75, .3, 1);
-    --screen-head: max(52px, calc(env(safe-area-inset-top) + 46px));
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -85,27 +84,29 @@ svg {
 #css { z-index: 0; pointer-events: none; }
 #ui { z-index: 10; pointer-events: none; }
 #ui :is(button, a) { pointer-events: auto; }
-/* Edge falloff belongs to the controls, leaving the centre of the room clear. */
-#ui::before {
-    position: absolute;
-    content: "";
-    inset: 0;
-    background:
-        linear-gradient(#120e0b9e, transparent calc(var(--top) + 104px)),
-        linear-gradient(to top, #100e0db5, transparent calc(var(--bottom) + 114px));
-    opacity: 0;
-    transition: opacity .45s ease;
+#webgl { outline: none; }
+#webgl canvas { touch-action: none; -webkit-tap-highlight-color: transparent; }
+.visually-hidden, #room-keys button:not(:focus-visible) {
+    position: fixed;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    pointer-events: none !important;
 }
-[data-view=desk] #ui::before { opacity: 1; }
-[data-view=desk] {
-    --text: #fffaf0;
-    --secondary: #fffaf0;
-    --accent: #ffdc9e;
-    --line: rgb(255 250 239 / 28%);
-    --paper: rgb(25 24 22 / 68%);
-}
-[data-view=desk] :is(.room-header, .room-footer) {
-    text-shadow: 0 1px 2px #08070588, 0 2px 10px #08070577;
+#room-keys button:focus-visible {
+    position: fixed;
+    left: 50%;
+    bottom: max(26px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    border-radius: 10px;
+    padding: 12px 18px;
+    background: #fff8ec;
+    color: #192825;
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: 0 5px 24px #140f0a47;
 }
 .v2-canvas {
     position: absolute;
@@ -141,9 +142,9 @@ svg {
 }
 body.expanded #css { background: #edf0f1; }
 body.expanded #css .v2-monitor-screen {
-    top: var(--screen-head);
+    top: env(safe-area-inset-top, 0px);
     width: 100% !important;
-    height: calc(100% - var(--screen-head)) !important;
+    height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
     transform: none !important;
     opacity: 1 !important;
 }
@@ -160,7 +161,7 @@ body.expanded #css .v2-monitor-screen {
 .room-header { top: var(--top); }
 .signature { gap: 9px; font-size: 19px; font-weight: 600; letter-spacing: -.046em; min-height: 44px; }
 .signature img { transition: transform .3s var(--ease), filter .5s; }
-:is(.evening, [data-view=desk]) .signature img { filter: brightness(0) invert(1); }
+.evening .signature img { filter: brightness(0) invert(1); }
 nav { display: flex; gap: clamp(24px, 3.2vw, 58px); }
 nav a {
     position: relative;
@@ -216,7 +217,7 @@ h1 em {
     letter-spacing: -.017em;
     line-height: 1.45;
 }
-.room-action, .tool, .screen-tool {
+.room-action {
     gap: 10px;
     padding: 0 24px;
     min-height: 48px;
@@ -228,7 +229,7 @@ h1 em {
     letter-spacing: -.015em;
     transition: transform .3s var(--ease), background .25s, box-shadow .25s;
 }
-:is(.evening, [data-view=desk]) .room-action { color: #202725; }
+.evening .room-action { color: #202725; }
 #enter { gap: 33px; min-width: 174px; padding: 0 25px; min-height: 54px; font-size: 16px; }
 #enter svg { width: 21px; height: 21px; transition: transform .35s var(--ease); }
 #enter[aria-busy=true] svg { animation: breathe .8s ease-in-out infinite alternate; }
@@ -286,99 +287,18 @@ h1 em {
 .sun { color: #202725; }
 .moon { opacity: .6; }
 .evening .sun { opacity: .84; color: #fff; }
-[data-view=desk] .light::before { background: var(--paper); }
-[data-view=desk] .moon { opacity: .95; }
 .evening .moon { opacity: 1; color: #202725; }
 .evening .light::after { transform: translateX(38px); }
 
-#desk-actions, #screen-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    position: absolute;
-    transition: visibility .24s, opacity .24s, transform .4s var(--ease);
-}
-#desk-actions {
-    bottom: var(--bottom);
-    left: 50%;
-    width: max-content;
-    white-space: nowrap;
-    transform: translateX(-50%);
-}
-.tool, .screen-tool {
-    padding: 0;
-    background: var(--paper);
-    border: 1px solid var(--line);
-    color: var(--text);
-    box-shadow: 0 3px 9px #17241f08;
-}
-.tool { width: 48px; }
-.tool[aria-pressed=true] { background: var(--text); color: #202725; }
-#screen-actions {
-    top: 0;
-    padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
-    width: 100%;
-    height: var(--screen-head);
-    justify-content: space-between;
-}
-.screen-tool { padding: 0 14px; min-height: 38px; font-size: 13px; gap: 7px; }
-.screen-tool svg { width: 16px; height: 16px; }
-#screen-actions .sound {
-    margin-left: auto;
-    min-width: 38px;
-    border-radius: 50%;
-    min-height: 38px;
-    background: var(--paper);
-    border: 1px solid var(--line);
-}
-#screen-actions .sound-label { display: none; }
-@media (pointer: coarse), (max-width: 768px) {
-    #screen-actions .sound { min-height: 44px; min-width: 44px; }
-    .screen-tool { min-height: 44px; }
-}
-.expanded #screen-actions .sound { background: none; border: none; }
-@media (max-width: 390px) {
-    .screen-tool { padding-inline: 7px; font-size: 12px; gap: 4px; }
-}
-.expanded #screen-actions { color: #202725; background: #f7f8f7; border-bottom: 1px solid #0002; }
-.expanded .screen-tool { border: 0; box-shadow: none; background: transparent; padding: 0 3px; color: inherit; min-height: 44px; }
-
-body:not([data-view=entry]) #welcome,
-body:not([data-view=desk]) #desk-actions,
-body:not([data-view=computer]) #screen-actions,
-:is([data-view=computer], [data-view=transition]) :is(.room-header, .room-footer),
+body:not([data-view=entry]) :is(#welcome, .room-header, .room-footer),
 body:not(.spatial) .utilities,
 .spatial .door-still {
     visibility: hidden;
     opacity: 0;
 }
 body:not([data-view=entry]) #welcome { transform: translate(-20px, -48%); }
-body:not([data-view=desk]) #desk-actions { transform: translate(-50%, 10px); }
 #ui [inert] :is(button,a) { pointer-events: none; }
 
-.v2-hotspot-label, .v2-hint {
-    position: absolute;
-    border-radius: 12px;
-    background: #19221ff0;
-    color: #fff;
-    box-shadow: 0 6px 18px #0f1e1721;
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 1.4;
-    padding: 9px 13px;
-    opacity: 0;
-    transition: opacity .18s;
-}
-.v2-hotspot-label { transform: translate(16px, 15px); white-space: nowrap; }
-.v2-hint {
-    bottom: calc(var(--bottom) + 66px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: 86vw;
-    text-align: center;
-}
-:is(.v2-hotspot-label, .v2-hint).is-visible { opacity: 1; }
 .no-script { position: fixed; z-index: 20; inset: auto 0 0; text-align: center; background: white; padding: 8px; }
 .no-script a { text-decoration: underline; }
 .door-still {
@@ -418,14 +338,12 @@ body:not([data-view=desk]) #desk-actions { transform: translate(-50%, 10px); }
     nav a:hover svg { transform: translate(2px,-2px); }
     .signature:hover img { transform: rotate(-5deg); }
     #enter:hover svg, body.door-hover #enter svg { transform: translateX(5px); }
-    .room-action:hover, .tool:hover, .screen-tool:hover { transform: translateY(-2px); }
+    .room-action:hover { transform: translateY(-2px); }
     .room-action:hover { background: #365449; color: white; }
-    [data-view=desk] .room-action:hover, .evening .room-action:hover { background: #f2dcb1; color: #1f302c; }
-    [data-view=desk] .tool:hover { background: #fff6e5; color: #1f302c; }
+    .evening .room-action:hover { background: #f2dcb1; color: #1f302c; }
     .sound:hover { color: var(--accent); }
 }
-@media (hover:none) { .v2-hotspot-label { display: none; } }
-.room-action:active, .tool:active, .screen-tool:active { transform: scale(.975); }
+.room-action:active { transform: scale(.975); }
 @media (max-width: 970px) {
     .local-time span { display: none; }
     .local-time time::before { display: none; }
@@ -467,19 +385,7 @@ body:not([data-view=desk]) #desk-actions { transform: translate(-50%, 10px); }
     .local-time { font-size: 12px; gap: 6px; }
     .utilities { gap: 15px; }
     .sound-label { display: inline; font-size: 12px; }
-    #desk-actions { bottom: calc(var(--bottom) + 54px); }
-    .v2-hint { bottom: calc(var(--bottom) + 116px); }
-    [data-view=desk] #desk-actions { gap: 6px; }
-    #desk-actions .room-action { padding: 0 15px; font-size: 14px; gap: 8px; min-height: 44px; }
-    .tool { width: 44px; min-height: 44px; }
-    #ui::before {
-        background: linear-gradient(#120e0b9e, transparent calc(var(--top) + 84px)),
-            linear-gradient(to top, #100e0dbd, transparent calc(var(--bottom) + 152px));
-    }
-}
-@media (max-width: 345px) {
-    #desk-actions .room-action svg { display: none; }
-    #screen-actions { gap: 3px; padding-inline: 9px; }
+
 }
 @media (max-width: 375px), (max-height: 620px) {
     .sound-label, nav svg { display: none; }
@@ -488,7 +394,6 @@ body:not([data-view=desk]) #desk-actions { transform: translate(-50%, 10px); }
     nav { gap: 12px; }
     nav a { font-size: 12px; }
     .room-action, #enter { min-height: 44px; gap: 12px; padding: 0 18px; font-size: 14px; min-width: auto; }
-    .tool { min-height: 44px; width: 44px; }
     #welcome p { font-size: 14px; margin-block: 12px 15px; }
 }
 @media (orientation: landscape) and (max-height: 620px) {
@@ -497,11 +402,6 @@ body:not([data-view=desk]) #desk-actions { transform: translate(-50%, 10px); }
     h1 { font-size: min(9vw, 13.4vh); }
     #welcome p { font-size: 14px; }
     .room-footer { font-size: 12px; }
-    .v2-hint { bottom: calc(var(--bottom) + 50px); }
-}
-@media (max-width: 790px) and (orientation:landscape) {
-    [data-view=desk] .local-time { visibility: hidden; }
-    #desk-actions { left: max(var(--gutter), env(safe-area-inset-left)); transform: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }

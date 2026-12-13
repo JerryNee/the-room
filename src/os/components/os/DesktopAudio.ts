@@ -1,12 +1,14 @@
-import { createContext } from 'react';
+import { CafePlayer } from '../../../shared/cafe';
 
-export interface Playback {
-    title: string;
-    playing: boolean;
+// The parent installs the player before creating the monitor. The desktop can
+// also run independently at /os/ or inside a third-party preview.
+function getPlayer() {
+    try {
+        if (window.parent.jerryCafe) return window.parent.jerryCafe;
+    } catch {
+        // A cross-origin embed has no access to its parent.
+    }
+    return new CafePlayer();
 }
 
-// The room can send the initial sound setting before Music Disk is mounted.
-export const DesktopAudio = createContext({
-    roomMuted: false,
-    report: (_state: Playback) => {},
-});
+export const cafe = window.jerryCafe = getPlayer();

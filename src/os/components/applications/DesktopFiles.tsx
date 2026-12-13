@@ -16,10 +16,7 @@ import {
     publications,
     socialLinks,
 } from '../../../config/infoConfig';
-import windowSeat from '../../assets/audio/window-seat.mp3';
-import almondLatte from '../../assets/audio/almond-latte.mp3';
-import afterTheRain from '../../assets/audio/after-the-rain.mp3';
-import lastCup from '../../assets/audio/last-cup.mp3';
+import { tracks } from '../../../shared/cafe';
 import lakeYamanakaFirstLight from '../../assets/pictures/lake-yamanaka-first-light-2025.jpg';
 import winterParkSnowboard from '../../assets/pictures/winter-park-snowboard-2025.jpg';
 import fujiQSwingMountFuji from '../../assets/pictures/fuji-q-swing-mount-fuji-2025.jpg';
@@ -667,17 +664,10 @@ export const ContactCard: React.FC<WindowAppProps> = (props) => {
     );
 };
 
-const tracks = [
-    { src: windowSeat, title: 'Window Seat', seconds: 181, kind: 'Lo-fi jazz' },
-    { src: almondLatte, title: 'Almond Latte', seconds: 177, kind: 'Bossa nova' },
-    { src: afterTheRain, title: 'After the Rain', seconds: 169, kind: 'Mellow beats' },
-    { src: lastCup, title: 'Last Cup', seconds: 142, kind: 'Lounge jazz' },
-];
-
 export const MusicDisk: React.FC<WindowAppProps> = (props) => (
     <FileWindow {...props} title="Music Disk" icon="musicDiskIcon" top={96}
         left={274} width={720} height={510} bottomLeftText={formatItemCount(tracks.length, 'track')}>
-        <MusicPlayer album="Café Hours" tracks={tracks} />
+        <MusicPlayer album="Café Hours" />
     </FileWindow>
 );
 
@@ -926,6 +916,13 @@ export const PhotosFolder: React.FC<WindowAppProps> = (props) => {
             <div
                 className="photos-app"
                 onKeyDown={handleKeyDown}
+                onClickCapture={(event) => {
+                    // WebKit can leave focus on the window layer after a click.
+                    // Keep Escape and the arrow keys inside the open album or viewer.
+                    if (!selectedAlbum || event.currentTarget.contains(document.activeElement)) return;
+                    const button = event.target instanceof Element ? event.target.closest('button') : null;
+                    (button ?? viewerCloseButtonRef.current ?? backButtonRef.current)?.focus({ preventScroll: true });
+                }}
                 aria-label="Personal photo albums"
             >
                 {selectedAlbum ? (

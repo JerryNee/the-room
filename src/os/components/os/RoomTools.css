@@ -1,0 +1,31 @@
+.os-room-tools {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    border-left: 1px solid #192b2726;
+    padding-left: 5px;
+}
+.os-room-tools svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.os-toolbar .os-room-tools button {
+    font: inherit;
+    padding: 0 8px;
+    gap: 5px;
+}
+@media (pointer: coarse), (max-width: 768px) {
+    .os-toolbar .os-room-tools button { min-width: 44px; height: var(--os-toolbar-height); }
+}
+@media (max-width: 480px) {
+    .os-toolbar:has(.os-room-tools) .os-start-button span,
+    .os-toolbar:has(.os-room-tools) .os-now-playing ~ .os-toolbar-time { display: none; }
+}
+@media (max-width: 355px) {
+    .os-toolbar .os-room-tools span { display: none; }
+}

@@ -95,7 +95,13 @@ for (const [width, height] of viewports) {
         assert.ok(min.x > -1 && max.x < 1 && min.y > -.94 && max.y < .92, id+' clipped '+name);
         if (name === 'Display') assert.ok((max.x-min.x)/2 > (portrait ? .33 : .185),id+' screen too small');
     }
-    const details = [['Coffee','Radio'],[],['JapanPrints'],['Rangefinder'],['KeyboardModel']];
+    for (const name of ['Uji','Lake','Sapporo','DeskFrame','PocketJournal']) {
+        const center = bounds(name).getCenter(new THREE.Vector3()).project(camera);
+        assert.ok(Math.abs(center.x)<.972 && Math.abs(center.y)<.95, id+' unreachable '+name);
+    }
+    const details = [['Coffee','Radio'],[],['JapanPrints'],['Rangefinder'],['KeyboardModel'],
+        ['VolumeKnob','TuneKnob','Radio'],['PocketJournal']];
+    assert.equal(poses.length,details.length+1);
     details.forEach((names,i) => {
         setPose(poses[i+1],0,0);
         for (const name of names) {
@@ -103,6 +109,10 @@ for (const [width, height] of viewports) {
             assert.ok(Math.abs(c.x)<.965 && Math.abs(c.y)<.83 && c.z<1,id+' detail misses '+name);
         }
     });
+    setPose(poses[6],0,0);
+    const [upper,lower] = ['VolumeKnob','TuneKnob'].map(name =>
+        bounds(name).getCenter(new THREE.Vector3()).project(camera));
+    assert.ok((upper.y-lower.y)*height/2 >= 34,id+' overlapping dial centers');
     const logical = monitorWidth(width,height,16/9,width<=768);
     assert.ok(logical>=800 && logical<=1536,id+' projected OS must use a landscape layout');
 

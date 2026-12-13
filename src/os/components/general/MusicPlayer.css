@@ -85,7 +85,7 @@
 .record-now { flex-direction: column; min-width: 0; }
 .record-now h2 { margin: 4px 0; font: 500 clamp(26px, 5.4cqw, 40px)/1.15 Georgia, serif; letter-spacing: -.035em; }
 .record-timeline { gap: 12px; align-items: center; font: 12px/1.4 var(--mono); }
-.record-timeline input {
+.record-player input[type="range"] {
     appearance: none;
     flex: 1;
     min-width: 0;
@@ -99,14 +99,14 @@
     cursor: pointer;
     touch-action: pan-y;
 }
-.record-timeline input::-webkit-slider-thumb {
+.record-player input[type="range"]::-webkit-slider-thumb {
     appearance: none;
     width: 12px;
     height: 12px;
     border-radius: 50%;
     background: var(--teal);
 }
-.record-timeline input::-moz-range-thumb {
+.record-player input[type="range"]::-moz-range-thumb {
     width: 12px;
     height: 12px;
     border-radius: 50%;
@@ -114,8 +114,14 @@
     background: var(--teal);
 }
 
-.record-controls { justify-content: center; gap: clamp(2px, 2.5cqw, 20px); margin-top: 4px; }
+.record-controls { justify-content: center; align-items: center; gap: clamp(2px, 1.1cqw, 10px); margin-top: 4px; }
+.record-controls input.record-level {
+    flex: 1 1 68px;
+    max-width: 94px;
+    margin-left: -6px;
+}
 .record-controls button {
+    flex-shrink: 0;
     display: grid;
     place-items: center;
     width: 44px;
@@ -183,6 +189,7 @@
     .record-player li button { font-size: 14px; }
 }
 @container file (max-width: 350px) {
+    .record-controls { gap: 1px; }
     .record-player li small { display: none; }
     .record-player time { margin-left: auto; }
 }
