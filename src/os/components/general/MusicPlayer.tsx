@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import './MusicPlayer.css';
 
 interface MusicPlayerProps {
+    album: string;
     tracks: Array<{ src: string; title: string; kind: string }>;
 }
 
@@ -10,7 +11,7 @@ function formatTime(seconds: number) {
     return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
 }
 
-export default function MusicPlayer({ tracks }: MusicPlayerProps) {
+export default function MusicPlayer({ album, tracks }: MusicPlayerProps) {
     const player = useRef<HTMLAudioElement>(null);
     const [index, setIndex] = useState(0);
     const [playing, setPlaying] = useState(false);
@@ -24,25 +25,39 @@ export default function MusicPlayer({ tracks }: MusicPlayerProps) {
         return () => audio?.pause();
     }, []);
 
-    const toggleTrack = (next: number) => {
+    const playbackError = () => {
+        setPlaying(false);
+        setError(true);
+    };
+
+    const selectTrack = (next: number, play: boolean) => {
         const audio = player.current;
         if (!audio) return;
-        if (next === index && !audio.paused) {
-            audio.pause();
-            return;
-        }
 
         setError(false);
         if (next !== index || audio.error) {
-            // Play directly on the user's gesture, including on mobile Safari.
+            // Keep the same element so mobile browsers can continue the album.
             audio.src = tracks[next].src;
             setIndex(next);
             setTime(0);
             setDuration(0);
         }
+        if (!play) return;
         audio.play().catch((reason) => {
-            if (reason.name !== 'AbortError') setError(true);
+            if (reason.name !== 'AbortError') playbackError();
         });
+    };
+
+    const toggleTrack = (next: number) => {
+        if (next === index && player.current && !player.current.paused) {
+            player.current.pause();
+        } else {
+            selectTrack(next, true);
+        }
+    };
+
+    const stepTrack = (step: number) => {
+        selectTrack((index + step + tracks.length) % tracks.length, playing);
     };
 
     const seek = (seconds: number) => {
@@ -63,9 +78,12 @@ export default function MusicPlayer({ tracks }: MusicPlayerProps) {
                 }}
                 onTimeUpdate={({ currentTarget }) => setTime(currentTarget.currentTime)}
                 onPlay={() => setPlaying(true)}
-                onPause={() => setPlaying(false)}
-                onEnded={() => seek(0)}
-                onError={() => setError(true)}
+                onPause={({ currentTarget }) => {
+                    // A natural finish fires pause just before ended.
+                    if (!currentTarget.ended) setPlaying(false);
+                }}
+                onEnded={() => stepTrack(1)}
+                onError={playbackError}
             />
             <section className="record-deck">
                 <button
@@ -78,7 +96,7 @@ export default function MusicPlayer({ tracks }: MusicPlayerProps) {
                     <span aria-hidden="true">JN · 0{index + 1}</span>
                 </button>
                 <div className="record-now">
-                    <p className="file-caption">{playing ? 'Now playing' : 'Music disk'} · 0{index + 1}</p>
+                    <p className="file-caption">{album} · 0{index + 1} / 0{tracks.length}</p>
                     <h2 aria-live="polite">{track.title}</h2>
                     <div className="record-timeline">
                         <span>{formatTime(time)}</span>
@@ -96,8 +114,8 @@ export default function MusicPlayer({ tracks }: MusicPlayerProps) {
                         <span>{duration ? formatTime(duration) : '–:––'}</span>
                     </div>
                     <div className="record-controls">
-                        <button type="button" aria-label="Restart track" title="Restart track"
-                            onClick={() => seek(0)}>
+                        <button type="button" aria-label="Previous track" title="Previous track"
+                            onClick={() => stepTrack(-1)}>
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M5 5h2v14H5zM19 5 8 12l11 7z" />
                             </svg>
@@ -108,19 +126,17 @@ export default function MusicPlayer({ tracks }: MusicPlayerProps) {
                                 <path d={playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z'} />
                             </svg>
                         </button>
-                        <button type="button" aria-label="Skip forward 15 seconds" title="Skip forward 15 seconds"
-                            onClick={() => seek(time + 15)}>
+                        <button type="button" aria-label="Next track" title="Next track"
+                            onClick={() => stepTrack(1)}>
                             <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M16 6a9 9 0 1 0 4.5 6" stroke="currentColor" fill="none" strokeWidth="1.6" />
-                                <path d="M15 1v7l6-2z" />
-                                <text x="12" y="17" fontSize="10" fontWeight="650" textAnchor="middle">15</text>
+                                <path d="M17 5h2v14h-2zM5 5l11 7-11 7z" />
                             </svg>
                         </button>
                     </div>
                 </div>
             </section>
             {error && <p role="alert">Couldn’t play this track. Try again or choose another.</p>}
-            <ol>
+            <ol aria-label={album}>
                 {tracks.map((item, i) => (
                     <li key={item.src}>
                         <button
@@ -128,7 +144,7 @@ export default function MusicPlayer({ tracks }: MusicPlayerProps) {
                             aria-current={i === index ? 'true' : undefined}
                             onClick={() => toggleTrack(i)}
                         >
-                            <span>{i === index && playing ? 'Ⅱ' : '0' + (i + 1)}</span>
+                            <span aria-hidden="true">{i === index && playing ? 'Ⅱ' : '0' + (i + 1)}</span>
                             {item.title}
                             <small>{item.kind}</small>
                         </button>

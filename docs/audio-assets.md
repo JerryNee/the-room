@@ -1,5 +1,24 @@
 # Audio Assets
 
+## Music Disk
+
+*Café Hours* is a four-track instrumental set composed and synthesized for
+Jerry’s Room. The keys, plucked strings, bass, percussion and ambient textures
+were rendered from note sequences, oscillators and filtered noise. There are
+no third-party recordings or samples in these tracks.
+
+| Track | File in `src/os/assets/audio/` | Tempo | Arrangement |
+| --- | --- | --- | --- |
+| Window Seat | `window-seat.mp3` | 76 BPM | Electric piano, guitar and a swung backbeat |
+| Almond Latte | `almond-latte.mp3` | 89 BPM | Nylon guitar, piano, shaker and rim clicks |
+| After the Rain | `after-the-rain.mp3` | 70 BPM | Soft keys, rounded bass and a rain texture |
+| Last Cup | `last-cup.mp3` | 86 BPM | A jazz waltz with vibraphone, piano and brushes |
+
+All four MP3s use 44.1 kHz stereo audio at approximately −18.5 LUFS integrated.
+The player loads one track at a time and starts only on a listener’s request.
+
+## Room sounds
+
 The room-entry sounds use downloadable public-domain audio rather than
 synthetic WebAudio cues.
 

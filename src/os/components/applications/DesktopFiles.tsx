@@ -16,10 +16,10 @@ import {
     publications,
     socialLinks,
 } from '../../../config/infoConfig';
-import houseMaster from '../../assets/audio/house_master.mp3';
-import edgeUnmastered from '../../assets/audio/edge_unmastered.mp3';
-import dnbDropDrums from '../../assets/audio/dnb_drop_drums.mp3';
-import breakBeat from '../../assets/audio/break.mp3';
+import windowSeat from '../../assets/audio/window-seat.mp3';
+import almondLatte from '../../assets/audio/almond-latte.mp3';
+import afterTheRain from '../../assets/audio/after-the-rain.mp3';
+import lastCup from '../../assets/audio/last-cup.mp3';
 import lakeYamanakaFirstLight from '../../assets/pictures/lake-yamanaka-first-light-2025.jpg';
 import winterParkSnowboard from '../../assets/pictures/winter-park-snowboard-2025.jpg';
 import fujiQSwingMountFuji from '../../assets/pictures/fuji-q-swing-mount-fuji-2025.jpg';
@@ -668,16 +668,16 @@ export const ContactCard: React.FC<WindowAppProps> = (props) => {
 };
 
 const tracks = [
-    { src: houseMaster, title: 'House Master', kind: 'Track' },
-    { src: edgeUnmastered, title: 'Edge Unmastered', kind: 'Track' },
-    { src: dnbDropDrums, title: 'DNB Drop Drums', kind: 'Loop' },
-    { src: breakBeat, title: 'Break', kind: 'Loop' },
+    { src: windowSeat, title: 'Window Seat', kind: 'Lo-fi jazz' },
+    { src: almondLatte, title: 'Almond Latte', kind: 'Bossa nova' },
+    { src: afterTheRain, title: 'After the Rain', kind: 'Mellow beats' },
+    { src: lastCup, title: 'Last Cup', kind: 'Lounge jazz' },
 ];
 
 export const MusicDisk: React.FC<WindowAppProps> = (props) => (
     <FileWindow {...props} title="Music Disk" icon="musicDiskIcon" top={96}
-        left={274} width={720} height={478} bottomLeftText="Local audio">
-        <MusicPlayer tracks={tracks} />
+        left={274} width={720} height={478} bottomLeftText={formatItemCount(tracks.length, 'track')}>
+        <MusicPlayer album="Café Hours" tracks={tracks} />
     </FileWindow>
 );
 

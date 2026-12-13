@@ -3328,7 +3328,8 @@ export default class SpatialPortfolio {
     }
 
     private pulseThresholdFlare() {
-        if (REDUCED_MOTION) return;
+        // The daylight bloom washes out the dark room at the crossing.
+        if (REDUCED_MOTION || this.evening) return;
         if (this.thresholdFlareTimer !== null) {
             window.clearTimeout(this.thresholdFlareTimer);
         }

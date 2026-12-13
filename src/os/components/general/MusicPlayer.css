@@ -1,8 +1,14 @@
 .record-player {
+    --ink: #372e28;
+    --tint: #f3ece3;
+    --rule: #e6e0d7;
+    --teal: #765032;
+    color: var(--ink);
     box-sizing: border-box;
+    flex-shrink: 0;
     width: min(100%, 760px);
     margin: auto;
-    padding: 22px clamp(18px, 5cqw, 40px);
+    padding: 18px clamp(16px, 5cqw, 40px);
 }
 
 .record-player button {
@@ -21,11 +27,12 @@
 }
 
 .record-player .record-vinyl {
-    --label: #ec7966;
+    --label: #deb487;
     display: grid;
     place-items: center;
+    justify-self: center;
     position: relative;
-    width: 100%;
+    width: min(100%, 184px);
     aspect-ratio: 1;
     border-radius: 50%;
     background:
@@ -59,10 +66,11 @@
 }
 
 .record-vinyl[data-playing="true"] span { animation-play-state: running; }
-.record-now { flex-direction: column; }
-.record-now h2 { margin: 5px 0 8px; font: 660 28px/1.15 system-ui, sans-serif; letter-spacing: -.03em; }
+.record-now { flex-direction: column; min-width: 0; }
+.record-now h2 { margin: 5px 0 8px; font: 660 clamp(24px, 5cqw, 28px)/1.15 system-ui, sans-serif; letter-spacing: -.03em; }
 .record-timeline { gap: 10px; align-items: center; font: 12px/1.4 var(--mono); }
 .record-timeline input {
+    flex: 1;
     min-width: 0;
     height: 34px;
     padding: 0;
@@ -89,27 +97,28 @@
 .record-controls button:nth-child(2):hover { background: var(--teal); }
 .record-controls svg { width: 24px; height: 24px; fill: currentColor; }
 .record-player [role="alert"] { color: #993e2c; margin-top: 12px; }
-.record-player ol { margin: 20px 0 0; padding: 0; list-style: none; }
+.record-player ol { margin: 16px 0 0; padding: 0; list-style: none; }
 .record-player li { margin: 0; border-top: 1px solid var(--rule); }
 
 .record-player li button {
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: clamp(8px, 2.5cqw, 18px);
     width: 100%;
-    padding: 12px;
+    min-height: 44px;
+    padding: 10px clamp(6px, 2cqw, 12px);
     font-weight: 550;
     text-align: left;
 }
 
 .record-player li button[aria-current],
 .record-player li button:hover { background: var(--tint); color: var(--teal); }
-.record-player li span { width: 2ch; font: 13px var(--mono); }
-.record-player small { margin-left: auto; color: var(--muted); font-weight: 400; }
+.record-player li span { flex: 0 0 2ch; font: 13px var(--mono); }
+.record-player small { margin-left: auto; color: var(--muted); font-weight: 400; text-align: right; }
 
 @container file (max-width: 500px) {
     .record-deck { grid-template-columns: 1fr; gap: 18px; }
-    .record-player .record-vinyl { width: min(170px, 50%); justify-self: center; }
+    .record-player .record-vinyl { width: min(160px, 50%); }
     .record-now { text-align: center; }
 }
 
