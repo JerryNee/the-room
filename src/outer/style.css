@@ -1,3 +1,5 @@
+@import '../shared/wallpaper.css';
+
 :root {
     font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -51,6 +53,7 @@ body::after {
     opacity: .94;
 }
 body.evening::after { opacity: .08; }
+body:has(> #css.is-reframing)::after { opacity: 0; transition-duration: .12s; }
 
 a { color: inherit; text-decoration: none; }
 button, a {
@@ -81,7 +84,12 @@ svg {
 
 #webgl, #css, #ui { position: fixed; inset: 0; overflow: hidden; }
 #webgl { z-index: 1; }
-#css { z-index: 0; pointer-events: none; }
+#css {
+    --monitor-safe-top: env(safe-area-inset-top, 0px);
+    --monitor-safe-bottom: env(safe-area-inset-bottom, 0px);
+    z-index: 0;
+    pointer-events: none;
+}
 #ui { z-index: 10; pointer-events: none; }
 #ui :is(button, a) { pointer-events: auto; }
 #webgl { outline: none; }
@@ -115,10 +123,12 @@ svg {
     outline: none;
 }
 [data-view=entry] .v2-canvas { animation: arrive .44s var(--ease) both; }
-.v2-monitor-screen {
+.v2-monitor-screen, #css.is-reframing::after {
     position: absolute;
-    top: 0;
-    left: 0;
+    top: var(--monitor-top, 0px);
+    left: var(--monitor-left, 0px);
+    width: var(--monitor-width);
+    height: var(--monitor-height);
     display: block;
     border: 0;
     overflow: hidden;
@@ -133,18 +143,30 @@ svg {
 
 /* A single native browsing surface follows the display throughout the dolly.
    Drop the 3D transform entirely in expanded reading mode. */
-#css.is-projected-monitor .v2-monitor-screen {
+#css.is-projected-monitor .v2-monitor-screen, #css.is-reframing::after {
     transform: var(--monitor-projection) !important;
     transform-origin: 0 0;
     backface-visibility: visible;
     filter: none !important;
     touch-action: auto;
 }
-body.expanded #css { background: #edf0f1; }
+/* The wallpaper follows the glass until both views have the same crop.
+   Keep it above the responsive reflow, including on the way back out. */
+#css.is-reframing::after {
+    content: "";
+    background: var(--compact-wallpaper);
+    opacity: var(--wallpaper-opacity);
+}
+body.expanded #css { background: #edf0f1; z-index: 8; }
+body.expanded #css.is-reframing::after {
+    width: 100%;
+    height: 100%;
+    transform: none !important;
+}
 body.expanded #css .v2-monitor-screen {
-    top: env(safe-area-inset-top, 0px);
+    top: var(--monitor-safe-top);
     width: 100% !important;
-    height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    height: calc(100% - var(--monitor-safe-top) - var(--monitor-safe-bottom)) !important;
     transform: none !important;
     opacity: 1 !important;
 }

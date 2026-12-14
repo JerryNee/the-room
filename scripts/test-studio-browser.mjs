@@ -81,6 +81,36 @@ async function exercise(mobile) {
         await tap((s.x+s.width/2)/width,(s.y+s.height/2)/height);
         await view('computer');
     };
+    // The phone changes its iframe dimensions only behind the aligned wallpaper.
+    // Exercise real motion in both directions before the reduced-motion checks.
+    if (mobile) {
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.evaluate(() => {
+            const panel = document.querySelector('#css');
+            const screen = document.querySelector('#computer-screen');
+            const observations = [];
+            const observer = new MutationObserver(() => {
+                const expanded = document.body.classList.contains('expanded');
+                if (expanded === (observations.at(-1)?.expanded ?? false)) return;
+                const layer = getComputedStyle(panel, '::after');
+                observations.push({
+                    expanded, inert: panel.inert, covered: Number(layer.opacity) > .9 && layer.content !== 'none',
+                    sameFrame: screen === document.querySelector('#computer-screen'),
+                });
+            });
+            observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            window.finishMonitorCheck = () => { observer.disconnect(); return observations; };
+        });
+        await open();
+        await press(page.frameLocator('#computer-screen').locator('.v2-back-button'));
+        await view('desk');
+        const changes = await page.evaluate(() => window.finishMonitorCheck());
+        assert.deepEqual(changes, [true, false].map(expanded =>
+            ({ expanded, inert: true, covered: true, sameFrame: true })));
+        assert.equal(await page.locator('#css.is-reframing, body.expanded').count(), 0);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        console.log('Mobile monitor handoff passed in both directions.');
+    }
     await open();
     const desktop = await (await display.elementHandle()).contentFrame();
     assert(await desktop.evaluate(() => window.jerryCafe === window.parent.jerryCafe &&

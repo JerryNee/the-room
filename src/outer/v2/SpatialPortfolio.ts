@@ -59,6 +59,7 @@ export default class SpatialPortfolio {
     private timeTween?: {stop: () => void};
     private travel?: {stop: () => void};
     private expanded = false;
+    private monitorProgress = 0;
     private openingApp = false;
     private hovered: Target | 'door' | null = null;
     private keyPress = {value: 0};
@@ -398,7 +399,7 @@ export default class SpatialPortfolio {
     }
 
     private syncSound() {
-        this.display.post({type:'room:display', active:this.state==='computer',
+        this.display.post({type:'room:display', active:this.state==='computer' || this.expanded,
             expanded:this.expanded, compact:this.display.compact.matches, effects:!this.audio.muted});
         this.ui.setSound(!this.audio.muted);
     }
@@ -526,11 +527,45 @@ export default class SpatialPortfolio {
     }
 
     private enableDisplay(active: boolean, expand = false) {
-        this.expanded = active && expand;
+        this.expanded = expand;
         this.display.enable(active,this.expanded);
         document.body.classList.toggle('expanded',this.expanded);
         this.syncSound();
         this.dirty = true;
+    }
+
+    private moveMonitor(enter: boolean, finish: () => void, instant = false) {
+        const destination = () => enter ? this.display.pose(this.camera) : this.views[this.view];
+        const weight = enter || this.view ? 0 : 1;
+        const end = enter ? 1 : 0;
+        if (!this.display.compact.matches || instant || reduced.matches) {
+            this.monitorProgress = end;
+            this.display.wallpaper(0);
+            if (!enter) this.enableDisplay(false);
+            this.transition(destination, weight, instant ? 1 : enter ? 1070 : 945, finish);
+            return;
+        }
+
+        // One reversible timeline. Reach the glass first, resize the inert
+        // desktop once under the matching wallpaper, then reveal its controls.
+        const start = this.monitorProgress;
+        const position = this.camera.position.clone(), aim = this.target.clone(), zoom = this.deskWeight;
+        const dolly = (p: number) => 1 - (1 - smooth(p, 0, .81)) ** 1.65;
+        const from = dolly(start);
+        this.state = 'moving';
+        if (this.expanded) this.enableDisplay(false, true);
+        this.move(Math.max(1, Math.abs(end - start) * (enter ? 1190 : 1060)), t => {
+            const p = this.monitorProgress = THREE.MathUtils.lerp(start, end, t);
+            const f = from === end ? 1 : (dolly(p) - from) / (end - from);
+            const pose = destination();
+            this.camera.position.lerpVectors(position, pose.position, f);
+            this.target.lerpVectors(aim, pose.target, f);
+            this.deskWeight = THREE.MathUtils.lerp(zoom, weight, f);
+            const compact = this.display.compact.matches;
+            this.display.wallpaper(compact ? smooth(p, .52, .78) * (1 - smooth(p, .84, 1)) : 0);
+            const expanded = compact && p >= .81;
+            if (expanded !== this.expanded) this.enableDisplay(false, expanded);
+        }, finish);
     }
 
     private focus(app: RoomApp, push = true, instant = false) {
@@ -540,27 +575,26 @@ export default class SpatialPortfolio {
         this.ui.setView('transition');
         this.openingApp = true;
         if (push) history.pushState({roomFocus:app},'','#'+app);
-        this.transition(() => this.display.pose(this.camera), 0, instant ? 1 : 1070, () => {
+        this.moveMonitor(true, () => {
             this.openingApp = false;
             this.state = 'computer';
             this.ui.setView('computer');
             this.enableDisplay(true,this.display.compact.matches);
             this.display.open(app);
-        });
+        }, instant);
     }
 
     private back(updateHistory = true) {
         if (this.state !== 'computer' && !this.openingApp) return;
         this.openingApp = false;
         this.state = 'moving';
-        this.enableDisplay(false);
         this.ui.setView('transition');
         if (updateHistory && location.hash) {
             if (history.state?.roomFocus) history.back();
             else history.replaceState({},'',location.pathname + location.search);
         }
         this.journal.setOpen(this.view===7);
-        this.transition(() => this.views[this.view],this.view ? 0 : 1,945,() => {
+        this.moveMonitor(false, () => {
             this.state = 'desk';
             this.ui.setView('desk');
             this.controls();

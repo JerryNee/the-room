@@ -1,0 +1,6 @@
+/* The projected monitor and the embedded desktop meet on this same image. */
+:root {
+    --lake-photo: url('../os/assets/pictures/lake-yamanaka-first-light-2025.jpg');
+    --compact-wallpaper: linear-gradient(180deg, rgb(6 16 30 / 39%), transparent 75%),
+        #253347 var(--lake-photo) 44% 50% / cover no-repeat;
+}
