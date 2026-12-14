@@ -38,6 +38,20 @@ for (const group of interiors) {
     assert.equal(Buffer.from(bake[group.name].data,'base64').length,count);
 }
 
+// Probe between the metal sash and the wall face. A coplanar plaster cap
+// can alternate with the walnut here even on very small camera movements.
+const shell = studio.getObjectByName('StudioArchitecture');
+const sillProbe = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0,-1,0), 0, .2);
+for (const bay of [-5.36, -3.25, -1.14]) {
+    for (const offset of [-.68, .14, .68]) {
+        sillProbe.ray.origin.set(-2.69, .8, bay + offset);
+        const hits = sillProbe.intersectObject(shell, true);
+        assert.equal(hits.length, 1, 'Expected a single sill surface at z=' + (bay + offset));
+        assert.equal(hits[0].object.material.userData.grain, 'z');
+        assert(Math.abs(hits[0].point.y - .62) < .0001);
+    }
+}
+
 function bounds(name) {
     if (name === 'Display') {
         // Exclude the power cord, which trails down to the floor.

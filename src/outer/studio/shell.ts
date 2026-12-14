@@ -8,6 +8,8 @@ const FRONT = .4;
 const WALL = .26;
 const HEIGHT = 3.95;
 const SILL = .62;
+const SILL_THICKNESS = .052;
+const SILL_BASE = SILL - SILL_THICKNESS;
 const SPRING = 2.72;
 const RADIUS = .87;
 const BAYS = [-5.36, -3.25, -1.14];
@@ -178,7 +180,9 @@ export function createShell(): THREE.Group {
         box(lime, midX, HEIGHT / 2, (a + b) / 2, WALL, HEIGHT, b - a);
     }
     for (const z of BAYS) {
-        box(reveal, midX, SILL / 2, z, WALL, SILL, RADIUS * 2);
+        // Stop the plaster under the board. A second face at sill height
+        // would flicker through the walnut as the camera moves.
+        box(reveal, midX, SILL_BASE / 2, z, WALL, SILL_BASE, RADIUS * 2);
         const upper = new THREE.Shape();
         upper.absarc(0, 0, RADIUS, 0, Math.PI, false);
         upper.lineTo(-RADIUS, HEIGHT - SPRING);
@@ -204,8 +208,8 @@ export function createShell(): THREE.Group {
             box(iron, frameX, (SILL + SPRING) / 2, z + sign * (RADIUS - .016), .095, SPRING - SILL, .042);
         }
 
-        box(walnut, LEFT - .066, SILL - .026, z, .432, .052, 2.025);
-        box(walnut, LEFT + .092, SILL - .066, z, .063, .028, 1.964);
+        box(walnut, LEFT - .066, SILL - SILL_THICKNESS / 2, z, .432, SILL_THICKNESS, 2.025);
+        box(walnut, LEFT + .092, SILL_BASE - .014, z, .063, .028, 1.964);
         box(iron, frameX, SILL + .024, z, .10, .049, RADIUS * 2);
         box(iron, frameX, SPRING - .009, z, .11, .055, RADIUS * 2);
         box(steel, frameX + .051, SPRING - .025, z, .014, .008, RADIUS * 2);
