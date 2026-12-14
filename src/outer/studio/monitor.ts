@@ -9,6 +9,7 @@ export class Monitor {
     readonly root = document.getElementById('css')!;
     readonly compact = matchMedia('(max-width: 768px), (max-width: 1024px) and (pointer: coarse)');
     private readonly size = new THREE.Vector2();
+    private readonly cover = document.createElement('div');
     private readonly surface = new THREE.Matrix4();
     private readonly webkit = navigator.vendor === 'Apple Computer, Inc.' ||
         CSS.supports('-webkit-touch-callout', 'none');
@@ -22,7 +23,14 @@ export class Monitor {
         frame.id = 'computer-screen';
         frame.className = 'v2-monitor-screen v2-monitor-iframe is-projection-hidden';
         frame.tabIndex = -1;
-        frame.addEventListener('load', () => this.syncLayout());
+        // Keep the coating in the same plane as the live pixels on either
+        // side of the switch from a room preview to an interactive display.
+        this.cover.id = 'monitor-glass';
+        this.cover.setAttribute('aria-hidden','true');
+        frame.addEventListener('load', () => {
+            this.syncLayout();
+            frame.contentDocument?.body.appendChild(this.cover);
+        });
         this.root.classList.add('is-projected-monitor');
         this.resize();
     }
@@ -40,6 +48,13 @@ export class Monitor {
 
     private syncLayout() {
         this.frame.contentDocument?.documentElement.classList.toggle('in-monitor', this.compact.matches);
+    }
+
+    light(focus: number, evening: number) {
+        // Fine texture should resolve only as the camera approaches the glass.
+        const detail = THREE.MathUtils.smootherstep(focus, .48, 1);
+        this.cover.style.setProperty('--detail', detail.toFixed(3));
+        this.cover.style.setProperty('--dusk', evening.toFixed(3));
     }
 
     project(camera: THREE.PerspectiveCamera) {
@@ -89,6 +104,7 @@ export class Monitor {
 
     enable(active: boolean, expanded: boolean) {
         this.expanded = active && expanded;
+        this.cover.hidden = this.expanded;
         this.root.inert = !active;
         this.root.classList.toggle('is-monitor-interactive', active);
         this.frame.tabIndex = active ? 0 : -1;

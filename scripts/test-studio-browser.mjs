@@ -52,6 +52,10 @@ async function exercise(mobile) {
         await view('computer');
     };
     const reflection = () => page.evaluate(() => Number(getComputedStyle(document.body,'::after').opacity));
+    const glass = page.frameLocator('#computer-screen').locator('#monitor-glass');
+    await glass.waitFor({state:'attached'});
+    const detail = () => glass.evaluate(el => Number(getComputedStyle(el,'::after').opacity));
+    assert.equal(await detail(),0);
     if (!mobile) {
         // The live desktop moves above the reflected window when the camera
         // settles. The light must already be gone before that layer changes.
@@ -70,10 +74,12 @@ async function exercise(mobile) {
         await midReflection();
         await view('computer');
         assert.equal(await reflection(),0);
+        assert(await detail() > 0);
         await page.keyboard.press('Escape');
         await midReflection();
         await view('desk');
         assert.equal(await reflection(),daylight);
+        assert.equal(await detail(),0);
         console.log('Daylight reflection faded on approach, return and interrupted approach.');
     }
 
@@ -159,6 +165,7 @@ async function exercise(mobile) {
             } else if (id === 'photos') {
                 await press(app.locator('.photos-album-button').first());
                 await press(app.locator('.photos-detail-photo-button').first());
+                assert(await glass.evaluate(el => Number(getComputedStyle(el).opacity) < .5));
                 await press(app.locator('.photos-lightbox-nav--next'));
                 await press(app.locator('.photos-lightbox-close'));
                 await press(app.locator('.photos-back-button'));
@@ -177,6 +184,9 @@ async function exercise(mobile) {
         console.log('Framed desktop, bezel exit, app touch targets and window restoration passed.');
     } else await open();
     assert.equal(await reflection(),0);
+    assert(await detail() > 0);
+    assert(await glass.evaluate(el => el.clientWidth === innerWidth && el.clientHeight === innerHeight &&
+        getComputedStyle(el).pointerEvents === 'none' && Number(getComputedStyle(el).opacity) === 1));
     assert(await desktop.evaluate(() => window.jerryCafe === window.parent.jerryCafe &&
         window.jerryCafe.audio === window.parent.jerryCafe.audio));
     const music = desktop.locator('.os-shortcut[data-app="music"]');
@@ -210,8 +220,10 @@ async function exercise(mobile) {
     } else {
         await press(desktop.locator('#expand'));
         await page.locator('body.expanded').waitFor();
+        assert(await glass.isHidden());
         await press(desktop.locator('#expand'));
         await page.locator('body:not(.expanded)').waitFor();
+        assert(await glass.isVisible());
     }
     await press(desktop.locator('[aria-label="Minimize window"]').first());
     await desktop.locator('.os-window-layer.is-active').waitFor({state:'hidden'});

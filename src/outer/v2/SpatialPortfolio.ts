@@ -423,6 +423,7 @@ export default class SpatialPortfolio {
     private syncWindowLight() {
         const sunlight = THREE.MathUtils.lerp(.94, .08, this.lightMix.value);
         this.ui.setWindowLight(sunlight * (1 - this.monitorWeight));
+        this.display.light(this.monitorWeight, this.lightMix.value);
     }
 
     private toggleTime() {
