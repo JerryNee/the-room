@@ -245,6 +245,12 @@
     height: max(36px, 2.25rem);
 }
 
+.os-start-menu kbd {
+    margin-left: auto;
+    font: inherit;
+    color: var(--os-secondary);
+}
+
 .os-start-menu hr {
     border: 0;
     border-top: 1px solid var(--os-stroke);

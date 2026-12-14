@@ -55,6 +55,15 @@ async function exercise(mobile) {
     await view('desk');
     // Deliberately oppose the room lighting in both browser appearances.
     const desktop = await (await display.elementHandle()).contentFrame();
+    const roomMenuAction = async name => {
+        const menu = desktop.locator('.os-start-menu');
+        assert(await menu.isHidden());
+        await press(desktop.getByRole('button',{name:'JianweiOS menu',exact:true}));
+        await menu.waitFor();
+        if (mobile) assert.equal(await menu.getByRole('button',{name:/Expand desktop|Fit to display/}).count(),0);
+        await press(menu.getByRole('button',{name,exact:true}));
+        await menu.waitFor({state:'hidden'});
+    };
     await waitForAppearance(desktop, 'day');
     await page.emulateMedia({ colorScheme: 'light' });
     assert.equal(await page.evaluate(() => window.jerryCafe.audio.src), '');
@@ -128,6 +137,10 @@ async function exercise(mobile) {
         // The live desktop moves above the reflected window when the camera
         // settles. The light must already be gone before that layer changes.
         const daylight = await reflection();
+        const clockInset = () => desktop.locator('.os-toolbar-time').evaluate(el =>
+            innerWidth - el.getBoundingClientRect().right);
+        const inset = await clockInset();
+        assert(inset >= 0 && inset < 32, 'Clock should end the toolbar');
         assert(daylight > .9);
         const midReflection = () => page.waitForFunction(() => {
             const light = Number(getComputedStyle(document.body,'::after').opacity);
@@ -143,6 +156,8 @@ async function exercise(mobile) {
         await view('computer');
         assert.equal(await reflection(),0);
         assert(await edgeLight() > 0);
+        assert.equal(await desktop.getByRole('button',{name:/Expand desktop|Fit to display|Back to room/}).count(),0);
+        assert(Math.abs(await clockInset() - inset) < 1, 'Clock shifted on approach');
         await page.keyboard.press('Escape');
         await midReflection();
         await view('desk');
@@ -312,7 +327,6 @@ async function exercise(mobile) {
     });
     await playback('After the Rain',true);
     if (mobile) {
-        assert.equal(await desktop.locator('#expand').count(),0);
         for (const size of [{width:844,height:390},viewport]) {
             await page.setViewportSize(size);
             await checkGlass(size);
@@ -324,10 +338,10 @@ async function exercise(mobile) {
             await playback('After the Rain',true);
         }
     } else {
-        await press(desktop.locator('#expand'));
+        await roomMenuAction('Expand desktop');
         await page.locator('body.expanded').waitFor();
         assert(await glass.isHidden());
-        await press(desktop.locator('#expand'));
+        await roomMenuAction('Fit to display');
         await page.locator('body:not(.expanded)').waitFor();
         assert(await glass.isVisible());
     }
@@ -354,10 +368,7 @@ async function exercise(mobile) {
     await playback('After the Rain',true);
     await press(desktop.getByRole('button',{name:'Close window',exact:true}));
     await playback('After the Rain',false);
-    if (mobile) {
-        await press(desktop.locator('.os-start-button'));
-        await press(desktop.getByRole('button',{name:'Back to room',exact:true}));
-    } else await press(desktop.locator('.v2-back-button'));
+    await roomMenuAction('Back to room');
     await view('desk');
     await radio();
     await at('Radio');

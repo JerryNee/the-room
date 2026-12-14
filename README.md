@@ -16,7 +16,7 @@ npm i
 npm run dev
 ```
 
-Open `/` to try the room or `/os/` to use the desktop directly. Links such as `/os/#projects` and `/os/#contact` open an app immediately. On a phone, tap the monitor and use the apps directly on its screen. Tap outside the screen or choose **Back to room** in the JianweiOS menu to step away. Your windows stay open. On a computer, use **Room** in the menu bar or press Escape.
+Open `/` to try the room or `/os/` to use the desktop directly. Links such as `/os/#projects` and `/os/#contact` open an app immediately. Click or tap the monitor to use the apps directly on its screen. Click outside the display, press Escape or choose **Back to room** from the JianweiOS menu at the top left. Your windows stay open. On a computer, the same menu offers **Expand desktop** and **Fit to display**.
 
 Inside the studio, pick up a print, flip it with a tap or swipe, or drag it down to put it back. The lamp changes the light. Open the notebook for a sketch and the project index. Tap the radio to listen to *Café Hours*. Turn the large knob for volume and the small knob to tune to another track. Music Disk shares the same playback position. Drag to look around. Release the mouse button to return to the desk. Click the background to leave a close-up or press Tab for keyboard controls.
 

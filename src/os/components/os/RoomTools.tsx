@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import './RoomTools.css';
 
 type RoomState = { active: boolean; compact: boolean; expanded: boolean; effects: boolean };
 
@@ -7,8 +6,7 @@ export function roomCommand(action: 'back' | 'expand' | 'sound') {
     window.parent.postMessage({ type: 'os:room', action }, location.origin);
 }
 
-// Desktop commands live in its own menu bar. They disappear when the screen
-// is being viewed from across the desk or is opened in a standalone tab.
+// Only the focused, embedded desktop can send commands to the room.
 export function useRoom() {
     const [room, setRoom] = useState<RoomState | null>(null);
     useEffect(() => {
@@ -26,24 +24,34 @@ export function useRoom() {
     return room;
 }
 
-export function RoomTools({ expanded }: RoomState) {
-    const title = expanded ? 'Fit to display' : 'Expand desktop';
+// Keep the clock anchored when the camera settles. Room actions are only
+// rendered inside the menu, alongside the other system commands.
+export function RoomTools({ compact, expanded, onDismiss }: RoomState & { onDismiss: () => void }) {
+    const run = (action: 'back' | 'expand') => {
+        onDismiss();
+        roomCommand(action);
+    };
     return (
-        <div className="os-room-tools">
-            <button type="button" id="expand" aria-pressed={expanded} title={title}
-                aria-label={title} onClick={() => roomCommand('expand')}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d={expanded ? 'M9 3v6H3m12-6v6h6m-6 12v-6h6M9 21v-6H3'
-                        : 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6'} />
-                </svg>
-            </button>
-            <button type="button" className="v2-back-button" aria-label="Back to room"
-                title="Back to room (Esc)" onClick={() => roomCommand('back')}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
+        <>
+            <button type="button" onClick={() => run('back')}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+                    strokeLinecap="round" strokeLinejoin="round" width="20" height="20" aria-hidden="true">
                     <path d="M14 5h6v14h-6M13 12H3m5-5-5 5 5 5"/>
                 </svg>
-                <span>Room</span>
+                Back to room
+                {!compact && <kbd aria-hidden="true">Esc</kbd>}
             </button>
-        </div>
+            {!compact && (
+                <button type="button" onClick={() => run('expand')}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+                        strokeLinecap="round" strokeLinejoin="round" width="20" height="20" aria-hidden="true">
+                        <path d={expanded ? 'M9 3v6H3m12-6v6h6m-6 12v-6h6M9 21v-6H3'
+                            : 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6'} />
+                    </svg>
+                    {expanded ? 'Fit to display' : 'Expand desktop'}
+                </button>
+            )}
+            <hr />
+        </>
     );
 }

@@ -37,6 +37,17 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
     const tabs = useRef<HTMLDivElement>(null);
     const initialItem = useRef<'first' | 'last' | null>(null);
 
+    // Clicking the bezel lands outside this document, so the menu's
+    // pointer listener alone cannot dismiss it on the way back to the desk.
+    useEffect(() => {
+        if (!room) setExpanded(false);
+    }, [room]);
+
+    const dismissMenu = () => {
+        setExpanded(false);
+        start.current?.focus({ preventScroll: true });
+    };
+
     const menuKeys = (event: React.KeyboardEvent) => {
         if (event.altKey || event.metaKey || event.ctrlKey) return;
         const { key } = event;
@@ -70,8 +81,7 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
             if (event.key === 'Escape') {
                 event.preventDefault();
                 event.stopPropagation();
-                setExpanded(false);
-                start.current?.focus({ preventScroll: true });
+                dismissMenu();
             }
         };
         document.addEventListener('pointerdown', closeOutside);
@@ -110,16 +120,7 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
                 </button>
                 {expanded && (
                     <div id="os-quick-access" className="os-start-menu" role="group" aria-label="Quick access">
-                        {room?.compact && <button type="button" onClick={() => {
-                            setExpanded(false);
-                            roomCommand('back');
-                        }}>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-                                strokeLinecap="round" strokeLinejoin="round" width="20" height="20" aria-hidden="true">
-                                <path d="M14 5h6v14h-6M13 12H3m5-5-5 5 5 5"/>
-                            </svg>
-                            Back to room
-                        </button>}
+                        {room && <RoomTools {...room} onDismiss={dismissMenu} />}
                         {shortcuts.map(id => (
                             <button key={id} type="button" onClick={() => {
                                 setExpanded(false);
@@ -131,8 +132,8 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
                         ))}
                         <hr />
                         {room && <button type="button" aria-pressed={room.effects} onClick={() => {
+                            dismissMenu();
                             roomCommand('sound');
-                            setExpanded(false);
                         }}>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                                 strokeLinecap="round" width="20" height="20" aria-hidden="true">
@@ -188,7 +189,6 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
                 </a>
             )}
             <Clock />
-            {room && !room.compact && <RoomTools {...room} />}
         </div>
     );
 }
