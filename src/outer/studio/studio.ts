@@ -57,12 +57,6 @@ export function createStudio(scene: THREE.Scene, compact: boolean) {
     const switchCap = root.getObjectByName('LampSwitch')!;
     const enterKey = root.getObjectByName('ReturnKey')!;
     const keyHeight = enterKey.position.y;
-    const plant = root.getObjectByName('Pothos')!;
-    plant.traverse(o => {
-        if (o instanceof THREE.Mesh && o.material.side === THREE.DoubleSide) {
-            o.material.color.multiplyScalar(.69);
-        }
-    });
     const air = atmosphere(root,evening,compact);
     glass.material.uniforms.treeMask = air.canopy;
     for (const mat of materials) air.shade(mat);

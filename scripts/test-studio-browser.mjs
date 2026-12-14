@@ -134,6 +134,16 @@ async function exercise(mobile) {
 
     // Use projected objects, not in-page shortcuts or application commands.
     const held = page.locator('canvas.held-print');
+    if (!mobile) await page.evaluate(() => {
+        const samples = window.printOpacity = [];
+        function sample() {
+            const print = document.querySelector('canvas.held-print');
+            if (print?.hidden && samples.length) return;
+            if (print && !print.hidden) samples.push(Number(getComputedStyle(print).opacity));
+            requestAnimationFrame(sample);
+        }
+        sample();
+    });
     await tap(...(mobile ? [.61,.326] : [.601,.18]));
     await held.waitFor({state:'visible'});
     await page.waitForTimeout(mobile ? 140 : 850);
@@ -142,6 +152,14 @@ async function exercise(mobile) {
     if (mobile) await page.goBack();
     else await tap(.93,.93);
     await held.waitFor({state:'hidden'});
+    if (!mobile) {
+        const samples = await page.evaluate(() => window.printOpacity);
+        const full = samples.indexOf(1);
+        const intermediate = v => v > 0 && v < 1;
+        assert(full > 0 && samples.slice(0,full).some(intermediate), 'Missing pickup light transition');
+        assert(samples.slice(full+1).some(intermediate), 'Missing return light transition');
+        console.log('Mounted and foreground lighting blended on pickup and return.');
+    }
     assert.equal(new URL(page.url()).hash,'');
     await tap(...(mobile ? [.9,.62] : [.804,.81]));
     await at('Notebook');

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { photographs } from './photographs';
+import { aperture, frameTrim, photographs } from './photographs';
 import { finish, plaster, wood } from './materials';
+import { pothosVines } from './foliage';
 
 type Point = [number, number, number];
 const PI = Math.PI;
@@ -269,16 +270,12 @@ function photograph(group: THREE.Group, brass: THREE.Material) {
     frame.name = photo.name;
     frame.rotation.x = -.153;
     frame.position.set(0, .021, .012);
-    box(frame, walnut, [photo.w, photo.h, .023], [0, .177, 0], .005);
+    box(frame, walnut, [photo.w, photo.h, .023], [0, photo.h / 2, 0], .005);
     // A recessed bevel holds the print below the narrow brass sight edge.
     const mount = finish(0xfff7e1, .87);
-    for (const s of [-1, 1]) {
-        box(frame, brass, [.258,.0035,.005], [0,.177+s*.16825,.013], .001);
-        box(frame, brass, [.0035,.333,.005], [s*.12725,.177,.013], .001);
-        box(frame, mount, [.018,.333,.003], [s*.1165,.177,.0126], .001);
-    }
-    box(frame, mount, [.215,.0285,.003], [0,.02475,.0126], .001);
-    box(frame, mount, [.215,.0165,.003], [0,.33525,.0126], .001);
+    frameTrim((material, size, x, y, z) => {
+        box(frame, material === 'brass' ? brass : mount, size, [x, photo.h / 2 + y, z], .001);
+    });
     const image = new THREE.MeshStandardMaterial({ color: 0xfaf7f2, roughness: .44, envMapIntensity: .14 });
     if (typeof document !== 'undefined' && typeof Image !== 'undefined') {
         const map = new THREE.TextureLoader().load(photo.url, texture => {
@@ -288,7 +285,7 @@ function photograph(group: THREE.Group, brass: THREE.Material) {
         map.anisotropy = 4;
         image.map = map;
     }
-    place(frame, new THREE.PlaneGeometry(.217, .29), image, 0, .183, .012);
+    place(frame, new THREE.PlaneGeometry(aperture.w, aperture.h), image, 0, photo.h / 2 + aperture.y, aperture.z);
 }
 
 function pothos(group: THREE.Group) {
@@ -323,71 +320,19 @@ function pothos(group: THREE.Group) {
         for (let i=0; i<uv.count; i++) uv.setY(i,position.getY(i)/.22);
     }
     turned(g, finish(0x382219, .98), [[.109, .196], [0, .198]]);
-    const veins = paint(256, 256, c => {
-        const gradient = c.createLinearGradient(0, 0, 256, 22);
-        gradient.addColorStop(0, '#c3d076');
-        gradient.addColorStop(.43, '#749760');
-        gradient.addColorStop(.5, '#90ba67');
-        gradient.addColorStop(.62, '#8cb169');
-        gradient.addColorStop(1, '#cbd577');
-        c.fillStyle = gradient;
-        c.fillRect(0, 0, 256, 256);
-        c.strokeStyle = '#d4f69e92';
-        c.lineWidth = 2;
-        for (const side of [-1, 1]) {
-            for (let j = 1; j < 9; j++) {
-                c.beginPath();
-                const base = 32 * j + side * 6;
-                c.moveTo(128, base);
-                c.quadraticCurveTo(128 + 75 * side, base - 47, 128 + 130 * side, base - 49);
-                c.stroke();
-            }
-        }
-        c.fillStyle = '#e6fea5ac';
-        c.fillRect(126, 0, 4, 256);
-    });
-    const leaves = [0x739448, 0x54823c, 0x9cab4c].map(color => new THREE.MeshStandardMaterial({
-        map: veins, side: THREE.DoubleSide, color: new THREE.Color(color).multiplyScalar(veins ? 1.28 : 1),
-        roughness: .44, bumpMap: veins, bumpScale: .00019, envMapIntensity: .28,
-    }));
-    const stem = finish(0x607c34, .6);
-    // Rounded shoulders, a raised centre vein and a tapered, recurved tip.
-    function blade(base: THREE.Vector3, angle: number, size: number, slope: number, phase: number) {
-        const leaf = new THREE.PlaneGeometry(1, 1, 8, 14);
-        const p = leaf.getAttribute('position');
-        for (let i = 0; i < p.count; i++) {
-            const a = p.getX(i) * 2, t = p.getY(i) + .5;
-            const shoulder = Math.pow(Math.sin(PI * t), .55) * (1 - .66 * t);
-            const width = a * shoulder;
-            const x = width * .55;
-            const y = Math.sin(PI * t) * .21 - t * t * .29 + Math.abs(width) * .19 +
-                width * .08 * Math.sin(phase + t * 6) + width * width * .035 * Math.sin(phase + 19 * t);
-            const z = t - .26 * width * width;
-            p.setXYZ(i, x * size, y * size, z * size);
-        }
-        leaf.computeVertexNormals();
-        const mesh = place(g, leaf, leaves[phase % 3], base.x, base.y, base.z);
-        mesh.rotation.set(slope, angle, Math.sin(phase * 3) * .49, 'YXZ');
-    }
-    for (let j = 0; j < 15; j++) {
-        const a = j * 2.4;
-        const height = .297 + .25 * (j / 14);
-        const spread = .064 + .075 * Math.cos(1.4 * j) ** 2;
-        const x = Math.sin(a) * spread, z = Math.cos(a) * spread;
-        cord(g, stem, [[x * .32, .193, z * .28], [x * .49, height * .65 + .063, z * .48],
-            [x, height, z]], .0023, 8);
-        const yaw = x < -.04 && height < .43 ? -2.98 : a;
-        blade(new THREE.Vector3(x, height, z), yaw, .145 + .026 * Math.sin(j * .69),
-            .28 - j * .065, j);
-    }
-    const trailing: Point[] = [[.014, .204, .012], [.088, .284, .066], [.19, .229, .105],
-        [.234, .087, .124], [.256, -.07, .124], [.24, -.197, .135]];
-    cord(g, stem, trailing, .0027);
-    const vine = new THREE.CatmullRomCurve3(trailing.map(p => new THREE.Vector3(...p)));
-    for (let i = 0; i < 7; i++) {
-        blade(vine.getPointAt(.2 + .13 * i), i % 2 ? .41 : 2.41, .139 - i * .006,
-            .18 + i * .12, i);
-    }
+    const ivy = pothosVines(g, 772);
+    ivy.crown(18,.197,.325,.143,.166);
+    const runner = ivy.vine([
+        [.014,.196,.012],[.088,.284,.066],[.192,.236,.106],
+        [.233,.097,.135],[.246,-.008,.118],[.23,-.103,.14],[.238,-.162,.136],
+    ]);
+    runner(.21,[.009,.017,.052],[.04,-.47,.91],-.75,.13,1);
+    runner(.33,[.04,.012,-.027],[.86,-.19,.46],-.24,.128,2);
+    runner(.47,[-.02,.018,.034],[-.61,-.68,.26],-.45,.11,0);
+    runner(.593,[.034,.017,.016],[.38,-.88,.22],-.76,.128,1);
+    runner(.744,[.038,.012,.047],[.04,-.92,.22],-1.19,.114,2);
+    runner(.862,[.034,.003,.015],[.35,-.94,.2],.15,.099,0);
+    runner(1,[-.009,.001,.017],[-.19,-.95,.11],-.3,.093,3);
 }
 
 function sketchbook(group: THREE.Group, brass: THREE.Material, ink: THREE.Material) {

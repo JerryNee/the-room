@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { photographs, printCrop } from './photographs';
 import { finish, plaster, wood } from './materials';
+import { pothosVines } from './foliage';
 
 type Surface = THREE.Material;
 const tau = Math.PI * 2;
@@ -411,67 +412,40 @@ function foliage(shelf: THREE.Group, pot: Surface, soil: Surface) {
         [.124,.157],[.125,.169],[.13,.172],[.132,.175],[.132,.185],[.13,.189],
         [.119,.189],[.116,.186],[.113,.16]]);
     mesh(plant, new THREE.CylinderGeometry(.116, .116, .012, 32), soil, 0, .163, 0);
-    const veins = paper(128,256,c => {
-        const pigment = c.createLinearGradient(0,0,128,0);
-        pigment.addColorStop(0,'#eceadd');
-        pigment.addColorStop(.45,'#c4d5ce');
-        pigment.addColorStop(.53,'#efebc1');
-        pigment.addColorStop(1,'#c9dac5');
-        c.fillStyle=pigment;
-        c.fillRect(0,0,128,256);
-        c.strokeStyle='#fffcad94';
-        for(let i=0;i<9;i++) {
-            const y=252-i*28;
-            c.beginPath();
-            c.moveTo(0,y-46);
-            c.quadraticCurveTo(24,y-19,64,y);
-            c.quadraticCurveTo(96,y-14,128,y-51);
-            c.stroke();
-        }
-        c.fillStyle='#fffab6';
-        c.fillRect(63,0,2,256);
-    });
-    const leaves = [0x577846, 0x789644, 0xa2a851, 0x58854f].map(v => {
-        const mat = finish(v, .46).clone();
-        mat.map=veins.map;
-        mat.side = THREE.DoubleSide;
-        return mat;
-    });
-    const rnd = randomSequence();
-    // A strip down each side of the raised midrib lets the leaf roll
-    // asymmetrically and fold into a taper without a flat triangular tip.
-    const shape = new THREE.PlaneGeometry(1,1,6,9);
-    const {position,uv} = shape.attributes;
-    for (let i = 0; i < position.count; i++) {
-        const side=uv.getX(i)*2-1, t=uv.getY(i);
-        const width=.0006+.086*Math.pow(t,.32)*Math.pow(1-t,.88);
-        const x=side*width;
-        const y=.144*t-.42*Math.abs(x)*(1-t);
-        const z=.32*Math.abs(x)-.034*t*t+.12*x*Math.sin(5*t);
-        position.setXYZ(i,x,y,z);
-    }
-    shape.computeVertexNormals();
-    for (let j = 0; j < 12; j++) {
-        const hanging = j < 4;
-        const x = (j % 2 ? 1 : -1) * (.186 + .142 * rnd());
-        const curve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(0,.162,0),
-            new THREE.Vector3(x * .31, .255 + rnd() * .134, .03),
-            new THREE.Vector3(x * .68, .289 + rnd() * .06, hanging ? .21 : -.041),
-            new THREE.Vector3(x, hanging ? -.08 : .216 + rnd() * .175, hanging ? .248 : -.083),
-            new THREE.Vector3(x + .092 * (rnd() - .5), hanging ? -.16 - rnd() * .47 : .237, hanging ? .243 : -.072),
-        ]);
-        mesh(plant, new THREE.TubeGeometry(curve, 15, .0024, 4), finish(0x657139,.6), 0, 0, 0);
-        for (let i = 0; i < 9; i++) {
-            const t = .16 + .84 * i / 8;
-            const pt = curve.getPointAt(t);
-            const petal = mesh(plant, shape, leaves[Math.floor(rnd() * 4)], pt.x, pt.y, pt.z);
-            const offset = i % 2 ? 1 : -1;
-            petal.rotation.set(.25 + rnd()*.97, (rnd() - .5) * 1.9,
-                (hanging && pt.y < .18 ? 2.54 : .91) * offset + rnd() * .41);
-            petal.scale.setScalar(.57 + rnd() * .65);
-        }
-    }
+    const ivy = pothosVines(plant, 4368);
+    ivy.crown(26,.168,.18,.177,.158);
+    // The longer runner follows the empty space beside the camera.
+    const left = ivy.vine([
+        [-.041,.166,.022],[-.116,.256,.101],[-.182,.218,.174],
+        [-.213,.058,.207],[-.198,-.097,.23],[-.173,-.178,.215],
+        [-.185,-.286,.226],[-.166,-.413,.201],[-.19,-.515,.215],[-.176,-.564,.209],
+    ]);
+    left(.18,[-.052,.029,.022],[-.83,-.41,.38],-.46,.147,1);
+    left(.29,[.036,.025,.028],[.31,-.8,.45],.22,.132,0);
+    left(.383,[-.038,.02,.022],[-.52,-.78,.06],-.72,.138,2);
+    left(.473,[.035,.008,.014],[.56,-.74,.11],-.28,.133,1);
+    left(.565,[-.02,.02,.044],[-.42,-.77,.36],-.93,.127,0);
+    left(.657,[.025,.003,.032],[.41,-.91,-.21],-.7,.118,2);
+    left(.796,[-.017,.014,.038],[-.39,-.87,.25],.57,.098,1);
+    left(.877,[.015,.002,.029],[.19,-.95,.11],-.87,.107,0);
+    left(1,[-.024,.002,.031],[-.36,-.7,.31],-.44,.089,3);
+
+    const right = ivy.vine([
+        [.043,.166,.03],[.118,.244,.116],[.204,.17,.183],
+        [.237,-.012,.208],[.218,-.134,.225],[.24,-.265,.226],[.212,-.414,.201],
+    ]);
+    right(.25,[.039,.021,.026],[.7,-.44,.31],-.8,.133,1);
+    right(.39,[-.04,.012,.022],[-.66,-.72,.19],-1.18,.149,0);
+    right(.51,[.023,.005,.032],[.39,-.76,.21],-.31,.126,2);
+    right(.644,[-.018,.015,.026],[-.76,-.61,.39],-.49,.119,1);
+    right(.758,[.036,.008,.024],[.62,-.76,.24],-.87,.102,0);
+    right(.837,[-.01,.01,.028],[-.34,-.79,.3],.43,.119,2);
+    right(1,[.029,-.006,.017],[.43,-.9,.26],-.57,.087,1);
+
+    // Smaller leaves peeking from behind the mature ones at closer nodes.
+    left(.591,[.018,.011,-.002],[.44,-.88,-.19],-.35,.096,1);
+    left(.935,[-.017,.003,.002],[-.59,-.77,-.06],-1.48,.084,2);
+    right(.672,[.021,.024,-.015],[.35,-.92,.24],.22,.101,0);
 }
 
 function shelves(parent: THREE.Group, iron: Surface, brass: Surface) {

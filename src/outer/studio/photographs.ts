@@ -18,3 +18,16 @@ export function printCrop(index: number) {
     const height = 'cropHeight' in photo ? photo.cropHeight : 1;
     return { height, inset: (1 - height) / 2 };
 }
+
+// Both renderers draw these edges during pickup. Keep the aperture, mat
+// and brass measured from the centre of the walnut surround in metres.
+export const aperture = { w: .217, h: .29, y: .006, z: .012 };
+export function frameTrim(add: (material: 'brass' | 'paper', size: [number,number,number], x: number, y: number, z: number) => void) {
+    for (const s of [-1, 1]) {
+        add('brass', [.258,.0035,.005], 0, s*.16825, .013);
+        add('brass', [.0035,.333,.005], s*.12725, 0, .013);
+        add('paper', [.018,.333,.003], s*.1165, 0, .0126);
+    }
+    add('paper', [.215,.0285,.003], 0, -.15225, .0126);
+    add('paper', [.215,.0165,.003], 0, .15825, .0126);
+}

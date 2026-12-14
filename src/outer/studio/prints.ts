@@ -4,11 +4,13 @@ import { photographs } from './photographs';
 import type { createStudio } from './studio';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const { clamp, lerp } = T.MathUtils;
+const { clamp, lerp, smootherstep } = T.MathUtils;
+const handoff = .36;
 
 interface Mount {
     part: T.Object3D;
     clip: T.Object3D;
+    toMount: T.Matrix4;
     center: T.Vector3;
     angle: number;
     model?: ReturnType<typeof keepsake>;
@@ -18,6 +20,9 @@ interface Held {
     card: ReturnType<typeof keepsake>;
     origin: T.Vector3;
     direction: T.Quaternion;
+    restWorld: T.Matrix4;
+    parentInverse: T.Matrix4;
+    fromCenter: T.Matrix4;
     start: number;
     from: number;
     goal: number;
@@ -26,6 +31,32 @@ interface Held {
     target: number;
     dragBase?: number;
     tilt: T.Vector2;
+}
+
+// Keep the window pattern attached to the paper as it fades. Sampling at the
+// moving position would sweep several window bars over it in a few frames.
+// Project the real pose first, then use the mount for shadow and bounce light.
+function mountLighting(part: T.Object3D) {
+    const toMount = new T.Matrix4();
+    part.traverse(mesh => {
+        if (!(mesh instanceof T.Mesh && mesh.material instanceof T.MeshStandardMaterial)) return;
+        const surface = mesh.material;
+        // Brass and walnut also occur on fixed furniture. Isolate the uniform.
+        mesh.material = surface.clone();
+        mesh.material.onBeforeCompile = (shader: T.Shader, renderer: T.WebGLRenderer) => {
+            surface.onBeforeCompile(shader, renderer);
+            shader.uniforms.toMount = { value: toMount };
+            shader.vertexShader = 'uniform mat4 toMount;\n' + shader.vertexShader.replace(
+                '#include <worldpos_vertex>', `
+                #include <worldpos_vertex>
+                #ifdef USE_SHADOWMAP
+                    worldPosition = toMount * worldPosition;
+                    vViewPosition = -(viewMatrix * worldPosition).xyz;
+                #endif`,
+            );
+        };
+    });
+    return toMount;
 }
 
 // A transparent foreground lets the print stay sharp while the room and
@@ -50,10 +81,11 @@ export class Prints {
         private renderer: T.WebGLRenderer,
     ) {
         this.layers = [renderer.domElement, document.getElementById('css')!];
-        this.mounts = photographs.map(({ name }) => {
+        this.mounts = photographs.map(({ name, h }) => {
             const clip = studio.root.getObjectByName(name)!;
             const part = clip.getObjectByName('Souvenir') ?? clip;
-            return { part, clip, angle: clip.rotation.x, center: new T.Vector3(0, clip === part ? 0.177 : 0, 0) };
+            const center = new T.Vector3(0, clip === part ? h / 2 : 0, 0);
+            return { part, clip, angle: clip.rotation.x, center, toMount: mountLighting(part) };
         });
         this.hand.add(this.key, this.soft, this.sky);
     }
@@ -123,6 +155,9 @@ export class Prints {
             card,
             origin: c.part.localToWorld(c.center.clone()),
             direction: c.part.getWorldQuaternion(new T.Quaternion()),
+            restWorld: c.part.matrixWorld.clone(),
+            parentInverse: c.part.parent!.matrixWorld.clone().invert(),
+            fromCenter: new T.Matrix4().makeTranslation(-c.center.x, -c.center.y, -c.center.z),
             start: performance.now(),
             from: 0,
             goal: 1,
@@ -131,9 +166,9 @@ export class Prints {
             target: 0,
             tilt: new T.Vector2(),
         };
-        c.part.visible = false;
+        c.part.matrixAutoUpdate = false;
+        this.front!.domElement.style.opacity = '0';
         this.front!.domElement.hidden = false;
-        this.renderer.shadowMap.needsUpdate = true;
         this.lean.set(0, 0);
         this.resize();
     }
@@ -152,7 +187,11 @@ export class Prints {
     private restore() {
         if (!this.held) return;
         this.hand.remove(this.held.card.g);
-        this.mounts[this.held.index].part.visible = true;
+        const { part, toMount } = this.mounts[this.held.index];
+        toMount.identity();
+        part.matrixAutoUpdate = true;
+        part.updateMatrix();
+        part.visible = true;
         this.held = undefined;
         this.front!.domElement.hidden = true;
         this.front!.setDrawingBufferSize(1, 1, 1);
@@ -207,13 +246,14 @@ export class Prints {
             card = a.card,
             cam = this.camera;
         const f = reduced.matches ? 1 : clamp((time - a.start) / (a.goal ? 715 : 605), 0, 1);
+        const previous = a.lift;
         const k = (a.lift = lerp(a.from, a.goal, f * f * f * (f * (f * 6 - 15) + 10)));
         if (!a.goal && f === 1) {
             this.restore();
             return;
         }
         if (
-            f === 1 &&
+            previous === a.goal && f === 1 &&
             !this.needsRender &&
             a.tilt.distanceToSquared(this.lean) < 0.000001 &&
             Math.abs(a.turn - a.target) < 0.0002
@@ -252,16 +292,38 @@ export class Prints {
         );
         card.g.quaternion.copy(a.direction).slerp(cam.quaternion.clone().multiply(rot), k);
         card.g.rotateY(a.turn * k);
-        card.bow(k * (0.54 + 0.49 * Math.sin(Math.abs(a.turn)) + 0.24 * a.tilt.x));
+        // The mounted geometry stays in the lit room through the first part
+        // of the trip. Both renderers use the same pose until the sharp
+        // foreground has taken over. Reverse the blend on an interrupted lift.
+        const { part, toMount } = this.mounts[a.index];
+        // Spread the light change across the slow start of the eased motion.
+        const mix = smootherstep(Math.sqrt(k / handoff), .12, 1);
+        if (mix < 1 || part.visible) {
+            part.visible = mix < 1;
+            if (part.visible) {
+                card.g.updateMatrix();
+                part.matrix.copy(a.parentInverse).multiply(card.g.matrix).multiply(a.fromCenter);
+                part.updateMatrixWorld(true);
+                toMount.copy(part.matrixWorld).invert().premultiply(a.restWorld);
+            }
+            this.renderer.shadowMap.needsUpdate = true;
+            this.needsRender = true;
+        }
+        this.front!.domElement.style.opacity = String(mix);
+        const focus = clamp((k - handoff) / (1 - handoff), 0, 1);
+        card.bow(focus * (0.54 + 0.49 * Math.sin(Math.abs(a.turn)) + 0.24 * a.tilt.x));
         this.key.position.set(-0.82, 0.84, 1.34).applyQuaternion(cam.quaternion);
         this.soft.position.set(0.94, -0.22, 0.89).applyQuaternion(cam.quaternion);
         this.front!.render(this.hand, cam);
-        const blur = Math.round(k * k * (3 - 2 * k) * Math.min(10, innerWidth * 0.011) * 10) / 10;
+        // A cold foreground can spend several frames uploading the original.
+        if (a.goal && previous === 0 && !reduced.matches) a.start += Math.max(0, performance.now() - Math.max(time, a.start) - 16);
+        // Scaling the background during the blend would double the edges.
+        const blur = Math.round(focus * focus * (3 - 2 * focus) * Math.min(10, innerWidth * 0.011) * 10) / 10;
         if (this.blur !== blur) {
             this.blur = blur;
             for (const el of this.layers) {
-                el.style.filter = 'blur(' + blur + 'px) brightness(' + (1 - 0.249 * k) + ')';
-                el.style.transform = 'scale(' + (1 + k * 0.048) + ')';
+                el.style.filter = 'blur(' + blur + 'px) brightness(' + (1 - 0.249 * focus) + ')';
+                el.style.transform = 'scale(' + (1 + focus * 0.048) + ')';
             }
         }
     }

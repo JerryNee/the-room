@@ -90,6 +90,7 @@ export function atmosphere(root: THREE.Group, evening: {value:number}, compact: 
         float mottling = texture2D(treeMask,(win + vec2(6.72,.18)) / vec2(7.6,4.85) + .002*breeze).r;
         directLight.color *= (.32+.68*mottling) * (1.-.43*smoothstep(1.1,3.4,wp.x));`);
     function shade(mat: THREE.MeshStandardMaterial) {
+        if (mat.name === 'PothosLeaf') mat.defines = {...mat.defines, POTHOS_LEAF: 1};
         mat.onBeforeCompile = shader => {
             Object.assign(shader.uniforms, uniforms);
             shader.fragmentShader = `
@@ -124,6 +125,14 @@ export function atmosphere(root: THREE.Group, evening: {value:number}, compact: 
                     // Soft return off the pale wall reaches the front of the
                     // bookcase. Keep recesses dark and paper edges distinct.
                     vec3 n = inverseTransformDirection(normal,viewMatrix);
+                    #ifdef POTHOS_LEAF
+                        // Broad transmitted light from the west bays. Keep the
+                        // underside a little warmer and let the vein relief show.
+                        float backlit = smoothstep(-.12,.94,dot(-n,vec3(-.82,.39,.41)));
+                        vec3 through = diffuseColor.rgb * vec3(.26,.32,.095);
+                        reflectedLight.indirectDiffuse += through*(.13+.87*backlit)*(1.-.92*uDusk);
+                        if (!gl_FrontFacing) reflectedLight.directSpecular *= .34;
+                    #endif
                     float front = .32 + .68*max(0.,dot(n,vec3(-.56,.27,.78)));
                     vec3 fill = mix(vec3(.15,.118,.084),vec3(.121,.089,.075),uDusk);
                     reflectedLight.indirectDiffuse += shelf * diffuseColor.rgb * fill * front;

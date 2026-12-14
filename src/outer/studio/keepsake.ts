@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { paperBack } from './paper';
-import { photographs, printCrop } from './photographs';
+import { aperture, frameTrim, photographs, printCrop } from './photographs';
 import { wood } from './materials';
 
 function add(parent: T.Group, geo: T.BufferGeometry, mat: T.Material, x: number, y: number, z: number) {
@@ -40,7 +40,7 @@ export function keepsake(i: number, part: T.Object3D) {
         framed = i === 3;
     const w = item.w,
         h = item.h,
-        d = framed ? 0.023 : 0.0023;
+        d = framed ? 0.023 : 0.004;
     // The room already decoded the original. Reuse its pixels even if the
     // pinned version uses a small canvas for the distant shot.
     const image = part.userData.original ? canvasTex(part.userData.original) : new T.TextureLoader().load(item.url);
@@ -78,10 +78,11 @@ export function keepsake(i: number, part: T.Object3D) {
             specular: 0x191008,
             shininess: 35,
         });
-        add(g, new RoundedBoxGeometry(w, h, d, 3, 0.003), walnut, 0, 0, 0);
-        add(g, new RoundedBoxGeometry(w - 0.014, h - 0.014, 0.0034, 2, 0.0014), gold, 0, 0, d / 2);
-        plane(w - 0.021, h - 0.021, 0, d / 2 + 0.00183, paper);
-        plane(0.216, 0.288, 0.006, d / 2 + 0.0022, face);
+        add(g, new RoundedBoxGeometry(w, h, d, 2, .005), walnut, 0, 0, 0);
+        frameTrim((material, size, x, y, z) => {
+            add(g, new RoundedBoxGeometry(...size, 1, .001), material === 'brass' ? gold : paper, x, y, z);
+        });
+        plane(aperture.w, aperture.h, aperture.y, aperture.z, face);
         plane(bw, bh, 0, -d / 2 - 0.0005, rear, true);
         for (let sign of [-1, 1])
             for (let yy of [-0.106, 0.106]) {
@@ -106,7 +107,7 @@ export function keepsake(i: number, part: T.Object3D) {
     } else {
         pieces.push(add(g, new T.BoxGeometry(w, h, d, 28, 14, 1), edge, 0, 0, 0));
         pieces.push(plane(w, h, 0, d / 2 + 0.00008, paper));
-        pieces.push(plane(w - 0.034, h - 0.068, 0.017, d / 2 + 0.00018, face));
+        pieces.push(plane(w - 0.034, h - 0.068, 0.017, d / 2 + 0.0006, face));
         pieces.push(plane(w, h, 0, -d / 2 - 0.00008, rear, true));
         const c = document.createElement('canvas');
         c.width = 1200;
