@@ -20,6 +20,7 @@ const localTime = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Chicago',
     hour: 'numeric',
     minute: '2-digit',
+    timeZoneName: 'short',
 });
 
 export function startClock() {
@@ -56,6 +57,7 @@ export class RoomChrome {
     readonly sound = el<HTMLButtonElement>('#sound');
     readonly light = el<HTMLButtonElement>('#light');
     readonly keys = el('#room-keys');
+    private returnLabel?: string;
 
     constructor() {
         document.body.classList.add('spatial');
@@ -76,21 +78,30 @@ export class RoomChrome {
     }
 
     // Keyboard-only equivalents. The focused action is the only visible one.
-    controls(actions: Record<string, () => void>) {
+    controls(actions: Record<string, () => void>, desk = false) {
         const buttons = Object.entries(actions).map(([label, action]) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.textContent = label;
-            button.onclick = () => {
-                this.stage.focus({preventScroll:true});
+            button.onclick = event => {
                 action();
+                // Keep repeatable controls (volume, light, flip) focused.
+                // Remember the caller only when it opens another view.
+                if (desk && event.detail === 0 && (this.keys.inert || !button.isConnected)) {
+                    this.returnLabel = label;
+                }
             };
             return button;
         });
         this.keys.replaceChildren(...buttons);
+        if (desk && this.returnLabel) {
+            buttons.find(button => button.textContent === this.returnLabel)?.focus({preventScroll:true});
+            this.returnLabel = undefined;
+        }
     }
 
     setEntering(waiting: boolean) {
+        if (waiting && this.enter.getAttribute('aria-busy') !== 'true') this.announce('Preparing the room…');
         this.enter.setAttribute('aria-busy', String(waiting));
         el('#enter span').textContent = waiting ? 'Preparing…' : 'Enter room';
     }

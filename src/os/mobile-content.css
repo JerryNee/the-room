@@ -74,7 +74,12 @@
 }
 
 /* The game may be in a small floating window on a wide desktop. */
-.wordle-page { container: board / size; }
+.wordle-page {
+    container: board / size;
+    color-scheme: light;
+    background: white;
+    color: #1c1d20;
+}
 .wordle-game__header h2 { letter-spacing: -.035em; }
 .wordle-game .wordle-key {
     border-radius: 8px;

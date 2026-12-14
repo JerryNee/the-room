@@ -58,7 +58,7 @@
 .photos-library-tools {
     align-items: center;
     display: flex;
-    flex-shrink: 0;
+    min-width: 0;
     flex-wrap: wrap;
     gap: 10px;
     justify-content: flex-end;
@@ -75,25 +75,27 @@
 .photos-sort-control {
     align-items: center;
     background: var(--tint);
-    border: 1px solid rgb(23 33 35 / 0.1);
-    border-radius: 9px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
     display: inline-flex;
     gap: 1px;
     padding: 2px;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 .photos-sort-button {
     appearance: none;
     background: transparent;
     border: 0;
-    border-radius: 7px;
-    color: #52606d;
+    border-radius: 9px;
+    color: var(--photos-secondary);
     cursor: pointer;
     font: inherit;
-    font-size: 0.75rem;
-    font-weight: 650;
+    font-size: .8125rem;
+    font-weight: 520;
     line-height: 1;
-    min-height: 28px;
+    min-height: 32px;
     padding: 6px 9px;
     transition:
         background-color 140ms ease-out,
@@ -102,18 +104,21 @@
 }
 
 .photos-sort-button[aria-pressed='true'] {
-    background: #ffffff;
-    box-shadow: 0 1px 3px rgb(23 33 35 / 0.18);
+    background: var(--paper);
+    box-shadow: 0 1px 4px #0002, inset 0 0 0 1px var(--rule);
+    font-weight: 660;
     color: var(--photos-ink);
 }
 
-.photos-sort-button:hover:not([aria-pressed='true']) {
-    background: rgb(255 255 255 / 0.56);
-    color: #2f3b45;
+@media (hover: hover) {
+    .photos-sort-button:hover:not([aria-pressed='true']) {
+        color: var(--ink);
+    }
 }
 
 .photos-sort-button:active {
     transform: scale(0.97);
+    background: var(--os-hover);
 }
 
 .photos-sort-button:focus {
@@ -137,7 +142,7 @@
     appearance: none;
     background: transparent;
     border: 0;
-    border-radius: 9px;
+    border-radius: 12px;
     color: inherit;
     cursor: pointer;
     display: flex;
@@ -151,8 +156,8 @@
 .photos-album-cover {
     position: relative;
     background: var(--tint);
-    border: 1px solid rgb(23 33 35 / 0.1);
-    border-radius: 9px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
     box-sizing: border-box;
     display: block;
     overflow: hidden;
@@ -181,7 +186,8 @@
     border-radius: 6px;
     color: white;
     background: rgb(16 24 22 / .72);
-    font: 500 12px/1 var(--mono);
+    font: 600 .75rem/1 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
 }
 
 .photos-album-title {
@@ -240,8 +246,8 @@
 .photos-back-button {
     align-items: center;
     appearance: none;
-    background: rgb(255 255 255 / 0.72);
-    border: 1px solid rgb(23 33 35 / 0.12);
+    background: var(--tint);
+    border: 1px solid var(--rule);
     border-radius: 8px;
     color: var(--teal);
     cursor: pointer;
@@ -265,7 +271,7 @@
 }
 
 .photos-back-button:hover {
-    background: #ffffff;
+    background: var(--os-selection);
 }
 
 .photos-back-button:active {
@@ -334,7 +340,7 @@
 .photos-detail-photo-button {
     appearance: none;
     background: var(--tint);
-    border: 1px solid rgb(23 33 35 / 0.1);
+    border: 1px solid var(--rule);
     border-radius: 8px;
     box-sizing: border-box;
     cursor: zoom-in;
@@ -391,9 +397,10 @@
 }
 
 .photos-story {
-    border-left: 1px solid rgb(23 33 35 / 0.1);
+    border-left: 1px solid var(--rule);
     display: block;
     padding: 4px 8px 24px 26px;
+    -webkit-user-select: text;
     user-select: text;
 }
 
@@ -420,12 +427,13 @@
 }
 
 .photos-story-copy p {
-    color: #25313b;
+    color: var(--ink);
     font-size: 1rem;
     line-height: 1.65;
     margin: 0;
     overflow-wrap: anywhere;
     text-wrap: pretty;
+    -webkit-user-select: text;
     user-select: text;
 }
 
@@ -655,7 +663,7 @@
 
     .photos-story {
         border-left: 0;
-        border-top: 1px solid rgb(23 33 35 / 0.1);
+        border-top: 1px solid var(--rule);
         margin-top: 24px;
         padding: 28px 0 36px;
     }
@@ -708,10 +716,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .photos-app .photos-view :is(button, img):is(:active, :hover),
+    .photos-app .photos-view button:is(:active, :hover) img,
+    .photos-app .photos-lightbox button:active {
+        transform: none;
+    }
+
     .photos-view {
         animation: none;
     }
 
+    .photos-filmstrip button,
     .photos-album-cover img,
     .photos-back-button,
     .photos-detail-photo-button img,
@@ -772,7 +787,7 @@ html.in-monitor .photos-library-header h2,
 html.in-monitor .photos-story h2 {
     font-size: 19px;
 }
-html.in-monitor .photos-sort-button { min-height: 34px; }
+html.in-monitor .photos-sort-button { min-height: 44px; padding-inline: 10px; }
 html.in-monitor .photos-album-list {
     flex: none;
     grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
@@ -787,15 +802,15 @@ html.in-monitor .photos-cover-count {
 html.in-monitor .photos-album-title { font-size: 14px; margin-top: 6px; }
 html.in-monitor .photos-album-meta { font-size: 12px; }
 @container albums (max-height: 230px) {
-    html.in-monitor .photos-album-cover img { height: calc(100cqh - 86px); }
+    html.in-monitor .photos-album-cover img { height: max(60px, 100cqh - 99px); }
 }
 html.in-monitor .photos-detail {
     padding: 4px 10px 0;
     gap: 4px;
 }
 html.in-monitor .photos-detail-toolbar,
-html.in-monitor .photos-back-button { min-height: 38px; }
-html.in-monitor .photos-story-copy p { font-size: 14px; line-height: 1.5; }
+html.in-monitor .photos-back-button { min-height: 44px; }
+html.in-monitor .photos-story-copy p { font-size: .9375rem; line-height: 1.5; }
 html.in-monitor .photos-story-heading { margin-bottom: 12px; }
 html.in-monitor .photos-story-meta { margin-top: 4px; }
 
@@ -848,7 +863,7 @@ html.in-monitor .photos-story-meta { margin-top: 4px; }
     }
     html.in-monitor .photos-lightbox-close,
     html.in-monitor .photos-lightbox-nav {
-        background: #11151899;
+        background: #111518c9;
         height: 44px;
         width: 44px;
         pointer-events: auto;
@@ -857,4 +872,14 @@ html.in-monitor .photos-story-meta { margin-top: 4px; }
     html.in-monitor .photos-lightbox-nav--previous { justify-self: start; }
     html.in-monitor .photos-lightbox-nav--next { justify-self: end; }
     html.in-monitor .photos-filmstrip { padding-block: 4px; }
+}
+
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .photos-cover-count,
+    html.in-monitor .photos-lightbox-meta span,
+    html.in-monitor .photos-lightbox-close,
+    html.in-monitor .photos-lightbox-nav {
+        background: #111518;
+    }
 }

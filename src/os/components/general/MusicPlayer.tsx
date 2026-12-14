@@ -62,7 +62,7 @@ export default function MusicPlayer({ album }: { album: string }) {
                         />
                         <span>{formatTime(duration || track.seconds)}</span>
                     </div>
-                    <div className="record-controls">
+                    <div className="record-controls" role="group" aria-label="Playback controls">
                         <button type="button" aria-label={volumeAction} title={volumeAction} onClick={toggleMute}>
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M3 9h4l5-4v14l-5-4H3z" />
@@ -124,9 +124,16 @@ export default function MusicPlayer({ album }: { album: string }) {
                         <button
                             type="button"
                             aria-current={i === index ? 'true' : undefined}
+                            aria-label={`${i === index && playing ? 'Pause' : 'Play'} ${item.title}, ${item.kind}, ${formatTime(item.seconds)}`}
                             onClick={() => i === index ? cafe.toggle() : cafe.select(i)}
                         >
-                            <span aria-hidden="true">{i === index && playing ? 'Ⅱ' : '0' + (i + 1)}</span>
+                            <span aria-hidden="true">
+                                {i === index ? (
+                                    <svg viewBox="0 0 16 16">
+                                        <path d={playing ? 'M3 2h4v12H3zm6 0h4v12H9z' : 'M3 1v14l11-7z'} />
+                                    </svg>
+                                ) : '0' + (i + 1)}
+                            </span>
                             {item.title}
                             <small>{item.kind}</small>
                             <time>{formatTime(item.seconds)}</time>

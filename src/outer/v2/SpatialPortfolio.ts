@@ -15,6 +15,12 @@ import { RoomSound } from '../studio/sound';
 import { createStudio } from '../studio/studio';
 
 const stops = ['Desk','Coffee','Windows','Photo wall','Bookshelf','Workbench','Radio','Notebook'];
+const photoDescriptions = {
+    Uji: 'A vermilion torii gate amid deep green foliage.',
+    WinterPark: 'A snowboarder in black resting in the snow.',
+    Sapporo: 'Friends in yukata watching fireworks from a grassy slope.',
+    DeskFrame: 'The curved Apple Park facade above a field of white flowers.',
+};
 const clamp = THREE.MathUtils.clamp;
 type View = 'entry' | 'entering' | 'desk' | 'moving' | 'computer';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -90,7 +96,10 @@ export default class SpatialPortfolio {
             if (next === station) return;
             station = next;
             if (playing) this.hasPlayed = true;
-            if (this.state === 'desk') this.refreshRadio();
+            if (this.state === 'desk') {
+                this.refreshRadio();
+                if (this.view === 6 && !this.prints.active) this.ui.announce(this.radioStatus());
+            }
         });
         const generator = new THREE.PMREMGenerator(r);
         const environment = new RoomEnvironment();
@@ -208,6 +217,12 @@ export default class SpatialPortfolio {
         this.radioUntil = performance.now() + 340;
     }
 
+    private radioStatus() {
+        const {playing, title, muted, level} = this.player;
+        const volume = muted ? 'Muted' : 'Volume ' + Math.round(level * 100) + '%';
+        return 'Radio. ' + title + (playing ? ' playing. ' : ' paused. ') + volume + '.';
+    }
+
     private controls() {
         const leave = () => this.leaveDetail();
         if (this.prints.active) {
@@ -234,7 +249,7 @@ export default class SpatialPortfolio {
             stops.forEach((label,i) => { if (i && i!==6) actions['Look closer · '+label] = () => this.inspect(i); });
             actions['Toggle room sounds'] = () => this.toggleSound();
             if (this.orbiting) actions['Return to desk'] = leave;
-            this.ui.controls(actions);
+            this.ui.controls(actions, true);
         }
     }
 
@@ -251,7 +266,8 @@ export default class SpatialPortfolio {
             if (remember) history.pushState({roomView:this.view, roomPrint:hit},'');
             this.controls();
             const photo = photographs[hit];
-            this.ui.announce(photo.place + ', ' + photo.date + '. Enter to turn over. Escape to return.');
+            this.ui.announce(photo.place + ', ' + photo.date + '. ' + photoDescriptions[photo.name] +
+                ' Enter to turn over. Escape to return.');
             this.dirty = true;
             return;
         }
@@ -351,7 +367,10 @@ export default class SpatialPortfolio {
                 else this.back();
                 return;
             }
-            if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) return;
+            // Native activation belongs to the focused control. Room shortcuts
+            // remain available after tabbing between objects.
+            if ((event.key === 'Enter' || event.key === ' ') &&
+                (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement)) return;
             if (this.state === 'entry' && (event.key === 'Enter' || event.key === ' ')) this.enter();
             if (this.state !== 'desk') return;
             const key = event.key.toLowerCase();
@@ -512,6 +531,7 @@ export default class SpatialPortfolio {
         this.ui.setEntering(false);
         this.ui.setView('desk');
         this.controls();
+        this.ui.announce('Desk. Tab to explore the room.');
     }
 
     private transition(destination: () => CameraPose, weight: number, ms: number,
@@ -552,7 +572,8 @@ export default class SpatialPortfolio {
             this.state = 'desk';
             this.ui.keys.inert = false;
             this.controls();
-            this.ui.announce(stops[index]+(index ? '. Escape to return.' : ''));
+            this.ui.announce(index === 6 ? this.radioStatus() + ' Escape to return.' :
+                stops[index]+(index ? '. Escape to return.' : ''));
         },arc);
     }
 
@@ -663,7 +684,10 @@ export default class SpatialPortfolio {
         if (this.ready && this.state !== 'computer') {
             const holding = this.prints.active;
             if (this.prints.update(time,dt,this.lightMix.value)) this.dirty = true;
-            if (holding && !this.prints.active) this.controls();
+            if (holding && !this.prints.active) {
+                this.controls();
+                this.ui.announce(stops[this.view] + '. Photograph returned.');
+            }
             const journal = this.journal.update(time);
             if (journal || this.journalMoving) {
                 this.dirty = true;

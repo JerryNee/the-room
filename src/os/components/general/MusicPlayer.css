@@ -1,8 +1,6 @@
 .record-player {
-    --ink: #203732;
-    --tint: #e7eee8;
-    --rule: #dedfd6;
-    --teal: #1b695b;
+    --tint: var(--os-selection);
+    --track: color-mix(in srgb, var(--muted) 60%, var(--paper));
     color: var(--ink);
     box-sizing: border-box;
     flex-shrink: 0;
@@ -68,6 +66,7 @@
 }
 
 .record-vinyl strong { font: italic 12px/1.2 Georgia, serif; }
+.record-vinyl:active { filter: brightness(.82); }
 .record-vinyl[data-playing="true"] span { animation-play-state: running; }
 
 .record-arm {
@@ -84,7 +83,7 @@
 
 .record-now { flex-direction: column; min-width: 0; }
 .record-now h2 { margin: 4px 0; font: 500 clamp(26px, 5.4cqw, 40px)/1.15 Georgia, serif; letter-spacing: -.035em; }
-.record-timeline { gap: 12px; align-items: center; font: 12px/1.4 var(--mono); }
+.record-timeline { gap: 12px; align-items: center; color: var(--muted); font: 500 .75rem/1.4 system-ui; font-variant-numeric: tabular-nums; }
 .record-player input[type="range"] {
     appearance: none;
     flex: 1;
@@ -95,20 +94,20 @@
     border: 0;
     border-radius: 0;
     box-shadow: none;
-    background: linear-gradient(to right, var(--teal) var(--played), #d6dcd7 var(--played)) center / 100% 3px no-repeat;
+    background: linear-gradient(to right, var(--teal) var(--played), var(--track) var(--played)) center / 100% 4px no-repeat;
     cursor: pointer;
     touch-action: pan-y;
 }
 .record-player input[type="range"]::-webkit-slider-thumb {
     appearance: none;
-    width: 12px;
-    height: 12px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
     background: var(--teal);
 }
 .record-player input[type="range"]::-moz-range-thumb {
-    width: 12px;
-    height: 12px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
     border: none;
     background: var(--teal);
@@ -118,7 +117,7 @@
 .record-controls input.record-level {
     flex: 1 1 68px;
     max-width: 94px;
-    margin-left: -6px;
+    margin-left: 0;
 }
 .record-controls button {
     flex-shrink: 0;
@@ -132,8 +131,8 @@
 
 .record-controls button:hover { background: var(--tint); }
 .record-controls button:active { transform: scale(.92); }
-.record-controls .record-play { background: var(--ink); color: white; }
-.record-controls .record-play:hover { background: var(--teal); }
+.record-controls .record-play { background: var(--teal); color: var(--paper); }
+.record-controls .record-play:hover { background: var(--ink); }
 .record-controls svg { width: 23px; height: 23px; fill: currentColor; }
 .record-controls [data-repeat] { color: var(--teal); position: relative; }
 .record-controls [data-repeat="off"] { color: var(--muted); }
@@ -149,14 +148,14 @@
 
 .record-now .record-unmute {
     align-self: center;
-    color: #805021;
+    color: var(--teal);
     font: 550 13px/1.3 system-ui, sans-serif;
     min-height: 36px;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
-.record-player [role="alert"] { color: #993e2c; margin-top: 12px; }
+.record-player [role="alert"] { color: var(--os-danger); margin-top: 12px; }
 .record-player ol { margin: 20px 0 0; padding: 0; list-style: none; }
 .record-player li { margin: 0; border-top: 1px solid var(--rule); }
 
@@ -172,9 +171,11 @@
     transition: background-color .15s;
 }
 
-.record-player li button[aria-current],
-.record-player li button:hover { background: var(--tint); color: var(--teal); }
+.record-player li button:hover { background: var(--os-surface); }
+.record-player li button[aria-current] { background: var(--tint); color: var(--teal); }
+.record-player li button:active, .record-controls button:active { background: var(--ink); color: var(--paper); }
 .record-player li span { flex: 0 0 2ch; font: 13px var(--mono); }
+.record-player li svg { display: block; width: 14px; height: 14px; fill: currentColor; }
 .record-player li small { margin-left: auto; color: var(--muted); font-weight: 400; text-align: right; }
 .record-player time { font: 12px var(--mono); }
 @container file (max-width: 620px) {
@@ -218,13 +219,24 @@
 
 @media (prefers-reduced-motion: reduce) {
     .record-vinyl span { animation: none; }
+    .record-arm, .record-controls button { transition: none; }
+    .record-controls button:active { transform: none; }
+}
+
+@media (pointer: coarse) {
+    .record-player input[type="range"], .record-now .record-unmute { min-height: 44px; }
+}
+
+@media (forced-colors: active) {
+    .record-player input[type="range"] { appearance: auto; }
+    .record-player li button[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
 /* Keep the platter, seek bar and all transport controls above the queue
    when the whole desktop is inside the phone's landscape monitor. */
 @container file (max-width: 619px) {
     html.in-monitor .record-player {
-        padding: clamp(6px, 5cqh, 16px) 10px;
+        padding: clamp(4px, 100cqh - 145px, 16px) 10px;
     }
     html.in-monitor .record-deck {
         display: grid;
@@ -256,8 +268,14 @@
     html.in-monitor .record-player ol { margin-top: 10px; }
 }
 
+/* Keep the controls in reach on the shortest framed displays. The album
+   stays available as the accessible name of the track list. */
+@container file (max-width: 619px) and (max-height: 146px) {
+    html.in-monitor .record-now .file-caption { display: none; }
+    html.in-monitor .record-player .record-vinyl { width: 21cqw; }
+}
+
 html.in-monitor .record-player input[type="range"] {
-    background-size: 100% 4px;
     touch-action: none;
 }
 html.in-monitor .record-player input[type="range"]::-webkit-slider-thumb {

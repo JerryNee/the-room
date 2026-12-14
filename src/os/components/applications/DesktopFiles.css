@@ -1,10 +1,10 @@
 .desktop-file-page {
-    --paper: #fcfbf8;
-    --ink: #1b2928;
-    --muted: #5e696a;
-    --tint: #edf2ef;
-    --rule: #dee5e1;
-    --teal: #126c63;
+    --paper: var(--os-paper);
+    --ink: var(--os-ink);
+    --muted: var(--os-secondary);
+    --tint: var(--os-surface);
+    --rule: var(--os-separator);
+    --teal: var(--os-accent);
     --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
     position: absolute;
     inset: 0;
@@ -15,7 +15,7 @@
     overscroll-behavior: contain;
     background: var(--paper);
     color: var(--ink);
-    font: 15px/1.5 system-ui, sans-serif;
+    font: .9375rem/1.5 system-ui, sans-serif;
     overflow-wrap: anywhere;
 }
 
@@ -60,19 +60,17 @@
 .file-sheet h2,
 .file-case h2 {
     margin: 5px 0 14px;
-    font: 680 clamp(28px, 4.4cqw, 36px)/1.12 system-ui, sans-serif;
-    letter-spacing: -.037em;
+    font: 670 clamp(1.75rem, 4.4cqw, 2.25rem)/1.15 system-ui, sans-serif;
+    letter-spacing: -.029em;
     text-wrap: balance;
 }
 
 .file-sheet p,
-.file-case p { color: #404d50; line-height: 1.55; }
+.file-case p { color: var(--ink); font-size: 1rem; line-height: 1.52; text-wrap: pretty; }
 
 .desktop-file-page .file-caption {
-    font: 600 11px/1.45 var(--mono);
-    letter-spacing: .09em;
-    text-transform: uppercase;
-    color: var(--teal);
+    font: 570 .8125rem/1.4 system-ui, sans-serif;
+    color: var(--muted);
 }
 
 .file-link,
@@ -94,12 +92,16 @@
 
 .file-primary {
     padding: 0 14px;
-    border-radius: 8px;
+    border-radius: 999px;
     background: var(--teal);
-    color: white;
+    color: var(--paper);
 }
 
-.file-primary:hover { background: #0d4f4a; }
+.file-primary:hover { background: color-mix(in srgb, var(--teal) 84%, var(--ink)); }
+
+.desktop-file-page :is(.file-link, .file-primary, .file-contact dd button):active {
+    opacity: .72;
+}
 
 .file-sheet a:hover,
 .file-link:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -129,7 +131,7 @@
     overflow: auto;
     overscroll-behavior: contain;
     border-right: 1px solid var(--rule);
-    background: #f3f5f2;
+    background: var(--tint);
 }
 
 .file-projects nav h2 { margin: 10px 10px 12px; }
@@ -140,19 +142,27 @@
     align-items: center;
     text-align: left;
     gap: 12px;
-    padding: 14px 10px;
+    padding: 10px;
     border: none;
-    border-radius: 9px;
+    border-radius: 12px;
     background: transparent;
     color: var(--ink);
-    font: 620 14px/1.34 system-ui, sans-serif;
+    font: 540 .875rem/1.34 system-ui, sans-serif;
     transition: background 160ms ease;
 }
 
-.file-projects nav > button:hover { background: #e8eeea; }
-.file-projects nav > button[aria-pressed="true"] { background: #d7e8e2; color: #184c45; }
+.file-projects nav > button:hover { background: var(--os-hover); }
+.file-projects nav > button[aria-pressed="true"] {
+    background: var(--os-selection);
+    color: var(--teal);
+    font-weight: 660;
+}
+.file-projects nav > button:active { opacity: .75; }
+.file-projects nav > button:focus-visible { outline-offset: -2px; }
+.file-projects nav > button[aria-pressed="true"] small { color: var(--ink); }
 
 .file-projects nav img {
+    flex: none;
     width: 46px;
     height: 46px;
     object-fit: cover;
@@ -164,7 +174,7 @@
 .file-projects nav small {
     display: block;
     color: var(--muted);
-    font-size: 12px;
+    font-size: .8125rem;
     font-weight: 450;
     margin-top: 4px;
 }
@@ -198,13 +208,13 @@
 }
 
 .file-case > * { max-width: 740px; margin-inline: auto; }
-.file-case h2 { font-size: clamp(25px, 3.45cqw, 36px); margin-bottom: 18px; }
+.file-case h2 { font-size: clamp(1.5625rem, 3.45cqw, 2.25rem); margin-bottom: 18px; }
 
 .file-case-visual {
     display: block;
     position: relative;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: 13px;
     background: var(--tint);
 }
 
@@ -235,18 +245,20 @@
     align-items: center;
     gap: 8px;
     padding: 9px 13px;
-    border-radius: 8px;
+    border-radius: 999px;
     color: #fff;
     background: #192625e8;
     font: 600 13px/1.35 system-ui, sans-serif;
     transition: background 160ms ease;
 }
 
-.file-case-visual:hover span { background: var(--teal); }
+.file-case-visual:hover span { background: var(--teal); color: var(--paper); }
+.file-case-visual:active img { filter: brightness(.86); }
 
+.file-case > p:not(.file-case-intro) { color: var(--muted); }
 .file-case p + p { margin-top: 14px; }
-.file-case .file-case-intro { margin-top: 20px; color: var(--ink); font-size: 17px; }
-.file-case .file-stack { color: var(--muted); font: 12px/1.6 var(--mono); }
+.file-case .file-case-intro { margin-top: 20px; color: var(--ink); font-size: 1.0625rem; }
+.file-case .file-stack { color: var(--muted); font: .8125rem/1.6 var(--mono); }
 .file-case footer { justify-content: space-between; }
 
 /* Personal documents and contact card. */
@@ -260,7 +272,7 @@
     border-top: 1px solid var(--rule);
 }
 
-.file-details dt { color: var(--muted); font-size: 13px; }
+.file-details dt { color: var(--muted); font-size: .875rem; }
 .file-details dd { margin: 0; font-weight: 520; }
 
 .file-about {
@@ -282,8 +294,8 @@
 .file-contact dd button {
     display: grid;
     place-items: center;
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
     flex-shrink: 0;
     border: 0;
     border-radius: 8px;
@@ -304,10 +316,10 @@
 }
 
 .file-papers time { font: 600 14px/1.7 var(--mono); color: var(--teal); }
-.file-papers h3 { font-size: 19px; font-weight: 610; line-height: 1.34; letter-spacing: -.015em; }
-.file-papers section p { grid-column: 2; font-size: 14px; }
+.file-papers h3 { font-size: 1.1875rem; font-weight: 610; line-height: 1.34; letter-spacing: -.015em; }
+.file-papers section p { grid-column: 2; font-size: .9375rem; }
 .file-papers section p:last-child { color: var(--muted); font-size: 13px; }
-.file-papers strong { color: var(--teal); }
+.file-papers strong { color: var(--ink); font-weight: 680; }
 
 .file-reader-tools {
     display: flex;
@@ -317,7 +329,7 @@
     gap: 6px 18px;
     padding: 10px 20px;
     border-bottom: 1px solid var(--rule);
-    background: #f4f6f3;
+    background: var(--tint);
 }
 
 .file-reader-tools button { margin-right: auto; }
@@ -338,6 +350,7 @@
     border: 0;
     cursor: zoom-in;
 }
+.file-pdf-pages button:focus-visible { outline-offset: -3px; }
 .file-pdf-pages button + button { margin-top: 6px; }
 .file-pdf-pages img { display: block; width: 100%; height: auto; pointer-events: none; }
 .file-pdf-pages[data-zoomed="true"] button { width: max(920px, 125%); cursor: zoom-out; }
@@ -425,12 +438,12 @@ html.in-monitor .file-reader-tools button.file-zoom {
     html.in-monitor .file-projects nav > button {
         min-height: 44px;
         border-radius: 0;
-        border-bottom: 3px solid transparent;
+        border-bottom: 2px solid transparent;
         padding: 3px 2px 0;
     }
     html.in-monitor .file-projects nav > button[aria-pressed="true"] {
         border-color: var(--teal);
-        background: var(--tint);
+        background: var(--paper);
     }
     html.in-monitor .file-case {
         display: grid;
@@ -443,7 +456,7 @@ html.in-monitor .file-reader-tools button.file-zoom {
     html.in-monitor .file-case > :is(p, footer) { grid-column: 1 / -1; }
     html.in-monitor .file-case header { align-self: center; }
     html.in-monitor .file-case h2 {
-        font-size: clamp(17px, 5cqw, 27px);
+        font-size: clamp(1.0625rem, 5cqw, 1.6875rem);
         margin: 4px 0 0;
     }
     html.in-monitor .file-case-visual {
@@ -456,6 +469,7 @@ html.in-monitor .file-reader-tools button.file-zoom {
     }
     html.in-monitor .file-case-visual img[src$="Virtual_Pet.jpg"] { object-position: right; }
     html.in-monitor .file-case-visual span {
+        color: #fff;
         inset: auto 0 0;
         justify-content: center;
         padding: 12px 0 6px;
@@ -468,8 +482,8 @@ html.in-monitor .file-reader-tools button.file-zoom {
 
 @container file (max-height: 380px) {
     html.in-monitor .file-sheet { padding: clamp(10px, 3cqw, 20px) 4cqw; }
-    html.in-monitor .file-sheet h2 { font-size: clamp(21px, 5cqw, 27px); margin: 3px 0 8px; }
-    html.in-monitor .file-caption { letter-spacing: .05em; font-size: 11px; }
+    html.in-monitor .file-sheet h2 { font-size: clamp(1.3125rem, 5cqw, 1.6875rem); margin: 3px 0 8px; }
+    html.in-monitor .file-caption { font-size: .75rem; line-height: 1.28; }
     html.in-monitor .file-actions { margin-top: 12px; gap: 0 12px; padding-top: 3px; }
     html.in-monitor .file-actions button { min-height: 44px; font-size: 13px; }
     html.in-monitor .file-details {
@@ -482,7 +496,7 @@ html.in-monitor .file-reader-tools button.file-zoom {
     html.in-monitor .file-contact header { gap: 12px; }
     html.in-monitor .file-contact header img { width: 48px; height: 48px; }
     html.in-monitor .file-contact h2 { margin: 0 0 2px; }
-    html.in-monitor .file-contact header p { font-size: 13px; line-height: 1.3; }
+    html.in-monitor .file-contact header p { font-size: .8125rem; line-height: 1.3; }
     html.in-monitor .file-contact .file-details {
         grid-template-columns: 54px minmax(0, 1fr);
         gap: 0 8px;
@@ -490,14 +504,14 @@ html.in-monitor .file-reader-tools button.file-zoom {
         padding-top: 2px;
     }
     html.in-monitor .file-contact dd { gap: 4px; }
-    html.in-monitor .file-contact dd a { font-size: 14px; padding: 0; }
+    html.in-monitor .file-contact dd a { font-size: .875rem; padding: 0; }
     html.in-monitor .file-papers section {
         grid-template-columns: auto minmax(0, 1fr);
         gap: 6px 10px;
         margin-top: 10px;
         padding-top: 10px;
     }
-    html.in-monitor .file-papers h3 { font-size: 16px; }
+    html.in-monitor .file-papers h3 { font-size: 1rem; }
     html.in-monitor .file-papers section p { grid-column: 1 / -1; }
     html.in-monitor .file-reader-tools {
         flex: none;
@@ -510,7 +524,22 @@ html.in-monitor .file-reader-tools button.file-zoom {
         font-size: 13px;
         gap: 3px;
     }
-    html.in-monitor .file-reader-tools .file-primary { border-radius: 0; padding-inline: 8px; }
+    html.in-monitor .file-reader-tools .file-primary {
+        position: relative;
+        isolation: isolate;
+        justify-content: center;
+        padding-inline: 10px;
+        background: transparent;
+    }
+    html.in-monitor .file-reader-tools .file-primary::before {
+        content: '';
+        position: absolute;
+        inset: 5px 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--teal);
+    }
+    html.in-monitor .file-reader-tools :is(a, button):focus-visible { outline-offset: -2px; }
     html.in-monitor .file-resume h2 { margin: 0; }
     html.in-monitor .file-resume h3 { margin: 10px 0; }
 }
@@ -528,7 +557,7 @@ html.in-monitor .file-contact dd button { width: 44px; height: 44px; }
     html.in-monitor .file-about { display: block; }
     html.in-monitor .file-about img { float: right; width: 18cqw; margin: 0 0 6px 12px; }
     html.in-monitor .file-case p:not(.file-caption, .file-stack),
-    html.in-monitor .file-about p:not(.file-caption) { font-size: 15px; }
+    html.in-monitor .file-about p:not(.file-caption) { font-size: .9375rem; }
 }
 
 @container file (max-height: 230px) {
@@ -546,10 +575,21 @@ html.in-monitor .file-contact dd button { width: 44px; height: 44px; }
     html.in-monitor .file-case { padding-top: 6px; }
     html.in-monitor .file-case .file-case-intro { margin-top: 6px; }
     html.in-monitor .file-contact { padding: 5px 10px; }
-    html.in-monitor .file-contact h2 { font-size: 18px; }
+    html.in-monitor .file-contact h2 { font-size: 1.125rem; }
     html.in-monitor .file-contact header img { width: 36px; height: 36px; }
-    html.in-monitor .file-contact header p { font-size: 12px; }
+    html.in-monitor .file-contact header p { font-size: .75rem; }
     html.in-monitor .file-contact .file-details { margin-top: 4px; }
+}
+
+/* At increased browser text sizes, give the heading and contact values
+   their own rows rather than squeezing them alongside a thumbnail. */
+@container file (max-width: 16rem) {
+    html.in-monitor .file-case,
+    html.in-monitor .file-contact .file-details,
+    html.in-monitor .file-details { grid-template-columns: minmax(0, 1fr); }
+    html.in-monitor .file-contact dd:first-of-type { grid-column: auto; }
+    html.in-monitor .file-case-visual { margin-top: 12px; height: auto; }
+    html.in-monitor .file-case-visual img { height: auto; }
 }
 
 @keyframes case-in {
@@ -557,7 +597,15 @@ html.in-monitor .file-contact dd button { width: 44px; height: 44px; }
     to { opacity: 1; transform: none; }
 }
 
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .file-case-visual span, html.in-monitor .file-case-visual span {
+        background: #192625;
+        color: #fff;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .file-link:hover > span { transform: none; }
     .file-case { animation: none; }
     .file-link > span,
     .file-projects nav > button,

@@ -7,11 +7,7 @@ const CREDITS = [
         rows: [
             [
                 'Jianwei Ni',
-                'Creative direction, design, development, and content',
-            ],
-            [
-                'Jianwei Ni',
-                '3D composition, interaction design, and asset customization',
+                'Creative direction, 3D composition, interaction design, development, content, and asset customization',
             ],
         ],
     },

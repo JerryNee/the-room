@@ -2,7 +2,7 @@
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    border-left: 1px solid #192b2726;
+    border-left: 1px solid var(--os-separator);
     padding-left: 5px;
 }
 .os-room-tools svg {

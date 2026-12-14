@@ -15,7 +15,7 @@ export interface GameTrackerProps extends WindowAppProps {}
 
 const SORT_LABELS: Record<GameSort, string> = {
     hours: 'Most Played',
-    alphabetical: 'A-Z',
+    alphabetical: 'A–Z',
 };
 
 const SORTS: GameSort[] = ['hours', 'alphabetical'];
@@ -48,6 +48,7 @@ const formatLastPlayed = (timestamp?: number) => {
 
 const GameTracker: React.FC<GameTrackerProps> = (props) => {
     const library = useRef<HTMLDivElement>(null);
+    const openedFrom = useRef<HTMLButtonElement | null>(null);
     const [sort, setSort] = useState<GameSort>('hours');
     const [selectedGame, setSelectedGame] = useState<GameEntry | null>(null);
     const [managerOpen, setManagerOpen] = useState(false);
@@ -75,13 +76,18 @@ const GameTracker: React.FC<GameTrackerProps> = (props) => {
         [games]
     );
 
+    const closeDetails = () => {
+        setSelectedGame(null);
+        openedFrom.current?.focus({ preventScroll: true });
+    };
+
     useEffect(() => {
         if (!selectedGame) return;
         const closeOnEscape = (event: KeyboardEvent) => {
             if (event.key !== 'Escape' || event.defaultPrevented) return;
             if (!library.current?.closest('.os-window-layer.is-active')) return;
             event.preventDefault();
-            setSelectedGame(null);
+            closeDetails();
         };
         window.addEventListener('keydown', closeOnEscape);
         return () => window.removeEventListener('keydown', closeOnEscape);
@@ -154,8 +160,7 @@ const GameTracker: React.FC<GameTrackerProps> = (props) => {
 
                 {!STEAM_LIBRARY.isComplete && (
                     <div className="game-library__preview" role="status">
-                        Showing six public Steam highlights. Add the private API key
-                        to import the complete library automatically.
+                        Showing {games.length} highlights from my Steam library.
                     </div>
                 )}
 
@@ -171,12 +176,16 @@ const GameTracker: React.FC<GameTrackerProps> = (props) => {
                                     <button
                                         className="game-case"
                                         key={game.appId}
-                                        onClick={() => setSelectedGame(game)}
+                                        aria-haspopup="dialog"
+                                        onClick={event => {
+                                            openedFrom.current = event.currentTarget;
+                                            setSelectedGame(game);
+                                        }}
                                         type="button"
                                     >
                                         <span className="game-case__cover">
                                             <img
-                                                alt={`${game.title} cover art`}
+                                                alt=""
                                                 data-fallback-src={game.fallbackCover}
                                                 decoding="async"
                                                 draggable={false}
@@ -203,20 +212,23 @@ const GameTracker: React.FC<GameTrackerProps> = (props) => {
 
                 {selectedGame && (
                     <aside
+                        key={selectedGame.appId}
                         className="game-inspector"
+                        role="dialog"
                         aria-label={`Details for ${selectedGame.title}`}
                     >
                         <button
                             className="game-inspector__close"
                             type="button"
                             aria-label="Close game details"
-                            onClick={() => setSelectedGame(null)}
+                            autoFocus
+                            onClick={closeDetails}
                         >
                             ×
                         </button>
                         <img
                             className="game-inspector__cover"
-                            alt={`${selectedGame.title} cover art`}
+                            alt=""
                             data-fallback-src={selectedGame.fallbackCover}
                             decoding="async"
                             onError={useFallbackCover}

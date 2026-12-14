@@ -385,6 +385,7 @@ const GameLibraryManager: React.FC<GameLibraryManagerProps> = ({
                                 <button
                                     className="game-manager__row-main"
                                     type="button"
+                                    aria-pressed={game.appId === selectedAppId}
                                     onClick={() => {
                                         setSelectedAppId(game.appId);
                                         if (manager.current?.clientWidth && manager.current.clientWidth < 580) {

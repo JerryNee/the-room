@@ -9,6 +9,7 @@
     --text: #1f302c;
     --secondary: #505550;
     --accent: #865135;
+    --focus: #00645c;
     --line: rgb(36 45 39 / 15%);
     --paper: rgb(255 255 253 / 76%);
     --ease: cubic-bezier(.2, .75, .3, 1);
@@ -29,6 +30,7 @@ body.evening {
     --line: rgb(241 245 255 / 26%);
     --paper: rgb(42 49 56 / 85%);
     --accent: #f0c983;
+    --focus: #6de0ce;
     color-scheme: dark;
 }
 body::before, body::after {
@@ -73,7 +75,7 @@ button, nav a, .signature, .room-action, .local-time, .utilities, .wave {
     justify-content: center;
 }
 button:disabled { opacity: .55; cursor: progress; }
-:focus-visible { outline: 3px solid #128571; outline-offset: 5px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 svg {
     display: block;
     width: 20px;
@@ -106,13 +108,20 @@ svg {
     left: 50%;
     bottom: max(26px, env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    border-radius: 10px;
+    max-width: calc(100vw - 2 * var(--gutter));
+    min-height: 44px;
+    border-radius: 14px;
     padding: 12px 18px;
-    background: #fff8ec;
-    color: #192825;
-    font-size: 15px;
+    background: #f6f3eb;
+    color: var(--text);
+    font-size: 1rem;
     font-weight: 600;
-    box-shadow: 0 5px 24px #140f0a47;
+    outline-offset: 0;
+    box-shadow: 0 0 0 5px #f6f3eb, 0 5px 24px #140f0a47;
+}
+.evening #room-keys button:focus-visible {
+    background: #17212b;
+    box-shadow: 0 0 0 5px #17212b, 0 5px 24px #0006;
 }
 .v2-canvas {
     position: absolute;
@@ -171,6 +180,7 @@ body.expanded #css .v2-monitor-screen {
 nav { display: flex; gap: clamp(24px, 3.2vw, 58px); }
 nav a {
     position: relative;
+    min-width: 44px;
     gap: 4px;
     font-size: 15px;
     font-weight: 500;
@@ -368,7 +378,7 @@ body:not([data-view=entry]) #welcome { transform: translate(-20px, -48%); }
     .signature { font-size: clamp(15px, 4.1vw, 21px); gap: 5px; }
     .signature img { width: 1.52em; height: 1.52em; }
     nav { gap: clamp(12px, 4.2vw, 28px); }
-    nav a { font-size: clamp(12px, 3.4vw, 16px); gap: 1px; }
+    nav a { font-size: clamp(14px, 3.6vw, 16px); gap: 1px; }
     nav svg { width: 11px; height: 11px; }
     #welcome {
         text-align: center;
@@ -382,25 +392,29 @@ body:not([data-view=entry]) #welcome { transform: translate(-20px, -48%); }
     h1 em { display: inline; padding-right: 0; }
     #welcome p {
         margin: clamp(12px, 2.2vh, 24px) auto clamp(16px, 2.7vh, 28px);
-        font-size: clamp(15px, 2.08vh, 21px);
+        font-size: clamp(16px, 2.08vh, 21px);
         max-width: min(84vw, 17.8em);
         line-height: 1.4;
     }
-    #enter { min-height: 48px; min-width: 156px; font-size: 15px; }
+    #enter { min-height: 48px; min-width: 156px; }
     .door-still { left: 50%; top: 31.5%; height: 42vh; }
-    .local-time { font-size: 12px; gap: 6px; }
+    .local-time { gap: 6px; }
     .utilities { gap: 15px; }
-    .sound-label { display: inline; font-size: 12px; }
+    .sound-label { display: inline; }
 
+}
+/* Keep the full local time and time zone clear of the sound control. */
+@media (max-width: 399px) {
+    .local-time svg { display: none; }
 }
 @media (max-width: 375px), (max-height: 620px) {
     .sound-label, nav svg { display: none; }
     .signature { gap: 4px; font-size: 15px; }
     .signature img { width: 23px; height: 23px; }
     nav { gap: 12px; }
-    nav a { font-size: 12px; }
-    .room-action, #enter { min-height: 44px; gap: 12px; padding: 0 18px; font-size: 14px; min-width: auto; }
-    #welcome p { font-size: 14px; margin-block: 12px 15px; }
+    nav a { font-size: 13px; }
+    .room-action, #enter { min-height: 44px; gap: 12px; padding: 0 18px; font-size: 16px; min-width: auto; }
+    #welcome p { font-size: 15px; margin-block: 12px 15px; }
 }
 @media (orientation: landscape) and (max-height: 620px) {
     :root { --top: 6px; --bottom: 4px; --gutter: 22px; }
@@ -411,4 +425,12 @@ body:not([data-view=entry]) #welcome { transform: translate(-20px, -48%); }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
+    .signature:hover img, nav a:hover svg, #enter:hover svg,
+    body.door-hover #enter svg, .room-action:is(:hover, :active) { transform: none; }
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+    body { --secondary: var(--text); --line: var(--text); }
+    .moon, .evening .sun { opacity: 1; }
+    .light::before { background: transparent; }
+    body[data-view=entry]::after { display: none; }
 }

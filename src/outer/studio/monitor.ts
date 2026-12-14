@@ -119,8 +119,10 @@ export class Monitor {
         if (app !== 'computer') this.post({ type:'room:open', app });
         else if (!this.compact.matches) {
             const doc = this.frame.contentDocument;
+            // A pointer entering the screen hasn't selected an app. Focus
+            // the desktop itself so the first Tab starts at the first file.
             const target = doc?.querySelector<HTMLElement>('.os-window-layer.is-active') ??
-                doc?.querySelector<HTMLElement>('.os-shortcut[data-app="projects"]');
+                doc?.querySelector<HTMLElement>('.os-desktop');
             target?.focus({ preventScroll: true });
         }
     }

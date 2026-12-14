@@ -211,13 +211,16 @@ async function exercise(mobile) {
         for (const icon of await shortcuts.all()) {
             const target = await icon.boundingBox();
             const id = await icon.getAttribute('data-app');
-            assert(target.width>=40 && target.height>=40, id+' tap target');
+            assert(target.width>=44 && target.height>=44, id+' tap target');
             // Music has its own playback checks below.
             if (id === 'music') continue;
             await press(icon);
             const app = desktop.locator('.os-window-layer.is-active[data-app="'+id+'"]');
             const content = app.locator('.os-window-content');
             await content.waitFor();
+            const close = app.getByRole('button',{name:'Close window',exact:true});
+            const hit = await close.boundingBox();
+            assert(hit.width >= 44 && hit.height >= 44, id+' window controls');
             assert(await content.evaluate(el => el.clientHeight >= 140 && el.scrollWidth <= el.clientWidth+1), id);
             if (id === 'resume') {
                 await press(app.getByRole('button',{name:'Preview PDF'}));
@@ -245,11 +248,26 @@ async function exercise(mobile) {
                 await app.waitFor();
                 assert.equal(await project.getAttribute('aria-pressed'),'true');
             }
-            await press(app.getByRole('button',{name:'Close window',exact:true}));
+            await press(close);
             await app.waitFor({state:'detached'});
         }
         console.log('Framed desktop, bezel exit, app touch targets and window restoration passed.');
-    } else await open();
+    } else {
+        await open();
+        const start = desktop.locator('.os-start-button');
+        await start.focus();
+        await page.keyboard.press('ArrowDown');
+        await desktop.locator('.os-start-menu button:first-child:focus').waitFor();
+        await page.keyboard.press('End');
+        await desktop.locator('.os-start-menu button:last-child:focus').waitFor();
+        await page.keyboard.press('Escape');
+        await desktop.locator('.os-start-button:focus').waitFor();
+        await view('computer');
+        await desktop.locator('.os-shortcuts button').first().focus();
+        await page.keyboard.press('ArrowDown');
+        await desktop.locator('.os-shortcuts [data-app="about"]:focus').waitFor();
+        console.log('Desktop arrow navigation and menu focus recovery passed.');
+    }
     assert.equal(await reflection(),0);
     assert(await edgeLight() > 0);
     assert(await glass.evaluate(el => el.clientWidth === innerWidth && el.clientHeight === innerHeight &&

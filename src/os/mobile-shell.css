@@ -1,20 +1,20 @@
 .os-desktop {
-    --os-toolbar-height: 38px;
-    --os-ink: #162d2a;
-    --os-accent: #176758;
+    --os-toolbar-height: max(38px, 2.375rem);
     --os-dock-base: max(14px, env(safe-area-inset-bottom));
     --os-icon: clamp(40px, 7.3vh, 60px);
-    --os-dock-space: calc(var(--os-dock-base) + var(--os-icon) + 46px);
+    --os-dock-space: calc(var(--os-dock-base) + var(--os-icon) + 32px + 1rem);
     position: relative;
+    container: desktop / inline-size;
     isolation: isolate;
+    outline: none;
     width: 100%;
     height: 100%;
     min-width: 0;
     overflow: clip;
     color: var(--os-ink);
     background:
-        linear-gradient(90deg, rgb(6 16 30 / 38%), transparent 33%),
-        linear-gradient(0deg, rgb(6 16 30 / 23%), transparent 15%),
+        linear-gradient(90deg, rgb(6 16 30 / 46%), transparent 36%),
+        linear-gradient(0deg, rgb(6 16 30 / 42%), transparent 19%),
         #253347 url('./assets/pictures/lake-yamanaka-first-light-2025.jpg') 44% 50% / cover no-repeat;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -56,7 +56,7 @@
     position: absolute;
     inset: var(--os-toolbar-height) auto calc(74px + var(--os-icon) + var(--os-dock-base)) 0;
     display: grid;
-    grid-template-columns: repeat(2, clamp(102px, 8.6vw, 120px));
+    grid-template-columns: repeat(2, max(5.1rem, clamp(102px, 8.6vw, 120px)));
     gap: clamp(3px, 1.35vh, 16px) 4px;
     align-content: start;
     padding: clamp(10px, 2.45vh, 30px) clamp(12px, 1.2vw, 28px);
@@ -66,18 +66,25 @@
 }
 
 .os-shortcut {
+    container-type: inline-size;
     flex-direction: column;
     justify-content: flex-start;
     gap: 6px;
     padding: 8px 0;
     border-radius: 12px;
-    font-size: 13px;
+    font-size: .8125rem;
     font-weight: 550;
     line-height: 1.24;
     color: white;
     text-shadow: 0 1px 3px rgb(0 0 0 / 75%), 0 0 8px rgb(0 0 0 / 55%);
     text-align: center;
     overflow-wrap: anywhere;
+}
+
+.os-short-name { display: none; }
+@container (max-width: 7.75em) {
+    .os-full-name { display: none; }
+    .os-short-name { display: inline; }
 }
 
 .os-app-icon {
@@ -109,9 +116,15 @@
     .os-shortcut:hover .os-app-icon {
         transform: translateY(-3px) scale(1.06);
     }
+    .os-dock .os-shortcut:hover {
+        background: none;
+    }
+    .os-dock .os-shortcut:hover .os-app-icon {
+        transform: translateY(-6px) scale(1.14);
+    }
 }
 
-.os-shortcut:active .os-app-icon {
+.os-desktop .os-shortcut:active .os-app-icon {
     transform: scale(.94);
 }
 
@@ -123,19 +136,21 @@
     transform: translateX(-50%);
     grid-template-columns: repeat(4, minmax(0, 1fr));
     box-sizing: border-box;
-    width: min(calc(100% - 20px), clamp(360px, 34vw, 440px));
+    width: min(calc(100% - 20px), max(21rem, clamp(360px, 32vw, 436px)));
     padding: 5px 6px;
-    background: #192628ef;
-    box-shadow: inset 0 1px 0 #fff3, 0 1px 2px #08161866, 0 12px 25px #08161840;
-    border-radius: 19px;
+    background: linear-gradient(165deg, #ffffff21, transparent 56%, #ffffff0c), var(--os-dock-glass);
+    box-shadow: inset 0 1px 0 #ffffff52, inset 0 0 0 1px #ffffff30,
+        0 1px 2px #090b1936, 0 9px 24px #090b193d;
+    border-radius: 25px;
 }
 
 .os-dock .os-shortcut {
     position: relative;
-    font-size: 12px;
+    font-size: .8125rem;
     gap: 3px;
+    border-radius: 20px;
     padding: 6px 0 10px;
-    color: #fffcf5;
+    color: #fff;
 }
 
 .os-dock [data-running="true"]::after {
@@ -145,7 +160,7 @@
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: #f1bb77;
+    background: #fff;
 }
 
 .os-photo-credit {
@@ -171,17 +186,16 @@
     z-index: 20;
     padding: 0 16px 0 8px;
     box-sizing: border-box;
-    background: #edf0edea;
-    border-bottom: 1px solid #bfc9c8;
-    box-shadow: 0 1px 6px rgb(15 24 35 / 10%);
-    font-size: 13px;
+    background: var(--os-glass);
+    box-shadow: inset 0 -1px var(--os-stroke), 0 1px 6px rgb(15 24 35 / 8%);
+    font-size: .8125rem;
     font-weight: 550;
     white-space: nowrap;
 }
 
 .os-toolbar button,
 .os-return {
-    border-radius: 7px;
+    border-radius: 9px;
     height: 32px;
     gap: 7px;
     padding: 0 10px;
@@ -190,7 +204,7 @@
 .os-toolbar button:hover,
 .os-toolbar button[aria-expanded='true'],
 .os-return:hover {
-    background-color: rgb(15 40 60 / 9%);
+    background-color: var(--os-hover);
 }
 
 .os-return {
@@ -203,7 +217,7 @@
 }
 
 .os-toolbar .os-start-button {
-    font-size: 14px;
+    font-size: .875rem;
     font-weight: 700;
     letter-spacing: -.025em;
 }
@@ -218,9 +232,9 @@
     flex-direction: column;
     box-sizing: border-box;
     padding: 6px;
-    background: #f6f8fa;
-    border: 1px solid white;
-    border-radius: 12px;
+    background: var(--os-paper);
+    border: 1px solid var(--os-glint);
+    border-radius: 15px;
     box-shadow: 0 16px 48px rgb(8 20 28 / 20%), 0 1px 6px rgb(8 20 28 / 12%);
 }
 
@@ -228,12 +242,12 @@
     flex-shrink: 0;
     justify-content: flex-start;
     gap: 11px;
-    height: 36px;
+    height: max(36px, 2.25rem);
 }
 
 .os-start-menu hr {
     border: 0;
-    border-top: 1px solid #d5dee1;
+    border-top: 1px solid var(--os-stroke);
     margin: 6px;
 }
 
@@ -253,7 +267,7 @@
 .os-toolbar-tabs .os-toolbar-tab {
     min-width: 44px;
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: .8125rem;
     font-weight: 600;
 }
 
@@ -263,9 +277,9 @@
 }
 
 .os-toolbar-tab[aria-pressed='true'] {
-    color: #124e53;
-    background-color: rgb(255 255 255 / 74%);
-    box-shadow: inset 0 0 0 1px rgb(41 88 90 / 10%);
+    color: var(--os-accent);
+    background: var(--os-paper);
+    box-shadow: inset 0 0 0 1px var(--os-glint), 0 1px 3px #13182514;
 }
 
 .os-toolbar-time {
@@ -288,7 +302,7 @@
 .os-load-error {
     margin: auto;
     padding: 12px 18px;
-    background: #fcfcfb;
+    background: var(--os-paper);
     color: var(--os-ink);
     border-radius: 12px;
     font-size: 14px;
@@ -321,6 +335,11 @@
     cursor: pointer;
 }
 
+.os-window-content :where(a, button, input, [tabindex]):focus-visible {
+    outline: 2px solid var(--os-accent);
+    outline-offset: 2px;
+}
+
 .os-window-layer {
     position: absolute;
     inset: 0;
@@ -350,13 +369,13 @@
     animation: os-open 180ms cubic-bezier(.2, .7, .3, 1);
     pointer-events: auto;
     overflow: clip;
-    border-radius: 13px;
-    background: #fcfbf8;
+    border-radius: 18px;
+    background: var(--os-paper);
     box-shadow: 0 12px 36px rgb(5 20 32 / 15%), 0 0 0 1px rgb(10 22 32 / 15%);
 }
 
 .is-active > .os-window {
-    box-shadow: 0 26px 65px #0814124d, 0 5px 13px #08141238, 0 0 0 1px #08141230;
+    box-shadow: 0 20px 56px #0910224a, 0 4px 12px #09102229, 0 0 0 1px var(--os-stroke);
 }
 
 .os-window.is-placed {
@@ -400,19 +419,18 @@
 }
 
 .os-window-titlebar {
-    --control-width: 24px;
+    --control-width: 28px;
     --controls-space: calc(3 * var(--control-width) + 12px);
     align-items: center;
     flex: 0 0 42px;
-    color: #68757e;
-    background: #e7e9ea;
-    box-shadow: inset 0 -1px 0 rgb(24 34 40 / 9%);
+    color: var(--os-secondary);
+    background: var(--os-surface);
+    box-shadow: inset 0 -1px 0 var(--os-separator);
 }
 
 .is-active .os-window-titlebar {
     color: var(--os-ink);
-    background: linear-gradient(#f6f7f5, #e7eae7);
-    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #1926251f;
+    box-shadow: inset 0 1px 0 var(--os-glint), inset 0 -1px 0 var(--os-separator);
 }
 
 .os-window-controls {
@@ -448,13 +466,20 @@
     background: var(--control-color);
 }
 
-.os-window-control span {
+.os-window-control svg {
     position: relative;
+    width: 1em;
+    height: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linejoin: round;
+    stroke-linecap: round;
     opacity: 0;
 }
 
-.os-window-controls:hover span,
-.os-window-control:focus-visible span {
+.os-window-controls:hover svg,
+.os-window-control:focus-visible svg {
     opacity: 1;
 }
 
@@ -474,7 +499,7 @@
 .os-window-resize-handle { touch-action: none; }
 
 .os-window-titlebar .showcase-header {
-    font-size: 14px;
+    font-size: .875rem;
     font-weight: 600;
     color: inherit;
 }
@@ -506,8 +531,7 @@
     width: 17px;
     height: 17px;
     cursor: nwse-resize;
-    background: linear-gradient(135deg, transparent 45%, #97a5ae 46% 51%,
-        transparent 52% 61%, #97a5ae 62% 67%, transparent 68%);
+    border-bottom-right-radius: 16px;
 }
 
 @media (max-width: 768px), (max-width: 1024px) and (pointer: coarse) {
@@ -534,7 +558,7 @@
     }
 
     .os-dock .os-shortcut {
-        font-size: clamp(10px, 3vw, 12px);
+        font-size: clamp(.6875rem, 3vw, .8125rem);
     }
 
     .os-photo-credit {
@@ -568,6 +592,8 @@
     .os-toolbar-tabs {
         touch-action: pan-x;
     }
+
+    .os-toolbar button, .os-toolbar .os-return { min-width: 44px; }
 
     .os-toolbar-tab .os-app-icon {
         width: 25px;
@@ -604,12 +630,13 @@
         display: none;
     }
 
-    .os-window-control span {
+    .os-window-control svg {
+        stroke-width: 1.4;
         opacity: 1;
     }
 
     .os-window-control:active {
-        background: rgb(15 40 60 / 8%);
+        background: var(--os-hover);
     }
 
     .os-window-drag-handle {
@@ -712,3 +739,45 @@
     cursor: pointer;
 }
 .os-restart button:hover { background: #fff1; }
+
+/* At large text sizes, keep desktop captions intact. Each group scrolls
+   on its own axis, so the dock stays reachable while browsing the files. */
+@container desktop (max-width: 18rem) {
+    .os-desktop .os-toolbar-time span,
+    .os-desktop .os-toolbar:has(.os-return, .os-now-playing) .os-start-button span {
+        display: none;
+    }
+    .os-toolbar .os-start-menu {
+        width: min(15rem, 100cqw - 12px);
+    }
+    .os-start-menu button {
+        white-space: normal;
+        text-align: left;
+        height: auto;
+        min-height: 44px;
+        padding-block: 6px;
+    }
+    .os-desktop .os-dock {
+        grid-template-columns: repeat(4, minmax(5.2rem, 1fr));
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        scrollbar-width: thin;
+    }
+    .os-desktop .os-dock .os-shortcut { scroll-snap-align: start; }
+    .in-monitor .os-desktop .os-shortcuts,
+    .os-desktop .os-shortcuts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: none;
+        grid-auto-rows: minmax(44px, max-content);
+        padding-inline: 0;
+    }
+    .os-desktop :is(.os-dock, .os-shortcuts) .os-shortcut {
+        flex-direction: row;
+        justify-content: center;
+        gap: 4px;
+        --os-icon: 23px;
+    }
+    .os-toolbar .os-toolbar-tab { max-width: 100%; }
+    .os-toolbar-tab span { overflow: hidden; text-overflow: ellipsis; }
+}

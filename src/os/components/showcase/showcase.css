@@ -1,11 +1,11 @@
 /* The showcase can be a narrow window on a large monitor. Keep its layout
    relative to the window, including while dragging the resize handle. */
 .showcase-page {
-    --ink: #1e2a2c;
-    --muted: #51615f;
-    --accent: #12675f;
-    --paper: #fffefa;
-    --line: #dee5e1;
+    --ink: var(--os-ink);
+    --muted: var(--os-secondary);
+    --accent: var(--os-accent);
+    --paper: var(--os-paper);
+    --line: var(--os-separator);
     --gutter: clamp(20px, 6cqw, 64px);
     position: absolute;
     inset: 0;
@@ -14,7 +14,7 @@
     flex-direction: column;
     background: var(--paper);
     color: var(--ink);
-    font: 16px/1.55 system-ui, sans-serif;
+    font: 1rem/1.55 system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -35,20 +35,20 @@
     line-height: 1.15;
     text-wrap: balance;
     font-weight: 630;
-    letter-spacing: -0.035em;
+    letter-spacing: -.028em;
 }
 
 .showcase-page h1 {
-    font-size: clamp(36px, 5.1cqw, 52px);
-    letter-spacing: -0.05em;
+    font-size: clamp(2.25rem, 5.1cqw, 3.25rem);
+    letter-spacing: -.038em;
 }
 
 .showcase-page :is(h2, h3) {
-    font-size: clamp(21px, 2.3cqw, 25px);
+    font-size: clamp(1.3125rem, 2.3cqw, 1.5625rem);
 }
 
 .showcase-page p {
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.55;
     max-width: 65ch;
     color: var(--muted);
@@ -67,7 +67,7 @@
 
 .showcase-page :is(small, figcaption) {
     color: var(--muted);
-    font-size: 13px;
+    font-size: .8125rem;
 }
 
 .showcase-page figcaption {
@@ -101,19 +101,26 @@
 
 .showcase-page nav {
     display: flex;
-    justify-content: center;
-    gap: clamp(14px, 3.4cqw, 44px);
+    justify-content: safe center;
+    gap: clamp(2px, 1.2cqw, 14px);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
 }
 
 .showcase-page > nav {
     flex: none;
+    background: var(--os-surface);
     border-bottom: 1px solid var(--line);
 }
 
 .showcase-page nav button {
-    min-height: clamp(48px, 9cqh, 60px);
+    min-width: max-content;
+    min-height: clamp(44px, 7cqh, 52px);
+    padding-inline: clamp(6px, 1.4cqw, 16px);
+    text-align: center;
     color: var(--muted);
-    font-size: clamp(12px, 3cqw, 15px);
+    font-size: clamp(.8125rem, 3cqw, .9375rem);
     font-weight: 550;
     position: relative;
 }
@@ -122,14 +129,19 @@
     outline-offset: -2px;
 }
 
-.showcase-page nav :is(button:hover, [aria-current]) {
+.showcase-page nav [aria-current] {
     color: var(--accent);
+}
+
+@media (hover: hover) {
+    .showcase-page nav button:hover { color: var(--accent); }
 }
 
 .showcase-page nav [aria-current]::after {
     content: '';
     position: absolute;
-    inset: auto 0 -1px;
+    inset: auto 12% -1px;
+    border-radius: 2px;
     height: 2px;
     background: currentColor;
 }
@@ -165,22 +177,43 @@
     margin-bottom: 24px;
 }
 
-.folio-heading nav {
-    gap: 22px;
+/* Category choices affect only the list, unlike the section navigation. */
+.showcase-page .folio-heading nav {
+    gap: 0;
+    border-radius: 12px;
+    background: var(--os-surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+    padding: 3px;
+    max-width: 100%;
 }
 
 .folio-heading nav button {
-    min-height: 44px;
-    font-size: 14px;
+    border-radius: 9px;
+    min-height: 32px;
+    font-size: .875rem;
+}
+
+.folio-heading nav button[aria-current] {
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: 660;
+    box-shadow: 0 1px 4px #0002, inset 0 0 0 1px var(--line);
+}
+
+.folio-heading nav [aria-current]::after { display: none; }
+
+.showcase-page :is(button, a, summary):active { opacity: .72; }
+
+@media (pointer: coarse) {
+    .folio-heading nav button { min-height: 44px; }
 }
 
 .showcase-page .folio-label,
 .showcase-page .folio-date {
     display: block;
-    color: var(--accent);
-    font: 550 12px/1.6 ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    color: var(--muted);
+    font: 570 .875rem/1.45 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
 }
 
 .showcase-page h2.folio-label {
@@ -207,14 +240,14 @@
 }
 
 .showcase-page .folio-button {
-    border-radius: 8px;
-    padding: 0 18px;
+    border-radius: 999px;
+    padding: 0 20px;
     background: var(--accent);
     color: var(--paper);
 }
 
 .showcase-page .folio-button:hover {
-    background: #0d4f4a;
+    background: color-mix(in srgb, var(--accent) 84%, var(--ink));
 }
 
 .showcase-page a:hover {
@@ -236,16 +269,16 @@
 
 .folio-intro h1 {
     margin-top: 8px;
-    font-size: clamp(48px, 7.6cqw, 88px);
+    font-size: clamp(3rem, 7.2cqw, 5rem);
     line-height: 1.04;
 }
 
 .folio-intro p {
     margin-top: 18px;
     max-width: 37ch;
-    font-size: clamp(18px, 2.1cqw, 23px);
+    font-size: clamp(1.125rem, 2.1cqw, 1.4375rem);
     line-height: 1.4;
-    letter-spacing: -0.02em;
+    letter-spacing: -.012em;
     text-wrap: pretty;
 }
 
@@ -333,11 +366,11 @@
 .folio-entry .folio-date {
     padding-top: 4px;
     letter-spacing: normal;
-    font-size: 13px;
+    font-size: .8125rem;
 }
 
 .showcase-page .folio-source {
-    color: var(--accent);
+    color: var(--ink);
     margin-top: 5px;
     font-size: 15px;
     font-weight: 520;
@@ -424,7 +457,7 @@
 }
 
 .folio-address button:hover {
-    background: #e6efea;
+    background: var(--os-selection);
 }
 
 .folio-contact .folio-actions {
@@ -445,9 +478,9 @@
     display: block;
     color: var(--ink);
     margin-top: 4px;
-    border: 1px solid #bfcac7;
+    border: 1px solid color-mix(in srgb, var(--muted) 76%, var(--paper));
     box-shadow: none;
-    background: white;
+    background: var(--paper);
     font-size: 16px;
     padding: 10px;
     height: auto;
@@ -519,17 +552,14 @@
 }
 
 @container folio (max-width: 380px) {
-    .showcase-page > nav {
-        gap: 10px;
-    }
+    .showcase-page > nav { gap: 0; }
+    .showcase-page > nav button { padding-inline: 1cqw; font-size: .75rem; }
 
     .folio-actions .folio-button {
         padding-inline: 12px;
     }
 
-    .folio-feature .folio-label {
-        font-size: 10px;
-    }
+    .folio-feature .folio-label { font-size: .75rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -559,17 +589,17 @@ html.in-monitor .showcase-page {
 }
 html.in-monitor .showcase-page > nav {
     gap: 0;
-    justify-content: space-evenly;
 }
 html.in-monitor .showcase-page > nav button {
-    min-height: 38px;
-    padding-inline: 1.5cqw;
-    font-size: clamp(12px, 2.8cqw, 14px);
+    min-height: 44px;
+    padding-inline: max(.3em, 1cqw);
+    font-size: clamp(.75rem, 3.45cqw, .875rem);
 }
 html.in-monitor .folio-sheet { padding-block: 12px 22px; }
-html.in-monitor .showcase-page h1 { font-size: clamp(24px, 6cqw, 36px); }
-html.in-monitor .showcase-page :is(h2, h3):not(.folio-label) { font-size: 18px; }
-html.in-monitor .showcase-page p { margin-top: 6px; font-size: 14px; line-height: 1.45; }
+html.in-monitor .showcase-page h1 { font-size: clamp(1.5rem, 6cqw, 2.25rem); }
+html.in-monitor .showcase-page :is(h2, h3):not(.folio-label) { font-size: 1.125rem; }
+html.in-monitor .showcase-page p { margin-top: 6px; font-size: .9375rem; line-height: 1.42; }
+html.in-monitor .showcase-page .folio-label { font-size: .8125rem; }
 html.in-monitor .folio-heading { margin-bottom: 8px; gap: 2px 12px; }
 html.in-monitor .folio-entry { padding-block: 14px; gap: 5px 16px; }
 html.in-monitor .folio-actions { margin-top: 10px; }
@@ -592,7 +622,7 @@ html.in-monitor .folio-contact form :is(input, textarea) {
         margin-top: 10px;
     }
     html.in-monitor .folio-intro .folio-actions { justify-content: start; }
-    html.in-monitor .folio-intro h1 { font-size: 30px; margin-top: 2px; }
+    html.in-monitor .folio-intro h1 { font-size: 1.875rem; margin-top: 2px; }
     html.in-monitor .folio-intro p { margin-inline: 0; }
     html.in-monitor .folio-heading:has(nav) h1 {
         position: absolute;
@@ -600,8 +630,8 @@ html.in-monitor .folio-contact form :is(input, textarea) {
         width: 1px;
         height: 1px;
     }
-    html.in-monitor .folio-heading nav { flex: 1; justify-content: space-evenly; }
-    html.in-monitor .folio-heading nav button { font-size: 13px; min-height: 38px; }
+    html.in-monitor .folio-heading nav { flex: 1; }
+    html.in-monitor .folio-heading nav button { flex: 1 auto; font-size: .8125rem; }
     html.in-monitor .folio-project { display: flex; flex-direction: column; }
     html.in-monitor .folio-project figure { order: 1; }
     html.in-monitor .folio-project img { max-height: 70cqh; object-fit: contain; }

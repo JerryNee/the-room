@@ -35,9 +35,34 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
     const menu = useRef<HTMLDivElement>(null);
     const start = useRef<HTMLButtonElement>(null);
     const tabs = useRef<HTMLDivElement>(null);
+    const initialItem = useRef<'first' | 'last' | null>(null);
+
+    const menuKeys = (event: React.KeyboardEvent) => {
+        if (event.altKey || event.metaKey || event.ctrlKey) return;
+        const { key } = event;
+        if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)) return;
+        if (!expanded && (key === 'Home' || key === 'End')) return;
+        event.preventDefault();
+        if (!expanded) {
+            initialItem.current = key === 'ArrowUp' ? 'last' : 'first';
+            setExpanded(true);
+            return;
+        }
+        const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.os-start-menu button'));
+        const index = items.findIndex(item => item === event.target);
+        const next = key === 'Home' ? 0 : key === 'End' ? items.length - 1 :
+            key === 'ArrowDown' ? (index + 1) % items.length : (index <= 0 ? items.length : index) - 1;
+        items[next]?.focus();
+    };
 
     useEffect(() => {
         if (!expanded) return;
+        if (initialItem.current) {
+            menu.current?.querySelector<HTMLButtonElement>(
+                `.os-start-menu button:${initialItem.current}-child`
+            )?.focus();
+            initialItem.current = null;
+        }
         const closeOutside = (event: Event) => {
             if (!menu.current?.contains(event.target as Node)) setExpanded(false);
         };
@@ -49,11 +74,11 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
                 start.current?.focus({ preventScroll: true });
             }
         };
-        document.addEventListener('mousedown', closeOutside);
+        document.addEventListener('pointerdown', closeOutside);
         document.addEventListener('focusin', closeOutside);
         document.addEventListener('keydown', closeOnEscape);
         return () => {
-            document.removeEventListener('mousedown', closeOutside);
+            document.removeEventListener('pointerdown', closeOutside);
             document.removeEventListener('focusin', closeOutside);
             document.removeEventListener('keydown', closeOnEscape);
         };
@@ -67,20 +92,24 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
 
     return (
         <div className="os-toolbar">
-            <div className="os-system-menu" ref={menu}>
+            <div className="os-system-menu" ref={menu} onKeyDown={menuKeys}>
                 <button
                     type="button"
                     ref={start}
                     className="os-start-button"
                     aria-label="JianweiOS menu"
+                    aria-controls={expanded ? 'os-quick-access' : undefined}
                     aria-expanded={expanded}
-                    onClick={() => setExpanded(current => !current)}
+                    onClick={event => {
+                        if (!expanded && event.detail === 0) initialItem.current = 'first';
+                        setExpanded(current => !current);
+                    }}
                 >
                     <img src="/images/monogram.svg" alt="" width={22} height={22} />
                     <span>JianweiOS</span>
                 </button>
                 {expanded && (
-                    <div className="os-start-menu" role="group" aria-label="Quick access">
+                    <div id="os-quick-access" className="os-start-menu" role="group" aria-label="Quick access">
                         {room?.compact && <button type="button" onClick={() => {
                             setExpanded(false);
                             roomCommand('back');

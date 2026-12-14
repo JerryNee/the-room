@@ -111,19 +111,27 @@ function Window(props: WindowProps) {
                         className="os-window-control os-window-control-close"
                         aria-label="Close window"
                         onClick={props.closeWindow}
-                    ><span aria-hidden="true">×</span></button>
+                    >
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg>
+                    </button>
                     <button
                         type="button"
                         className="os-window-control os-window-control-minimize"
                         aria-label="Minimize window"
                         onClick={props.minimizeWindow}
-                    ><span aria-hidden="true">−</span></button>
+                    >
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg>
+                    </button>
                     <button
                         type="button"
                         className="os-window-control os-window-control-maximize"
                         aria-label={maximized ? 'Restore window' : 'Maximize window'}
                         onClick={maximize}
-                    ><span aria-hidden="true">{maximized ? '−' : '+'}</span></button>
+                    >
+                        <svg viewBox="0 0 16 16" aria-hidden="true">
+                            <path d={maximized ? 'M3 7h4V3m6 6H9v4' : 'M3 7V3h4m6 6v4H9'} />
+                        </svg>
+                    </button>
                 </div>
                 <div
                     className="os-window-drag-handle"

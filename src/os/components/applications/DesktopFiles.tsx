@@ -559,6 +559,25 @@ export const ProjectsFolder: React.FC<WindowAppProps> = (props) => {
     const projectButtons = useRef<HTMLButtonElement[]>([]);
     const project = projects[index];
     const nextIndex = (index + 1) % projects.length;
+    const selectProject = (next: number) => {
+        projectButtons.current[next]?.focus();
+        setIndex(next);
+    };
+
+    // The sidebar becomes a horizontal strip in a compact window.
+    const moveSelection = (event: React.KeyboardEvent, from: number) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const { key } = event;
+        let next: number;
+        if (key === 'ArrowDown' || key === 'ArrowRight') next = Math.min(from + 1, projects.length - 1);
+        else if (key === 'ArrowUp' || key === 'ArrowLeft') next = Math.max(from - 1, 0);
+        else if (key === 'Home') next = 0;
+        else if (key === 'End') next = projects.length - 1;
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+        selectProject(next);
+    };
 
     return (
         <FileWindow {...props} title="Projects" icon="folderIcon" top={64}
@@ -574,6 +593,7 @@ export const ProjectsFolder: React.FC<WindowAppProps> = (props) => {
                             ref={(element) => { projectButtons.current[i] = element; }}
                             aria-label={item.name}
                             aria-pressed={i === index}
+                            onKeyDown={event => moveSelection(event, i)}
                             onClick={() => setIndex(i)}
                         >
                             <img src={item.image} alt="" />
@@ -614,10 +634,7 @@ export const ProjectsFolder: React.FC<WindowAppProps> = (props) => {
                         <button
                             className="file-link"
                             type="button"
-                            onClick={() => {
-                                projectButtons.current[nextIndex]?.focus();
-                                setIndex(nextIndex);
-                            }}
+                            onClick={() => selectProject(nextIndex)}
                         >
                             Next project <span aria-hidden="true">→</span>
                         </button>

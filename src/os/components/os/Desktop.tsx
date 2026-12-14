@@ -3,6 +3,7 @@ import Toolbar from './Toolbar';
 import DesktopShortcut from './DesktopShortcut';
 import { AppId, appNames } from './AppIcon';
 import { cafe } from './DesktopAudio';
+import '../../theme.css';
 import '../../mobile-content.css';
 import '../../mobile-shell.css';
 import '../../monitor-shell.css';
@@ -73,6 +74,26 @@ function raise(stack: OpenApp[], id: AppId) {
     const top = stack[stack.length - 1];
     if (top?.id === id && !top.minimized) return stack;
     return [...stack.filter(app => app.id !== id), { id, minimized: false }];
+}
+
+// The shortcut grid changes column count with the available height. Follow
+// the rendered rows so arrow navigation also works in the framed desktop.
+function moveShortcut(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.os-shortcut'));
+    const index = buttons.findIndex(button => button === event.target);
+    if (index < 0) return;
+    const columns = getComputedStyle(event.currentTarget).gridTemplateColumns.split(' ').length;
+    const last = buttons.length - 1;
+    const destinations: Record<string, number> = {
+        ArrowUp: index - columns, ArrowDown: index + columns,
+        ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: last,
+    };
+    const next = destinations[event.key];
+    if (typeof next === 'number') {
+        event.preventDefault();
+        buttons[next]?.focus();
+    }
 }
 
 function Desktop() {
@@ -180,13 +201,13 @@ function Desktop() {
     }
 
     return (
-        <div className="os-desktop" ref={desktop}>
-            <div className="os-shortcuts" role="group" aria-label="Applications">
+        <div className="os-desktop" ref={desktop} tabIndex={-1} role="group" aria-label="JianweiOS desktop">
+            <div className="os-shortcuts" role="group" aria-label="Applications" onKeyDown={moveShortcut}>
                 {files.map(id => (
                     <DesktopShortcut key={id} id={id} onOpen={() => open(id)} />
                 ))}
             </div>
-            <nav className="os-dock" aria-label="Dock">
+            <nav className="os-dock" aria-label="Dock" onKeyDown={moveShortcut}>
                 {dock.map(id => (
                     <DesktopShortcut key={id} id={id} onOpen={() => open(id)}
                         running={stack.some(app => app.id === id)} />

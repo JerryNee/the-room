@@ -39,19 +39,20 @@
       <main id="welcome">
         <h1>Jerry’s <em>Room</em></h1>
         <p>I’m Jianwei Ni. I build mixed reality and AI tools for hands-on learning.</p>
-        <a class="room-action" id="enter" href="/os/" aria-live="polite">
+        <a class="room-action" id="enter" href="/os/">
           <span>Open desktop</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
         </a>
       </main>
       <a class="door-still" href="/os/" aria-label="Open JianweiOS" tabindex="-1"></a>
-      <div id="room-guide" class="visually-hidden">
-        Tab through objects. Press Enter for JianweiOS or 1 through 4 to pick up a photo.
+      <div id="room-guide" hidden>
+        Tab through objects. Use the left and right arrows to look around.
+        Press Enter for JianweiOS or 1 through 4 to pick up a photo.
         Enter flips a print. Escape puts it down or returns to the desk.
         R approaches the radio. Space plays or pauses music. At the radio, left or right changes
         tracks, up or down changes volume. L switches the lamp. M toggles room effects.
       </div>
-      <div class="visually-hidden" id="room-status" role="status"></div>
+      <div class="visually-hidden" id="room-status" role="status" aria-atomic="true"></div>
       <div id="room-keys" inert role="group" aria-label="Studio objects"></div>
       <footer class="room-footer">
         <div class="local-time">
