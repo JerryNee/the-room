@@ -36,11 +36,11 @@ body::before, body::after {
     inset: 0;
     content: "";
     pointer-events: none;
-    transition: opacity .75s;
 }
 body::before {
     background: radial-gradient(ellipse at 70% 53%, #534338, #222e38 42%, #131e27);
     opacity: 0;
+    transition: opacity .75s;
 }
 body.evening::before { opacity: 1; }
 body::after {
@@ -48,9 +48,9 @@ body::after {
         linear-gradient(36deg, transparent 47%, #ac8d5f11 51%, transparent 53%, #fff8 55% 61%, transparent 64%),
         linear-gradient(36deg, transparent 62%, #95846812 64%, #fff9 69%, transparent 74%);
     mask-image: linear-gradient(90deg, transparent 21%, #000 89%);
-    opacity: .94;
+    /* The camera and lamp already ease this value on the same frame as WebGL. */
+    opacity: var(--window-light, .94);
 }
-body.evening::after { opacity: .08; }
 
 a { color: inherit; text-decoration: none; }
 button, a {

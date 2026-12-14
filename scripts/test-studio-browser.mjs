@@ -41,6 +41,42 @@ async function exercise(mobile) {
     assert.equal(await page.evaluate(() => window.jerryCafe.audio.src), '');
     assert.equal(await page.locator('#welcome:visible,.room-header:visible,.room-footer:visible').count(),0);
 
+    const tapMonitor = async () => {
+        const s = await display.boundingBox();
+        const {width,height} = page.viewportSize();
+        assert(s && s.width>width*.18 && s.x>0);
+        await tap((s.x+s.width/2)/width,(s.y+s.height/2)/height);
+    };
+    const open = async () => {
+        await tapMonitor();
+        await view('computer');
+    };
+    const reflection = () => page.evaluate(() => Number(getComputedStyle(document.body,'::after').opacity));
+    if (!mobile) {
+        // The live desktop moves above the reflected window when the camera
+        // settles. The light must already be gone before that layer changes.
+        const daylight = await reflection();
+        assert(daylight > .9);
+        const midReflection = () => page.waitForFunction(() => {
+            const light = Number(getComputedStyle(document.body,'::after').opacity);
+            return document.body.dataset.view === 'transition' && light > .1 && light < .8;
+        });
+        await tapMonitor();
+        await midReflection();
+        await page.keyboard.press('Escape');
+        await view('desk');
+        assert.equal(await reflection(),daylight);
+        await tapMonitor();
+        await midReflection();
+        await view('computer');
+        assert.equal(await reflection(),0);
+        await page.keyboard.press('Escape');
+        await midReflection();
+        await view('desk');
+        assert.equal(await reflection(),daylight);
+        console.log('Daylight reflection faded on approach, return and interrupted approach.');
+    }
+
     // Use projected objects, not in-page shortcuts or application commands.
     const held = page.locator('canvas.held-print');
     await tap(...(mobile ? [.61,.326] : [.601,.18]));
@@ -74,13 +110,6 @@ async function exercise(mobile) {
     await tap(.87,.92);
     await at('Desk');
 
-    const open = async () => {
-        const s = await display.boundingBox();
-        const {width,height} = page.viewportSize();
-        assert(s && s.width>width*.18 && s.x>0);
-        await tap((s.x+s.width/2)/width,(s.y+s.height/2)/height);
-        await view('computer');
-    };
     const desktop = await (await display.elementHandle()).contentFrame();
     const checkGlass = async ({width, height}) => {
         const w = Math.min(width * .948, height * .9 * 16/9);
@@ -147,6 +176,7 @@ async function exercise(mobile) {
         }
         console.log('Framed desktop, bezel exit, app touch targets and window restoration passed.');
     } else await open();
+    assert.equal(await reflection(),0);
     assert(await desktop.evaluate(() => window.jerryCafe === window.parent.jerryCafe &&
         window.jerryCafe.audio === window.parent.jerryCafe.audio));
     const music = desktop.locator('.os-shortcut[data-app="music"]');
@@ -189,6 +219,7 @@ async function exercise(mobile) {
     if (mobile) await tap(.45,.86);
     else await page.keyboard.press('Escape');
     await view('desk');
+    assert(Math.abs(await reflection() - .08) < .001);
     await radio();
     await at('Radio');
     await playback('After the Rain',true);

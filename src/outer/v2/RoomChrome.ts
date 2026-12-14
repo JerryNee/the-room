@@ -36,6 +36,7 @@ export function startClock() {
 // Ordinary links and a still door also work while the 3D bundle is loading.
 export function showFallback() {
     document.body.classList.remove('spatial', 'expanded', 'evening', 'door-hover');
+    document.body.style.removeProperty('--window-light');
     document.body.dataset.view = 'entry';
     el<HTMLMetaElement>('meta[name="theme-color"]').content = '#f6f3eb';
     el('#css').inert = true;
@@ -97,6 +98,10 @@ export class RoomChrome {
     setSound(enabled: boolean) {
         this.sound.setAttribute('aria-pressed', String(enabled));
         el('.sound-label').textContent = enabled ? 'Room sounds on' : 'Room sounds off';
+    }
+
+    setWindowLight(strength: number) {
+        document.body.style.setProperty('--window-light', strength.toFixed(4));
     }
 
     setEvening(evening: boolean) {

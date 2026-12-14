@@ -50,6 +50,7 @@ export default class SpatialPortfolio {
     private view = 0;
     private doorWeight = 1;
     private deskWeight = 0;
+    private monitorWeight = 0;
     private ready = false;
     private requested = false;
     private fallback = false;
@@ -419,6 +420,11 @@ export default class SpatialPortfolio {
         this.syncSound();
     }
 
+    private syncWindowLight() {
+        const sunlight = THREE.MathUtils.lerp(.94, .08, this.lightMix.value);
+        this.ui.setWindowLight(sunlight * (1 - this.monitorWeight));
+    }
+
     private toggleTime() {
         this.evening = !this.evening;
         this.ui.setEvening(this.evening);
@@ -430,6 +436,7 @@ export default class SpatialPortfolio {
             .onUpdate(({value}) => {
                 if (this.doorWeight || this.state === 'entering') this.door.setEvening(value);
                 this.studio?.setTime(value);
+                this.syncWindowLight();
                 this.dirty = true;
             }).start();
     }
@@ -503,6 +510,9 @@ export default class SpatialPortfolio {
     private transition(destination: () => CameraPose, weight: number, ms: number,
         finish: () => void, arc = 0) {
         const position = this.camera.position.clone(), aim = this.target.clone(), zoom = this.deskWeight;
+        // Fade the reflected window before the iframe rises above the canvas.
+        // Starting from the current weight also keeps mid-move Back continuous.
+        const focus = this.monitorWeight, destinationFocus = this.openingApp ? 1 : 0;
         this.state = 'moving';
 
         this.move(ms,t => {
@@ -511,6 +521,10 @@ export default class SpatialPortfolio {
             this.camera.position.y += arc * Math.sin(Math.PI*f);
             this.target.lerpVectors(aim,p.target,f);
             this.deskWeight = THREE.MathUtils.lerp(zoom,weight,f);
+            if (focus !== destinationFocus) {
+                this.monitorWeight = THREE.MathUtils.lerp(focus,destinationFocus,f);
+                this.syncWindowLight();
+            }
         },finish);
     }
 
@@ -655,7 +669,7 @@ export default class SpatialPortfolio {
             this.studio.animate(reduced.matches ? 0 : time,this.quality,this.keyPress.value);
             const {glass} = this.studio;
             const dist = c.position.distanceTo(glass.position);
-            glass.material.uniforms.shine.value = this.hovered === 'computer' ? 0 : .065*smooth(dist,1.38,3.5);
+            glass.material.uniforms.shine.value = .065*smooth(dist,1.38,3.5)*(1-this.monitorWeight);
             this.radio.update(time,this.hovered==='radio');
         }
         if (this.state === 'entry') this.door.render(r,c);
