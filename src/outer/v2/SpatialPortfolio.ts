@@ -128,6 +128,7 @@ export default class SpatialPortfolio {
                 if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
                 switch (event.data?.type) {
                     case 'os:ready':
+                        this.display.syncAppearance();
                         frame.classList.add('is-loaded');
                         this.syncSound();
                         resolve();
@@ -528,6 +529,7 @@ export default class SpatialPortfolio {
         if (!location.hash && history.state?.roomView !== undefined) history.replaceState({},'');
         this.display.frame.style.opacity = '1';
         this.door.dispose();
+        this.display.entered();
         this.ui.setEntering(false);
         this.ui.setView('desk');
         this.controls();

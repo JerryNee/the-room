@@ -8,10 +8,25 @@ const browser = process.env.BROWSER === 'webkit'
     : await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--mute-audio'] });
 const errors = [];
 
+// The toolbar interpolates more slowly than the foreground text. Sample
+// its paint so rgb() and color(srgb ...) serialization give the same result.
+const waitForAppearance = (frame, phase) => frame.waitForFunction(phase => {
+    const bar = document.querySelector('.os-toolbar');
+    if (!bar) return false;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = getComputedStyle(bar).backgroundColor;
+    ctx.fillRect(0,0,1,1);
+    const [red,,,alpha] = ctx.getImageData(0,0,1,1).data;
+    return alpha > 0 && (phase === 'day' ? red > 235 : phase === 'night' ? red < 40 : red > 65 && red < 205);
+}, phase, { timeout: 4500 });
+
 async function exercise(mobile) {
     const viewport = mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 };
     const page = await browser.newPage({
         viewport, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1,
+        colorScheme: 'dark',
         reducedMotion: mobile ? 'reduce' : 'no-preference',
     });
     const press = locator => mobile ? locator.tap() : locator.click();
@@ -38,6 +53,10 @@ async function exercise(mobile) {
     if (mobile) await press(page.locator('#enter'));
     else await page.keyboard.press('Enter');
     await view('desk');
+    // Deliberately oppose the room lighting in both browser appearances.
+    const desktop = await (await display.elementHandle()).contentFrame();
+    await waitForAppearance(desktop, 'day');
+    await page.emulateMedia({ colorScheme: 'light' });
     assert.equal(await page.evaluate(() => window.jerryCafe.audio.src), '');
     assert.equal(await page.locator('#welcome:visible,.room-header:visible,.room-footer:visible').count(),0);
 
@@ -167,6 +186,9 @@ async function exercise(mobile) {
     await at('Desk');
     await tap(...(mobile ? [.19,.473] : [.33,.51]));
     await page.locator('body.evening').waitFor();
+    if (!mobile) await waitForAppearance(desktop, 'transition');
+    await waitForAppearance(desktop, 'night');
+    console.log(mobile ? 'Room appearance passed with reduced motion.' : 'Desktop appearance followed the lamp through dusk.');
 
     const radio = () => tap(...(mobile ? [.18,.566] : [.328,.665]));
     await radio();
@@ -183,7 +205,6 @@ async function exercise(mobile) {
     await tap(.87,.92);
     await at('Desk');
 
-    const desktop = await (await display.elementHandle()).contentFrame();
     const checkGlass = async ({width, height}) => {
         const w = Math.min(width * .948, height * .9 * 16/9);
         await desktop.waitForFunction(w => document.documentElement.classList.contains('in-monitor') &&
@@ -351,6 +372,13 @@ async function exercise(mobile) {
 try {
     await exercise(false);
     await exercise(true);
+    const standalone = await browser.newPage({colorScheme:'dark'});
+    await standalone.goto(new URL('/os/', url).href);
+    await waitForAppearance(standalone, 'night');
+    await standalone.emulateMedia({colorScheme:'light'});
+    await waitForAppearance(standalone, 'day');
+    await standalone.close();
+    console.log('Standalone desktop followed system appearance.');
     assert.deepEqual(errors,[]);
 } finally {
     await browser.close();

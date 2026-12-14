@@ -15,6 +15,8 @@ export class Monitor {
         CSS.supports('-webkit-touch-callout', 'none');
     private lastProjection?: string;
     private expanded = false;
+    private inDoorway = true;
+    private evening = 0;
 
     constructor() {
         const frame = this.frame;
@@ -29,6 +31,7 @@ export class Monitor {
         this.cover.setAttribute('aria-hidden','true');
         frame.addEventListener('load', () => {
             this.syncLayout();
+            this.syncAppearance();
             frame.contentDocument?.body.appendChild(this.cover);
         });
         this.root.classList.add('is-projected-monitor');
@@ -53,6 +56,26 @@ export class Monitor {
     light(focus: number, evening: number) {
         this.cover.style.setProperty('--focus', focus.toFixed(3));
         this.cover.style.setProperty('--dusk', evening.toFixed(3));
+        if (this.evening !== evening) {
+            this.evening = evening;
+            this.syncAppearance();
+        }
+    }
+
+    // Chromium can lose the iframe's wallpaper layer when a moving polygon
+    // clips a perspective transform containing a backdrop filter. Keep the
+    // desktop live, but defer blur until the camera has cleared the doorway.
+    entered() {
+        this.inDoorway = false;
+        this.syncAppearance();
+    }
+
+    syncAppearance() {
+        const root = this.frame.contentDocument?.documentElement;
+        if (!root) return;
+        root.classList.toggle('through-door', this.inDoorway);
+        root.style.setProperty('--os-dusk', this.evening.toFixed(4));
+        root.style.colorScheme = this.evening >= .57 ? 'dark' : 'light';
     }
 
     project(camera: THREE.PerspectiveCamera) {

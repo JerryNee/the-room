@@ -28,9 +28,6 @@
 }
 .room-credits dt { font-weight: 600; }
 .room-credits dd { color: var(--os-secondary); margin: 0; }
-@media (prefers-color-scheme: dark) {
-    .room-credits header img { filter: brightness(0) invert(1); }
-}
 @container (max-width: 490px) {
     .room-credits dl div { grid-template-columns: 1fr; gap: 2px; }
 }
