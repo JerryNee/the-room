@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { windows } from './shell';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -68,25 +69,64 @@ export function createDisplay() {
     opening.position.copy(screen.center);
     opening.renderOrder = 4;
     display.add(opening);
-    // The window reflection travels across the glass with the viewing angle.
+    // Intersect the reflected sightline with the west wall. Only the cover
+    // glass has a slight rake, so the live desktop stays exactly registered.
     const glass = new THREE.Mesh(plane,new THREE.ShaderMaterial({
         transparent:true, depthWrite:false, toneMapped:false,
-        uniforms: { shine:{value:0}, evening:{value:0} },
+        uniforms: {
+            shine:{value:0}, evening:{value:0}, treeMask:{value:null},
+            bays:{value:new THREE.Vector3().fromArray(windows.bays)},
+            frame:{value:new THREE.Vector4(windows.frameX,windows.sill,windows.spring,windows.radius)},
+            pitch:{value:new THREE.Vector2(windows.paneWidth,windows.paneHeight)},
+        },
         vertexShader: `
-            varying vec3 eye;
+            varying vec3 world;
             void main(){
-                eye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;
+                world=(modelMatrix*vec4(position,1.)).xyz;
                 gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
             }`,
         fragmentShader: `
-            varying vec3 eye;
+            varying vec3 world;
             uniform float shine, evening;
+            uniform sampler2D treeMask;
+            uniform vec3 bays;
+            uniform vec4 frame;
+            uniform vec2 pitch;
             void main(){
-                vec3 view=normalize(eye);
-                float grazing=pow(1.-clamp(view.z,0.,1.),3.);
-                float windowLight=smoothstep(.26,.56,view.x)*(1.-smoothstep(.58,.82,view.x));
-                float amount=(.06+.54*windowLight+grazing)*(1.-.84*evening);
-                gl_FragColor=vec4(vec3(.84,.93,1.),shine*amount);
+                vec3 eye=normalize(cameraPosition-world);
+                vec3 ray=reflect(-eye,normalize(vec3(-.048,.159,1.)));
+                float travel=(world.x-frame.x)/max(-ray.x,.01);
+                vec2 hit=world.zy+travel*ray.zy;
+                vec3 offsets=abs(hit.x-bays);
+                float x=min(offsets.x,min(offsets.y,offsets.z));
+                float y=hit.y-frame.y;
+                float rise=hit.y-frame.z;
+                float arch=length(vec2(x,max(0.,rise)));
+                float blur=.010*travel;
+                float opening=smoothstep(-blur,blur,min(frame.w-.045-arch,y-.05));
+
+                // Soft mullions and the same tree canopy that filters the sun.
+                vec2 grid=abs(mod(vec2(x,y)+.5*pitch,pitch)-.5*pitch);
+                float bar=min(grid.x,grid.y);
+                float rail=min(abs(rise),min(x,abs(y-2.*pitch.y)));
+                if(rise>0.){
+                    // Seven radial bars and the curved rail of each fanlight.
+                    const float sector=3.14159265/8.;
+                    float angle=atan(rise,max(x,.0001));
+                    float spoke=abs(mod(angle+.5*sector,sector)-.5*sector)*arch;
+                    bar=min(abs(arch-.256),max(.256-arch,spoke));
+                    rail=rise;
+                }
+                float panes=smoothstep(0.,blur,bar);
+                float sash=smoothstep(0.,1.45*blur,rail);
+                float leaves=texture2D(treeMask,(hit+vec2(6.72,.18))/vec2(7.6,4.85)).r;
+                float sky=smoothstep(1.4,3.2,hit.y);
+                float light=opening*(.52+.48*sky)*(.60+.40*leaves)
+                    *(.44+.56*panes)*(.42+.58*sash);
+                vec3 tint=mix(vec3(1.,.93,.75),vec3(.82,.94,1.),sky);
+                float grazing=pow(1.-clamp(eye.z,0.,1.),3.);
+                float amount=.245*light+.065*grazing;
+                gl_FragColor=vec4(tint,shine*amount*(1.-.88*evening));
             }`,
     }));
     glass.position.copy(screen.center);

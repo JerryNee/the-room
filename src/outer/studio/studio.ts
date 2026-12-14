@@ -65,6 +65,7 @@ export function createStudio(scene: THREE.Scene, compact: boolean) {
         }
     });
     const air = atmosphere(root,evening,compact);
+    glass.material.uniforms.treeMask = air.canopy;
     for (const mat of materials) air.shade(mat);
     // Diffusion in the opal shade prevents the brass riser from casting
     // an infinitely hard circular shadow through the centre of the pool.

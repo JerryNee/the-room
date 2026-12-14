@@ -52,6 +52,12 @@ body::after {
     opacity: var(--window-light, .94);
 }
 
+/* The glass shader supplies the window in the room. Keep a little indirect
+   fill behind it without drawing the entrance's diagonal sunbeams twice. */
+body.spatial:not([data-view="entry"])::after {
+    background: radial-gradient(ellipse at 68% 31%, #fff5e712, transparent 48%);
+}
+
 a { color: inherit; text-decoration: none; }
 button, a {
     font: inherit;

@@ -13,6 +13,11 @@ const SILL_BASE = SILL - SILL_THICKNESS;
 const SPRING = 2.72;
 const RADIUS = .87;
 const BAYS = [-5.36, -3.25, -1.14];
+const frameX = LEFT - .124;
+const paneWidth = .282, paneHeight = .42;
+
+// The screen reflects the same openings and glazing bars built below.
+export const windows = {frameX, bays: BAYS, radius: RADIUS, sill: SILL, spring: SPRING, paneWidth, paneHeight};
 
 type Point = [number, number, number, number];
 
@@ -173,7 +178,6 @@ export function createShell(): THREE.Group {
         extrusion(shape, mat, x, z, d, Math.ceil((b - a) * 28 / Math.PI));
     }
     const midX = LEFT - WALL / 2;
-    const frameX = LEFT - .124;
     const piers = [BACK, ...BAYS.flatMap(c => [c - RADIUS, c + RADIUS]), FRONT];
     for (let j = 0; j < piers.length; j += 2) {
         const a = piers[j], b = piers[j + 1];
@@ -221,10 +225,10 @@ export function createShell(): THREE.Group {
             spoke.rotation.x = -a;
         }
         for (let j = -2; j <= 2; j++) {
-            box(iron, frameX, (SPRING + SILL) / 2, z + j * .282, .052, SPRING - SILL, j === 0 ? .036 : .018);
+            box(iron, frameX, (SPRING + SILL) / 2, z + j * paneWidth, .052, SPRING - SILL, j === 0 ? .036 : .018);
         }
         for (let j = 1; j < 5; j++) {
-            box(iron, frameX, SILL + .42 * j, z, .048, j === 2 ? .035 : .018, 1.72);
+            box(iron, frameX, SILL + paneHeight * j, z, .048, j === 2 ? .035 : .018, 1.72);
         }
         // Centers of the two casements meet under the bronze turn latch.
         box(steel, frameX + .031, 1.48, z, .018, .145, .04);

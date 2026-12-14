@@ -18,13 +18,12 @@
     position: absolute;
     inset: 0;
 }
-/* Soft reflections of the tall window and desk lamp fall away before
-   the centre of the screen. No colour grading on the desktop or photos. */
+/* The room shader owns the moving window. Keep only a small glint
+   at the glass edge, clear of shortcuts, text and the picture area. */
 #monitor-glass::before {
     background:
-        radial-gradient(ellipse 26% 53% at -3% 84%, rgb(255 192 124 / calc(.12 * var(--dusk))), transparent),
-        radial-gradient(ellipse 49% 87% at 0% -17%, rgb(215 240 255 / calc(.13 - .11 * var(--dusk))), transparent),
-        linear-gradient(111deg, transparent 9%, rgb(204 235 255 / calc(.041 - .034 * var(--dusk))) 17%, transparent 24%);
+        radial-gradient(ellipse 7% 46% at 0% 84%, rgb(255 192 124 / calc(.09 * var(--dusk))), transparent),
+        radial-gradient(ellipse 6% 43% at 0% 8%, rgb(215 240 255 / calc(.07 - .06 * var(--dusk))), transparent);
 }
 /* A narrow highlight on the polished edge resolves as the camera settles. */
 #monitor-glass::after {

@@ -62,8 +62,31 @@ async function exercise(mobile) {
         // Use the projected display to check the actual camera, including
         // the small pointer-driven parallax after a left-button drag ends.
         const desk = await display.boundingBox();
+        // Sample WebGL alpha over the live iframe. The reflection starts on
+        // the left and travels into the right half as the camera orbits.
+        const windowOnGlass = turned => page.waitForFunction(turned => {
+            const canvas = document.querySelector('#webgl canvas');
+            const {x,y,width,height} = document.querySelector('#computer-screen').getBoundingClientRect();
+            const sx = canvas.width/innerWidth, sy = canvas.height/innerHeight;
+            const sample = document.createElement('canvas');
+            sample.width = 40;
+            sample.height = 16;
+            const ctx = sample.getContext('2d');
+            ctx.drawImage(canvas,x*sx,(y+.2*height)*sy,width*sx,.6*height*sy,0,0,40,16);
+            const alpha = col => {
+                const pixels = ctx.getImageData(col,0,8,16).data;
+                let sum = 0;
+                for (let i=3; i<pixels.length; i+=4) sum += pixels[i];
+                return sum/(8*16);
+            };
+            const left = alpha(7), right = alpha(24);
+            return turned ? right>15 && right<80 : left>15 && left<80 && right<5;
+        },turned);
+        await windowOnGlass(false);
         await page.mouse.move(662,804);
         await page.mouse.down();
+        await page.mouse.move(535,804,{steps:8});
+        await windowOnGlass(true);
         await page.mouse.move(945,732,{steps:14});
         await page.waitForFunction(x =>
             Math.abs(document.querySelector('#computer-screen').getBoundingClientRect().x - x) > 25,desk.x);
@@ -73,6 +96,8 @@ async function exercise(mobile) {
             const box = document.querySelector('#computer-screen').getBoundingClientRect();
             return Math.abs(box.x-x) < 1 && Math.abs(box.width-width) < 1;
         },desk);
+        await windowOnGlass(false);
+        console.log('Projected window followed the camera across the display and back.');
         await page.mouse.move(172,220);
         await page.waitForFunction(width =>
             document.querySelector('#computer-screen').getBoundingClientRect().width > width+3,desk.width);

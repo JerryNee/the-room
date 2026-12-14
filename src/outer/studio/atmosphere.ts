@@ -193,7 +193,7 @@ export function atmosphere(root: THREE.Group, evening: {value:number}, compact: 
     steam.visible = !motion.matches;
     root.add(steam);
     return {
-        shade,
+        shade, canopy,
         update(time: number, quality: number) {
             if (!motion.matches) clock.value = time*.001;
             scatter.value = compact || quality < .83 ? 0 : 1;

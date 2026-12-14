@@ -696,7 +696,10 @@ export default class SpatialPortfolio {
             this.studio.animate(reduced.matches ? 0 : time,this.quality,this.keyPress.value);
             const {glass} = this.studio;
             const dist = c.position.distanceTo(glass.position);
-            glass.material.uniforms.shine.value = .065*smooth(dist,1.38,3.5)*(1-this.monitorWeight);
+            // Portrait framing can stay several metres away even at full focus.
+            const shine = smooth(dist,1.38,3.22) * (1-smooth(this.monitorWeight,0,.88));
+            glass.visible = shine > 0;
+            glass.material.uniforms.shine.value = shine;
             this.radio.update(time,this.hovered==='radio');
         }
         if (this.state === 'entry') this.door.render(r,c);
