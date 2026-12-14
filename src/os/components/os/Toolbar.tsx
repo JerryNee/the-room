@@ -81,6 +81,16 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
                 </button>
                 {expanded && (
                     <div className="os-start-menu" role="group" aria-label="Quick access">
+                        {room?.compact && <button type="button" onClick={() => {
+                            setExpanded(false);
+                            roomCommand('back');
+                        }}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+                                strokeLinecap="round" strokeLinejoin="round" width="20" height="20" aria-hidden="true">
+                                <path d="M14 5h6v14h-6M13 12H3m5-5-5 5 5 5"/>
+                            </svg>
+                            Back to room
+                        </button>}
                         {shortcuts.map(id => (
                             <button key={id} type="button" onClick={() => {
                                 setExpanded(false);
@@ -149,7 +159,7 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
                 </a>
             )}
             <Clock />
-            {room && <RoomTools {...room} />}
+            {room && !room.compact && <RoomTools {...room} />}
         </div>
     );
 }

@@ -5,6 +5,7 @@ import { AppId, appNames } from './AppIcon';
 import { cafe } from './DesktopAudio';
 import '../../mobile-content.css';
 import '../../mobile-shell.css';
+import '../../monitor-shell.css';
 
 // The monitor is live even before visitors approach the desk. Only fetch each
 // application's code (including the game library and word list) on first use.

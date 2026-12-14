@@ -116,7 +116,7 @@ const GameTracker: React.FC<GameTrackerProps> = (props) => {
                         <h2>Game Shelf</h2>
                         <p>
                             {games.length} games · {totalHours.toLocaleString()} hours
-                            on record
+                            <span> on record</span>
                         </p>
                     </div>
 

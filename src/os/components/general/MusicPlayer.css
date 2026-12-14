@@ -219,3 +219,57 @@
 @media (prefers-reduced-motion: reduce) {
     .record-vinyl span { animation: none; }
 }
+
+/* Keep the platter, seek bar and all transport controls above the queue
+   when the whole desktop is inside the phone's landscape monitor. */
+@container file (max-width: 619px) {
+    html.in-monitor .record-player {
+        padding: clamp(6px, 5cqh, 16px) 10px;
+    }
+    html.in-monitor .record-deck {
+        display: grid;
+        grid-template-columns: clamp(86px, 28cqw, 138px) minmax(0, 1fr);
+        grid-template-rows: auto auto auto auto;
+        gap: 0 14px;
+    }
+    html.in-monitor .record-player .record-vinyl {
+        grid-area: 1 / 1 / 4;
+        width: clamp(80px, 100cqh - 80px, 126px);
+        max-width: 95%;
+    }
+    html.in-monitor .record-vinyl :is(strong, small) { display: none; }
+    html.in-monitor .record-now { display: contents; }
+    html.in-monitor .record-now :is(.file-caption, h2, .record-timeline) {
+        grid-column: 2;
+        text-align: left;
+    }
+    html.in-monitor .record-now h2 { margin: 3px 0 0; font-size: clamp(23px, 6.7cqw, 32px); }
+    html.in-monitor .record-now .file-caption { letter-spacing: .055em; }
+    html.in-monitor .record-timeline { gap: 6px; }
+    html.in-monitor .record-controls {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+        gap: 0;
+    }
+    html.in-monitor .record-controls .record-level { max-width: min(32cqw, 144px); }
+    html.in-monitor .record-now :is(.record-unmute, [role="alert"]) { grid-column: 1 / -1; }
+    html.in-monitor .record-player ol { margin-top: 10px; }
+}
+
+html.in-monitor .record-player input[type="range"] {
+    background-size: 100% 4px;
+    touch-action: none;
+}
+html.in-monitor .record-player input[type="range"]::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+}
+html.in-monitor .record-player input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+}
+
+@container file (min-width: 620px) and (max-height: 450px) {
+    html.in-monitor .record-controls { gap: 0; justify-content: space-between; }
+    html.in-monitor .record-player { gap: 3cqw; padding-inline: 12px; }
+}

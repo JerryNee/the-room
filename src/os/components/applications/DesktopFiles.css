@@ -322,6 +322,35 @@
 
 .file-reader-tools button { margin-right: auto; }
 .file-pdf { width: 100%; border: 0; min-height: 0; flex: 1; }
+/* Embedded PDF viewers can leave the monitor blank on mobile WebKit. */
+.file-pdf-pages {
+    display: block;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--rule);
+}
+.file-pdf-pages button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    cursor: zoom-in;
+}
+.file-pdf-pages button + button { margin-top: 6px; }
+.file-pdf-pages img { display: block; width: 100%; height: auto; pointer-events: none; }
+.file-pdf-pages[data-zoomed="true"] button { width: max(920px, 125%); cursor: zoom-out; }
+html.in-monitor .file-reader-tools button.file-zoom {
+    margin: 0;
+    min-width: 44px;
+    font-size: 22px;
+    justify-content: center;
+}
+@container file (max-width: 375px) {
+    html.in-monitor .file-reader-tools:has(.file-zoom) { padding-inline: 4px; gap: 3px; }
+    html.in-monitor .file-reader-tools:has(.file-zoom) a span { display: none; }
+}
 .file-resume { flex-shrink: 1; }
 .file-resume h2 { margin-block: 0 4px; }
 
@@ -384,6 +413,143 @@
 
 @media (pointer: coarse) {
     .desktop-file-page :is(.file-link, .file-primary, .file-projects nav > button) { min-height: 44px; }
+}
+
+/* The phone looks through a landscape monitor. Fit the heading and actions
+   together, leaving the reading pane free to scroll vertically. */
+@container file (max-width: 730px) {
+    html.in-monitor .file-projects nav {
+        padding: 0 5px;
+        gap: 2px;
+    }
+    html.in-monitor .file-projects nav > button {
+        min-height: 44px;
+        border-radius: 0;
+        border-bottom: 3px solid transparent;
+        padding: 3px 2px 0;
+    }
+    html.in-monitor .file-projects nav > button[aria-pressed="true"] {
+        border-color: var(--teal);
+        background: var(--tint);
+    }
+    html.in-monitor .file-case {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        column-gap: 3cqw;
+        align-content: start;
+        padding: clamp(9px, 3cqw, 20px) 4cqw;
+    }
+    html.in-monitor .file-case > * { margin-inline: 0; }
+    html.in-monitor .file-case > :is(p, footer) { grid-column: 1 / -1; }
+    html.in-monitor .file-case header { align-self: center; }
+    html.in-monitor .file-case h2 {
+        font-size: clamp(17px, 5cqw, 27px);
+        margin: 4px 0 0;
+    }
+    html.in-monitor .file-case-visual {
+        height: clamp(74px, 23cqw, 146px);
+        border-radius: 6px;
+    }
+    html.in-monitor .file-case-visual img {
+        height: 100%;
+        object-fit: cover;
+    }
+    html.in-monitor .file-case-visual img[src$="Virtual_Pet.jpg"] { object-position: right; }
+    html.in-monitor .file-case-visual span {
+        inset: auto 0 0;
+        justify-content: center;
+        padding: 12px 0 6px;
+        font-size: 12px;
+        border-radius: 0;
+        background: linear-gradient(transparent, #0a1518df 64%);
+    }
+    html.in-monitor .file-case .file-case-intro { margin-top: 12px; }
+}
+
+@container file (max-height: 380px) {
+    html.in-monitor .file-sheet { padding: clamp(10px, 3cqw, 20px) 4cqw; }
+    html.in-monitor .file-sheet h2 { font-size: clamp(21px, 5cqw, 27px); margin: 3px 0 8px; }
+    html.in-monitor .file-caption { letter-spacing: .05em; font-size: 11px; }
+    html.in-monitor .file-actions { margin-top: 12px; gap: 0 12px; padding-top: 3px; }
+    html.in-monitor .file-actions button { min-height: 44px; font-size: 13px; }
+    html.in-monitor .file-details {
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 6px 10px;
+        margin-top: 12px;
+        padding-top: 10px;
+    }
+    html.in-monitor .file-details dt { margin: 0; }
+    html.in-monitor .file-contact header { gap: 12px; }
+    html.in-monitor .file-contact header img { width: 48px; height: 48px; }
+    html.in-monitor .file-contact h2 { margin: 0 0 2px; }
+    html.in-monitor .file-contact header p { font-size: 13px; line-height: 1.3; }
+    html.in-monitor .file-contact .file-details {
+        grid-template-columns: 54px minmax(0, 1fr);
+        gap: 0 8px;
+        margin-top: 8px;
+        padding-top: 2px;
+    }
+    html.in-monitor .file-contact dd { gap: 4px; }
+    html.in-monitor .file-contact dd a { font-size: 14px; padding: 0; }
+    html.in-monitor .file-papers section {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 6px 10px;
+        margin-top: 10px;
+        padding-top: 10px;
+    }
+    html.in-monitor .file-papers h3 { font-size: 16px; }
+    html.in-monitor .file-papers section p { grid-column: 1 / -1; }
+    html.in-monitor .file-reader-tools {
+        flex: none;
+        flex-wrap: nowrap;
+        padding: 0 8px;
+        gap: 8px;
+    }
+    html.in-monitor .file-reader-tools :is(a, button) {
+        min-height: 44px;
+        font-size: 13px;
+        gap: 3px;
+    }
+    html.in-monitor .file-reader-tools .file-primary { border-radius: 0; padding-inline: 8px; }
+    html.in-monitor .file-resume h2 { margin: 0; }
+    html.in-monitor .file-resume h3 { margin: 10px 0; }
+}
+
+html.in-monitor :is(.file-resume > a, .file-contact dd a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 4px;
+    box-sizing: border-box;
+}
+html.in-monitor .file-contact dd button { width: 44px; height: 44px; }
+
+@container file (max-width: 590px) {
+    html.in-monitor .file-about { display: block; }
+    html.in-monitor .file-about img { float: right; width: 18cqw; margin: 0 0 6px 12px; }
+    html.in-monitor .file-case p:not(.file-caption, .file-stack),
+    html.in-monitor .file-about p:not(.file-caption) { font-size: 15px; }
+}
+
+@container file (max-height: 230px) {
+    html.in-monitor .file-contact .file-details {
+        grid-template-columns: max-content 1fr max-content 1fr;
+        column-gap: 6px;
+    }
+    html.in-monitor .file-contact dd:first-of-type { grid-column: 2 / -1; }
+    html.in-monitor .file-contact dd button { margin-left: auto; }
+    html.in-monitor .file-contact .file-details dt { font-size: 12px; }
+    html.in-monitor .file-contact [role="status"]:empty { margin: 0; }
+}
+
+@container file (max-height: 155px) {
+    html.in-monitor .file-case { padding-top: 6px; }
+    html.in-monitor .file-case .file-case-intro { margin-top: 6px; }
+    html.in-monitor .file-contact { padding: 5px 10px; }
+    html.in-monitor .file-contact h2 { font-size: 18px; }
+    html.in-monitor .file-contact header img { width: 36px; height: 36px; }
+    html.in-monitor .file-contact header p { font-size: 12px; }
+    html.in-monitor .file-contact .file-details { margin-top: 4px; }
 }
 
 @keyframes case-in {

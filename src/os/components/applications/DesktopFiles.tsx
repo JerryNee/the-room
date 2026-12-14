@@ -5,6 +5,8 @@ import MusicPlayer from '../general/MusicPlayer';
 import './DesktopFiles.css';
 import './PhotosFolder.css';
 import portrait from '../../assets/pictures/jianwei.webp';
+import resumePageOne from '../../assets/resume/resume-1.webp';
+import resumePageTwo from '../../assets/resume/resume-2.webp';
 import {
     careerList,
     educationList,
@@ -460,14 +462,48 @@ export const AboutTxt: React.FC<WindowAppProps> = (props) => (
 
 export const ResumePdf: React.FC<WindowAppProps> = (props) => {
     const [preview, setPreview] = useState(false);
+    const inMonitor = document.documentElement.classList.contains('in-monitor');
+    const [zoomed, setZoomed] = useState(false);
+    const pages = useRef<HTMLDivElement>(null);
+    const focus = useRef<{ x: number; y: number } | null>(null);
+
+    // Keep the tapped text in view when switching between fit and reading sizes.
+    const toggleZoom = (event?: React.MouseEvent) => {
+        const el = pages.current;
+        if (!el) return;
+        const bounds = el.getBoundingClientRect();
+        const x = event?.detail ? event.clientX - bounds.left : el.clientWidth / 2;
+        const y = event?.detail ? event.clientY - bounds.top : el.clientHeight / 2;
+        focus.current = {
+            x: (el.scrollLeft + x) / el.scrollWidth,
+            y: (el.scrollTop + y) / el.scrollHeight,
+        };
+        setZoomed(!zoomed);
+    };
+    React.useLayoutEffect(() => {
+        const el = pages.current;
+        if (!el || !focus.current) return;
+        el.scrollLeft = focus.current.x * el.scrollWidth - el.clientWidth / 2;
+        el.scrollTop = focus.current.y * el.scrollHeight - el.clientHeight / 2;
+        focus.current = null;
+    }, [zoomed]);
+
+    const zoomLabel = zoomed ? 'Fit to width' : 'Zoom in';
     return (
         <FileWindow {...props} title="Resume.pdf" icon="pdfIcon" top={54} left={232}
             width={808} height={622} layout="reader" bottomLeftText="/resume.pdf">
             <header className="file-reader-tools">
-                {navigator.pdfViewerEnabled && (
-                    <button type="button" className="file-link" onClick={() => setPreview(!preview)}>
+                {(inMonitor || navigator.pdfViewerEnabled) && (
+                    <button type="button" className="file-link" onClick={() => {
+                        setPreview(!preview);
+                        setZoomed(false);
+                    }}>
                         {preview ? 'View summary' : 'Preview PDF'}
                     </button>
+                )}
+                {preview && inMonitor && (
+                    <button type="button" className="file-link file-zoom" aria-label={zoomLabel}
+                        onClick={() => toggleZoom()}>{zoomed ? '−' : '+'}</button>
                 )}
                 <a className="file-link" href="/resume.pdf" download="Jianwei-Ni-Resume.pdf"
                     target="_blank" rel="noopener noreferrer">
@@ -477,7 +513,17 @@ export const ResumePdf: React.FC<WindowAppProps> = (props) => {
                     Open PDF <span aria-hidden="true">↗</span>
                 </a>
             </header>
-            {preview ? (
+            {preview && inMonitor ? (
+                <div className="file-pdf-pages" ref={pages} data-zoomed={zoomed}
+                    role="region" aria-label="Résumé preview" tabIndex={0}>
+                    {[resumePageOne, resumePageTwo].map((page, index) => (
+                        <button key={page} type="button" aria-label={`Page ${index + 1}, ${zoomLabel}`}
+                            onClick={toggleZoom}>
+                            <img src={page} width="1530" height="1980" alt="" draggable={false} />
+                        </button>
+                    ))}
+                </div>
+            ) : preview ? (
                 <iframe className="file-pdf" title="Jianwei Ni’s résumé" src="/resume.pdf#view=FitH" />
             ) : (
                 <article className="file-sheet file-resume" tabIndex={0} aria-label="Résumé summary">
@@ -610,6 +656,11 @@ export const ContactCard: React.FC<WindowAppProps> = (props) => {
     const linkedin = socialLinks.find((link) => link.name === 'Linkedin')?.href;
     const [status, setStatus] = useState('');
     const emailRef = useRef<HTMLAnchorElement>(null);
+    useEffect(() => {
+        if (!status) return;
+        const timer = window.setTimeout(() => setStatus(''), 3000);
+        return () => window.clearTimeout(timer);
+    }, [status]);
     const copyEmail = async () => {
         try {
             await navigator.clipboard.writeText(email);
@@ -636,8 +687,14 @@ export const ContactCard: React.FC<WindowAppProps> = (props) => {
                             onClick={copyEmail}>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 strokeWidth="1.7" width="18" height="18" aria-hidden="true">
-                                <rect x="9" y="9" width="12" height="12" rx="2" />
-                                <path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1" />
+                                {status === 'Email copied' ? (
+                                    <path d="m4 12 5 5 11-11" strokeWidth="2.5" />
+                                ) : (
+                                    <>
+                                        <rect x="9" y="9" width="12" height="12" rx="2" />
+                                        <path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1" />
+                                    </>
+                                )}
                             </svg>
                         </button>
                     </dd>

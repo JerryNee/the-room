@@ -63,10 +63,14 @@ export function frameScene(
     camera.setViewOffset(width, height, offsetX * entry + width * .112 * shift, offsetY * entry, width, height);
 }
 
+// The iframe and camera share a fit so touch coordinates and text sizes
+// match the glass. Keep a visible rim and room for an outside tap.
+export function monitorFit(compact: boolean) {
+    return compact ? { width: .948, height: .90 } : { width: .90, height: .81 };
+}
+
 export function monitorWidth(width: number, height: number, aspect: number, compact: boolean) {
-    // Phones preview a landscape desktop and switch to a native viewport
-    // via the expanded CSS layout on focus. Never crop the icon rows.
-    return compact
-        ? 1088
-        : Math.max(800, Math.min(1536, Math.round(Math.min(width * .9, height * .81 * aspect))));
+    const fit = monitorFit(compact);
+    const projected = Math.min(width * fit.width, height * fit.height * aspect);
+    return THREE.MathUtils.clamp(Math.round(projected), compact ? 320 : 800, compact ? 960 : 1536);
 }

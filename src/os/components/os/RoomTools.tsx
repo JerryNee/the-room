@@ -26,17 +26,17 @@ export function useRoom() {
     return room;
 }
 
-export function RoomTools({ expanded, compact }: RoomState) {
+export function RoomTools({ expanded }: RoomState) {
     const title = expanded ? 'Fit to display' : 'Expand desktop';
     return (
         <div className="os-room-tools">
-            {!compact && <button type="button" id="expand" aria-pressed={expanded} title={title}
+            <button type="button" id="expand" aria-pressed={expanded} title={title}
                 aria-label={title} onClick={() => roomCommand('expand')}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d={expanded ? 'M9 3v6H3m12-6v6h6m-6 12v-6h6M9 21v-6H3'
                         : 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6'} />
                 </svg>
-            </button>}
+            </button>
             <button type="button" className="v2-back-button" aria-label="Back to room"
                 title="Back to room (Esc)" onClick={() => roomCommand('back')}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">

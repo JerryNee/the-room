@@ -73,6 +73,18 @@ const GameLibraryManager: React.FC<GameLibraryManagerProps> = ({
         catalog.find((game) => game.hours > 0)?.appId ?? catalog[0]?.appId
     );
     const [query, setQuery] = useState('');
+    const [editing, setEditing] = useState(false);
+    const manager = React.useRef<HTMLElement>(null);
+    const listScroll = React.useRef(0);
+
+    // A short monitor shows either the list or the editor. Keep the user's
+    // place even when the selected game is far down the list.
+    React.useLayoutEffect(() => {
+        if (manager.current && document.documentElement.classList.contains('in-monitor')) {
+            manager.current.scrollTop = editing ? 0 : listScroll.current;
+        }
+    }, [editing]);
+
     const [filter, setFilter] = useState<ManagerFilter>('all');
     const [saveState, setSaveState] = useState<SaveState>('idle');
     const [message, setMessage] = useState('');
@@ -255,6 +267,8 @@ const GameLibraryManager: React.FC<GameLibraryManagerProps> = ({
     return (
         <section
             className="game-manager"
+            ref={manager}
+            data-editing={editing}
             aria-label="Steam game library manager"
         >
             <header className="game-manager__header">
@@ -371,7 +385,13 @@ const GameLibraryManager: React.FC<GameLibraryManagerProps> = ({
                                 <button
                                     className="game-manager__row-main"
                                     type="button"
-                                    onClick={() => setSelectedAppId(game.appId)}
+                                    onClick={() => {
+                                        setSelectedAppId(game.appId);
+                                        if (manager.current?.clientWidth && manager.current.clientWidth < 580) {
+                                            listScroll.current = manager.current.scrollTop;
+                                            setEditing(true);
+                                        }
+                                    }}
                                 >
                                     <img
                                         alt=""
@@ -424,6 +444,13 @@ const GameLibraryManager: React.FC<GameLibraryManagerProps> = ({
                         className="game-manager__detail"
                         aria-label={`Edit ${selectedGame.title}`}
                     >
+                        <button
+                            type="button"
+                            className="game-manager__button game-manager__back"
+                            onClick={() => setEditing(false)}
+                        >
+                            ‹ Game list
+                        </button>
                         <div className="game-manager__detail-cover">
                             <img
                                 alt={`${selectedGame.title} cover art`}

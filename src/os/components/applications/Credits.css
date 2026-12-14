@@ -31,3 +31,14 @@
 @container (max-width: 490px) {
     .room-credits dl div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+html.in-monitor .room-credits {
+    padding: clamp(10px, 3vw, 24px);
+    touch-action: pan-y;
+    overflow-wrap: anywhere;
+}
+html.in-monitor .room-credits header img { width: 24px; height: 24px; }
+html.in-monitor .room-credits h2 { font-size: 21px; }
+html.in-monitor .room-credits h3 { margin-top: 14px; font-size: 11px; }
+html.in-monitor .room-credits dl { margin: 5px 0; }
+html.in-monitor .room-credits dl div { font-size: clamp(13px, 2.5vw, 15px); padding: 7px 0; line-height: 1.4; }

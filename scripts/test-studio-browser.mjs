@@ -81,38 +81,72 @@ async function exercise(mobile) {
         await tap((s.x+s.width/2)/width,(s.y+s.height/2)/height);
         await view('computer');
     };
-    // The phone changes its iframe dimensions only behind the aligned wallpaper.
-    // Exercise real motion in both directions before the reduced-motion checks.
-    if (mobile) {
-        await page.emulateMedia({ reducedMotion: 'no-preference' });
-        await page.evaluate(() => {
-            const panel = document.querySelector('#css');
-            const screen = document.querySelector('#computer-screen');
-            const observations = [];
-            const observer = new MutationObserver(() => {
-                const expanded = document.body.classList.contains('expanded');
-                if (expanded === (observations.at(-1)?.expanded ?? false)) return;
-                const layer = getComputedStyle(panel, '::after');
-                observations.push({
-                    expanded, inert: panel.inert, covered: Number(layer.opacity) > .9 && layer.content !== 'none',
-                    sameFrame: screen === document.querySelector('#computer-screen'),
-                });
-            });
-            observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-            window.finishMonitorCheck = () => { observer.disconnect(); return observations; };
-        });
-        await open();
-        await press(page.frameLocator('#computer-screen').locator('.v2-back-button'));
-        await view('desk');
-        const changes = await page.evaluate(() => window.finishMonitorCheck());
-        assert.deepEqual(changes, [true, false].map(expanded =>
-            ({ expanded, inert: true, covered: true, sameFrame: true })));
-        assert.equal(await page.locator('#css.is-reframing, body.expanded').count(), 0);
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        console.log('Mobile monitor handoff passed in both directions.');
-    }
-    await open();
     const desktop = await (await display.elementHandle()).contentFrame();
+    const checkGlass = async ({width, height}) => {
+        const w = Math.min(width * .948, height * .9 * 16/9);
+        await desktop.waitForFunction(w => document.documentElement.classList.contains('in-monitor') &&
+            Math.abs(innerWidth - w) <= 1 && Math.abs(innerHeight - w*9/16) <= 1, w);
+        const box = await display.boundingBox();
+        assert(Math.abs(box.width - w) < 1 && Math.abs(box.height - w*9/16) < 1);
+        assert(box.x>0 && box.y>0 && box.x+box.width<width && box.y+box.height<height);
+        assert.equal(await page.locator('body.expanded').count(),0);
+    };
+    if (mobile) {
+        // The same landscape desktop stays on the physical display throughout
+        // the dolly. Test real motion, including an edge tap on the narrow rim.
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        const initial = await desktop.evaluate(() => [innerWidth, innerHeight]);
+        await open();
+        await checkGlass(viewport);
+        assert.deepEqual(await desktop.evaluate(() => [innerWidth, innerHeight]), initial);
+        const box = await display.boundingBox();
+        await page.touchscreen.tap(viewport.width/2, box.y-4);
+        await view('desk');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await open();
+        const shortcuts = desktop.locator('.os-shortcut');
+        assert.equal(await shortcuts.count(), 12);
+        for (const icon of await shortcuts.all()) {
+            const target = await icon.boundingBox();
+            const id = await icon.getAttribute('data-app');
+            assert(target.width>=40 && target.height>=40, id+' tap target');
+            // Music has its own playback checks below.
+            if (id === 'music') continue;
+            await press(icon);
+            const app = desktop.locator('.os-window-layer.is-active[data-app="'+id+'"]');
+            const content = app.locator('.os-window-content');
+            await content.waitFor();
+            assert(await content.evaluate(el => el.clientHeight >= 140 && el.scrollWidth <= el.clientWidth+1), id);
+            if (id === 'resume') {
+                await press(app.getByRole('button',{name:'Preview PDF'}));
+                const pages = app.locator('.file-pdf-pages');
+                await pages.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
+                assert.equal(await pages.locator('img').count(),2);
+                await press(app.getByRole('button',{name:'Zoom in',exact:true}));
+                assert(await pages.evaluate(el => el.scrollWidth > el.clientWidth));
+                await press(app.getByRole('button',{name:'Fit to width',exact:true}));
+                assert(await pages.evaluate(el => el.scrollWidth <= el.clientWidth+1));
+                await press(app.getByRole('button',{name:'View summary'}));
+            } else if (id === 'photos') {
+                await press(app.locator('.photos-album-button').first());
+                await press(app.locator('.photos-detail-photo-button').first());
+                await press(app.locator('.photos-lightbox-nav--next'));
+                await press(app.locator('.photos-lightbox-close'));
+                await press(app.locator('.photos-back-button'));
+            } else if (id === 'projects') {
+                const project = app.locator('.file-projects nav > button').nth(1);
+                await press(project);
+                await tap(.5,.85);
+                await view('desk');
+                await open();
+                await app.waitFor();
+                assert.equal(await project.getAttribute('aria-pressed'),'true');
+            }
+            await press(app.getByRole('button',{name:'Close window',exact:true}));
+            await app.waitFor({state:'detached'});
+        }
+        console.log('Framed desktop, bezel exit, app touch targets and window restoration passed.');
+    } else await open();
     assert(await desktop.evaluate(() => window.jerryCafe === window.parent.jerryCafe &&
         window.jerryCafe.audio === window.parent.jerryCafe.audio));
     const music = desktop.locator('.os-shortcut[data-app="music"]');
@@ -135,10 +169,9 @@ async function exercise(mobile) {
         assert.equal(await desktop.locator('#expand').count(),0);
         for (const size of [{width:844,height:390},viewport]) {
             await page.setViewportSize(size);
-            await desktop.waitForFunction(({width,height}) =>
-                Math.abs(innerWidth-width)<2 && innerHeight<=height && innerHeight>height-95,size);
-            const button = await desktop.locator('.v2-back-button').boundingBox();
-            assert(button && button.height>=43 && button.x+button.width<=size.width+1);
+            await checkGlass(size);
+            const button = await desktop.locator('.record-play').boundingBox();
+            assert(button && button.width>=36 && button.x+button.width<=size.width);
             await press(desktop.locator('.record-play'));
             await playback('After the Rain',false);
             await press(desktop.locator('.record-play'));
@@ -153,7 +186,7 @@ async function exercise(mobile) {
     await press(desktop.locator('[aria-label="Minimize window"]').first());
     await desktop.locator('.os-window-layer.is-active').waitFor({state:'hidden'});
     await playback('After the Rain',true);
-    if (mobile) await press(desktop.locator('.v2-back-button'));
+    if (mobile) await tap(.45,.86);
     else await page.keyboard.press('Escape');
     await view('desk');
     await radio();
@@ -172,7 +205,10 @@ async function exercise(mobile) {
     await playback('After the Rain',true);
     await press(desktop.getByRole('button',{name:'Close window',exact:true}));
     await playback('After the Rain',false);
-    await press(desktop.locator('.v2-back-button'));
+    if (mobile) {
+        await press(desktop.locator('.os-start-button'));
+        await press(desktop.getByRole('button',{name:'Back to room',exact:true}));
+    } else await press(desktop.locator('.v2-back-button'));
     await view('desk');
     await radio();
     await at('Radio');

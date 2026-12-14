@@ -760,3 +760,101 @@
         transform: scale(1);
     }
 }
+
+/* The physical monitor has much less vertical space than a phone page.
+   Show several albums at once and keep notes in the same scroll as photos. */
+html.in-monitor .photos-library {
+    padding: 6px 12px 18px;
+    gap: 8px;
+    overscroll-behavior: contain;
+}
+html.in-monitor .photos-library-header h2,
+html.in-monitor .photos-story h2 {
+    font-size: 19px;
+}
+html.in-monitor .photos-sort-button { min-height: 34px; }
+html.in-monitor .photos-album-list {
+    flex: none;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 16px 10px;
+}
+html.in-monitor .photos-cover-count {
+    right: 4px;
+    bottom: 4px;
+    padding: 3px 5px;
+    gap: 3px;
+}
+html.in-monitor .photos-album-title { font-size: 14px; margin-top: 6px; }
+html.in-monitor .photos-album-meta { font-size: 12px; }
+@container albums (max-height: 230px) {
+    html.in-monitor .photos-album-cover img { height: calc(100cqh - 86px); }
+}
+html.in-monitor .photos-detail {
+    padding: 4px 10px 0;
+    gap: 4px;
+}
+html.in-monitor .photos-detail-toolbar,
+html.in-monitor .photos-back-button { min-height: 38px; }
+html.in-monitor .photos-story-copy p { font-size: 14px; line-height: 1.5; }
+html.in-monitor .photos-story-heading { margin-bottom: 12px; }
+html.in-monitor .photos-story-meta { margin-top: 4px; }
+
+@container albums (max-width: 650px) {
+    html.in-monitor .photos-detail-gallery {
+        grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+        gap: 5px;
+    }
+    html.in-monitor .photos-detail-gallery--single .photos-detail-photo-button img {
+        max-height: calc(100cqh - 52px);
+    }
+    html.in-monitor .photos-detail-gallery--compact .photos-detail-photo {
+        aspect-ratio: 4 / 3;
+    }
+    html.in-monitor .photos-story { padding: 12px 0 20px; margin-top: 14px; }
+}
+
+/* Give the image the whole viewing area. A swipe and the two side
+   buttons both navigate the album when there is no room for a filmstrip. */
+@container albums (max-height: 460px) {
+    html.in-monitor .photos-lightbox-stage {
+        grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+        gap: 0;
+        padding: 0;
+    }
+    html.in-monitor .photos-lightbox-photo,
+    html.in-monitor .photos-lightbox-nav {
+        grid-area: 1 / 1;
+    }
+    html.in-monitor .photos-lightbox-toolbar {
+        position: absolute;
+        inset: 2px 2px auto;
+        padding: 0;
+        border: none;
+        z-index: 2;
+        pointer-events: none;
+    }
+    html.in-monitor .photos-lightbox-meta strong {
+        position: absolute;
+        clip-path: inset(50%);
+        height: 1px;
+        width: 1px;
+    }
+    html.in-monitor .photos-lightbox-meta span {
+        background: #111518aa;
+        color: white;
+        padding: 5px 7px;
+        margin-left: 5px;
+        border-radius: 5px;
+    }
+    html.in-monitor .photos-lightbox-close,
+    html.in-monitor .photos-lightbox-nav {
+        background: #11151899;
+        height: 44px;
+        width: 44px;
+        pointer-events: auto;
+        z-index: 1;
+    }
+    html.in-monitor .photos-lightbox-nav--previous { justify-self: start; }
+    html.in-monitor .photos-lightbox-nav--next { justify-self: end; }
+    html.in-monitor .photos-filmstrip { padding-block: 4px; }
+}

@@ -23,7 +23,7 @@ const { outputFiles } = await build({
     platform: 'node',
     format: 'esm',
 });
-const { CAMERA_POSES, frameScene, monitorWidth, studioViews, screen, createDisplay, createChair,
+const { CAMERA_POSES, frameScene, monitorFit, monitorWidth, studioViews, screen, createDisplay, createChair,
     createWorkbench, createObjects, createShell, createCollection, contactLayout } = await import(
     'data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64')
 );
@@ -113,8 +113,16 @@ for (const [width, height] of viewports) {
     const [upper,lower] = ['VolumeKnob','TuneKnob'].map(name =>
         bounds(name).getCenter(new THREE.Vector3()).project(camera));
     assert.ok((upper.y-lower.y)*height/2 >= 34,id+' overlapping dial centers');
-    const logical = monitorWidth(width,height,16/9,width<=768);
-    assert.ok(logical>=800 && logical<=1536,id+' projected OS must use a landscape layout');
+    const aspect = screen.width / screen.height;
+    const logical = monitorWidth(width,height,aspect,false);
+    assert.ok(logical>=800 && logical<=1536,id+' desktop width');
+    if (width <= 1024) {
+        const fit = monitorFit(true);
+        const w = Math.min(width*fit.width, height*fit.height*aspect);
+        const compact = monitorWidth(width,height,aspect,true);
+        assert.ok(compact>=320 && Math.abs(w-compact)<18, id+' touch scale');
+        assert.ok(w*1.081/screen.width < width && w*.627/screen.width < height, id+' bezel clipped');
+    }
 
     // Returning to the computer must remove every asymmetric projection term.
     frameScene(camera, width, height, portrait, 0, 0);
