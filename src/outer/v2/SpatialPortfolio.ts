@@ -32,7 +32,7 @@ export default class SpatialPortfolio {
     private prints: Prints;
     private radio: ReturnType<typeof createRadio>;
     private journal: ReturnType<typeof createJournal>;
-    private orbiting = false;
+    private orbiting: 'free' | 'drag' | (CameraPose & {elapsed: number}) | null = null;
     private journalMoving = false;
     private radioUntil = 0;
     private hasPlayed = false;
@@ -171,7 +171,7 @@ export default class SpatialPortfolio {
             view: () => this.view,
             hover: (hit,x,y) => { this.pointer.set(x,y); this.hover(hit); },
             use: hit => this.use(hit),
-            orbit: (x,y,z) => this.orbit(x,y,z),
+            orbit: (x,y,z,mouseDrag) => this.orbit(x,y,z,mouseDrag),
             redraw: () => this.refreshRadio(),
         });
         // Warm shaders, static sun and lamp shadows before the first slit
@@ -282,17 +282,23 @@ export default class SpatialPortfolio {
             if (Number.isInteger(history.state?.roomPrint)) history.back();
             return;
         }
-        if (this.view || this.orbiting) this.inspect(0);
+        if (this.view) this.inspect(0);
+        else if (this.orbiting) {
+            if (this.hands.busy) this.hands.reset();
+            if (this.orbiting === 'free') this.orbiting = 'drag';
+        }
     }
 
-    private orbit(dx: number,dy: number,zoom: number) {
+    private orbit(dx: number,dy: number,zoom: number,mouseDrag: boolean) {
         if (this.state !== 'desk' || this.view || this.prints.active) return;
-        if (!this.orbiting) {
+        const starting = !this.orbiting;
+        const mode = mouseDrag ? 'drag' : 'free';
+        if (this.orbiting !== mode) {
             this.hover(null);
-            this.orbiting = true;
-            this.controls();
+            this.orbiting = mode;
+            if (starting) this.controls();
         }
-        this.renderer.domElement.style.cursor = 'grabbing';
+        this.renderer.domElement.style.cursor = this.hands.busy ? 'grabbing' : 'grab';
         const offset = this.camera.position.clone().sub(this.target);
         const a = new THREE.Spherical().setFromVector3(offset);
         const rate = 2.6 / Math.max(500,innerWidth);
@@ -537,7 +543,7 @@ export default class SpatialPortfolio {
             else if (index) history.replaceState({roomView:index},'');
             else if (history.state?.roomView) history.back();
         }
-        this.orbiting = false;
+        this.orbiting = null;
         const arc = this.view === 4 || index === 4 ? .37 : .075;
         this.view = index;
         this.journal.setOpen(index===7);
@@ -561,7 +567,7 @@ export default class SpatialPortfolio {
     private focus(app: RoomApp, push = true, instant = false) {
         if (this.prints.active) this.prints.drop();
         this.journal.setOpen(false);
-        this.orbiting = false;
+        this.orbiting = null;
         this.ui.setView('transition');
         this.openingApp = true;
         if (push) history.pushState({roomFocus:app},'','#'+app);
@@ -613,10 +619,16 @@ export default class SpatialPortfolio {
     }
 
     private updateCamera(dt: number) {
-        if (this.travel || this.state === 'computer' || reduced.matches || this.orbiting ||
+        if (this.travel || this.state === 'computer' || this.orbiting === 'free' ||
             this.hands?.busy || this.prints?.active || this.view===6 || this.view===7) return false;
-        if (this.drift.distanceToSquared(this.pointer) < .000001) return false;
-        this.drift.lerp(this.pointer,1 - Math.exp(-dt*.005));
+        // Keep the desk interactive while returning. A press pauses this blend,
+        // and the next drag starts from the actual camera position.
+        if (this.orbiting === 'drag') {
+            this.orbiting = {position:this.camera.position.clone(), target:this.target.clone(), elapsed:0};
+        }
+        if (!this.orbiting && (reduced.matches || this.drift.distanceToSquared(this.pointer) < .000001)) return false;
+        if (reduced.matches) this.drift.set(0,0);
+        else this.drift.lerp(this.pointer,1 - Math.exp(-dt*.005));
         const entry = this.state === 'entry';
         const pose = entry ? CAMERA_POSES.entry : this.views[this.view];
         this.snap(pose);
@@ -624,6 +636,18 @@ export default class SpatialPortfolio {
         this.camera.position.x += amount * this.drift.x;
         this.camera.position.y += amount * this.drift.y * .53;
         this.target.x += amount * this.drift.x * .14;
+        if (this.orbiting) {
+            const from = this.orbiting;
+            from.elapsed += dt;
+            const remaining = reduced.matches ? 0 : 1 - smooth(from.elapsed,0,820);
+            this.camera.position.lerp(from.position,remaining);
+            this.target.lerp(from.target,remaining);
+            if (!remaining) {
+                this.orbiting = null;
+                this.hover(this.hovered);
+                this.controls();
+            }
+        }
         return true;
     }
 
@@ -634,6 +658,7 @@ export default class SpatialPortfolio {
         const dt = Math.min(100,time-this.previousTime);
         this.previousTime = time;
         const tweening = TWEEN.update(time);
+        const hadOrbit = this.orbiting;
         const moving = this.updateCamera(dt);
         if (this.ready && this.state !== 'computer') {
             const holding = this.prints.active;
@@ -665,6 +690,7 @@ export default class SpatialPortfolio {
         frameScene(c,innerWidth,innerHeight,this.portrait.matches,this.doorWeight,this.deskWeight);
         c.lookAt(this.target);
         c.updateMatrixWorld();
+        if (hadOrbit && !this.orbiting) this.hands.refreshHover();
         if (this.state !== 'entry') {
             this.display.project(c);
             this.studio.animate(reduced.matches ? 0 : time,this.quality,this.keyPress.value);

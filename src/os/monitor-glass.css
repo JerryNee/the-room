@@ -1,22 +1,16 @@
-/* Only the studio mounts this surface. It is stationary relative to the
-   LCD, including while windows, menus and photos move underneath it. */
+/* The panel sits just behind the black lip of the bezel. Keep the light
+   catches at its perimeter and let the LCD show through at full contrast. */
 #monitor-glass {
     --dusk: 0;
-    --detail: 0;
-    --finish: 1;
+    --focus: 0;
     position: fixed;
     inset: 0;
     z-index: 1000;
     pointer-events: none;
     user-select: none;
-    overflow: hidden;
-    background:
-        radial-gradient(ellipse 76% 83% at 51% 48%, transparent 56%, #06122021 85%, #08101c56 105%),
-        linear-gradient(103deg, #b5e4f116, transparent 27%, #5350af05 56%, #abe8f108 83%, transparent);
     box-shadow:
-        inset 0 0 0 1px #121f2a87,
-        inset 0 .28vh 1.3vh #02132369,
-        inset 0 0 3.9vh #0414214d;
+        inset 0 0 0 1px rgb(4 12 24 / 48%),
+        inset 0 1px clamp(2px, .48vh, 5px) rgb(1 9 19 / 26%);
 }
 #monitor-glass[hidden] { display: none; }
 #monitor-glass::before, #monitor-glass::after {
@@ -24,26 +18,29 @@
     position: absolute;
     inset: 0;
 }
-/* Frosted window light on the left, a warmer pool by the lamp at dusk. */
+/* Soft reflections of the tall window and desk lamp fall away before
+   the centre of the screen. No colour grading on the desktop or photos. */
 #monitor-glass::before {
     background:
-        radial-gradient(ellipse 25% 51% at -4% 84%, rgb(255 181 100 / calc(.22 * var(--dusk))), transparent),
-        radial-gradient(ellipse 75% 88% at 1% -11%, rgb(230 247 255 / calc(.19 - .15 * var(--dusk))), transparent 74%),
-        linear-gradient(107deg, transparent 13%, #e2efff0b 22%, transparent 24%, #e1faff09 25%, transparent 39%),
-        linear-gradient(94deg, transparent 48%, #9f86ff08 53%, #a6d6ff0c 56%, #b3f6ff09 59%, transparent 63%);
+        radial-gradient(ellipse 26% 53% at -3% 84%, rgb(255 192 124 / calc(.12 * var(--dusk))), transparent),
+        radial-gradient(ellipse 49% 87% at 0% -17%, rgb(215 240 255 / calc(.13 - .11 * var(--dusk))), transparent),
+        linear-gradient(111deg, transparent 9%, rgb(204 235 255 / calc(.041 - .034 * var(--dusk))) 17%, transparent 24%);
 }
+/* A narrow highlight on the polished edge resolves as the camera settles. */
 #monitor-glass::after {
+    inset: 1px;
+    opacity: var(--focus);
     background:
-        url('./assets/glass.webp') center / 100% 100% no-repeat,
-        url('./assets/diffusion.webp') repeat;
-    opacity: calc(var(--detail) * var(--finish) * (.47 - .16 * var(--dusk)));
+        linear-gradient(90deg, #def6ff73, #e0f1ff19 38%, transparent 78%) top / 100% 1px,
+        linear-gradient(#e8f8ff4f, transparent 61%) left / 1px 100%,
+        linear-gradient(90deg, #effbff12, #e1f3ff38 80%, #effbff19) bottom / 100% 1px;
+    background-repeat: no-repeat;
 }
-.in-monitor #monitor-glass { --finish: .68; }
-body:has(.os-window-layer.is-active :is(.photos-lightbox, .file-pdf-pages, .file-pdf)) #monitor-glass {
-    opacity: .32;
+body:has(.os-window-layer.is-active :is(.photos-lightbox, .file-pdf-pages, .file-pdf)) #monitor-glass::before {
+    opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-    #monitor-glass { transition: opacity .22s; }
+    #monitor-glass::before { transition: opacity .22s; }
 }
 @media (prefers-contrast: more), (forced-colors: active) {
     #monitor-glass { display: none; }

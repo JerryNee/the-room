@@ -51,9 +51,7 @@ export class Monitor {
     }
 
     light(focus: number, evening: number) {
-        // Fine texture should resolve only as the camera approaches the glass.
-        const detail = THREE.MathUtils.smootherstep(focus, .48, 1);
-        this.cover.style.setProperty('--detail', detail.toFixed(3));
+        this.cover.style.setProperty('--focus', focus.toFixed(3));
         this.cover.style.setProperty('--dusk', evening.toFixed(3));
     }
 

@@ -68,24 +68,25 @@ export function createDisplay() {
     opening.position.copy(screen.center);
     opening.renderOrder = 4;
     display.add(opening);
-    // Low-angle, anisotropic reflection of the bays on the cover glass.
+    // The window reflection travels across the glass with the viewing angle.
     const glass = new THREE.Mesh(plane,new THREE.ShaderMaterial({
         transparent:true, depthWrite:false, toneMapped:false,
         uniforms: { shine:{value:0}, evening:{value:0} },
         vertexShader: `
-            varying vec2 coords;
+            varying vec3 eye;
             void main(){
-                coords=uv;
+                eye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;
                 gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
             }`,
         fragmentShader: `
-            varying vec2 coords;
+            varying vec3 eye;
             uniform float shine, evening;
             void main(){
-                float v=coords.x+.27*(1.-coords.y);
-                float band=smoothstep(.17,.18,v)*(1.-smoothstep(.35,.38,v));
-                float reflection=(.22*band+.52*pow(1.-coords.x,4.))*(1.-.78*evening);
-                gl_FragColor=vec4(mix(vec3(.21,.235,.29),vec3(1.,.962,.86),reflection),shine);
+                vec3 view=normalize(eye);
+                float grazing=pow(1.-clamp(view.z,0.,1.),3.);
+                float windowLight=smoothstep(.26,.56,view.x)*(1.-smoothstep(.58,.82,view.x));
+                float amount=(.06+.54*windowLight+grazing)*(1.-.84*evening);
+                gl_FragColor=vec4(vec3(.84,.93,1.),shine*amount);
             }`,
     }));
     glass.position.copy(screen.center);

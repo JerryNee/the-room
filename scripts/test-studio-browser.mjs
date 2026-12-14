@@ -54,9 +54,33 @@ async function exercise(mobile) {
     const reflection = () => page.evaluate(() => Number(getComputedStyle(document.body,'::after').opacity));
     const glass = page.frameLocator('#computer-screen').locator('#monitor-glass');
     await glass.waitFor({state:'attached'});
-    const detail = () => glass.evaluate(el => Number(getComputedStyle(el,'::after').opacity));
-    assert.equal(await detail(),0);
+    const edgeLight = () => glass.evaluate(el => Number(getComputedStyle(el,'::after').opacity));
+    assert.equal(await edgeLight(),0);
+    assert(await glass.evaluate(el => ['', '::before', '::after'].every(pseudo =>
+        !getComputedStyle(el,pseudo).backgroundImage.includes('url('))), 'Unexpected surface texture');
     if (!mobile) {
+        // Use the projected display to check the actual camera, including
+        // the small pointer-driven parallax after a left-button drag ends.
+        const desk = await display.boundingBox();
+        await page.mouse.move(662,804);
+        await page.mouse.down();
+        await page.mouse.move(945,732,{steps:14});
+        await page.waitForFunction(x =>
+            Math.abs(document.querySelector('#computer-screen').getBoundingClientRect().x - x) > 25,desk.x);
+        await page.mouse.up();
+        await page.mouse.move(720,450);
+        await page.waitForFunction(({x,width}) => {
+            const box = document.querySelector('#computer-screen').getBoundingClientRect();
+            return Math.abs(box.x-x) < 1 && Math.abs(box.width-width) < 1;
+        },desk);
+        await page.mouse.move(172,220);
+        await page.waitForFunction(width =>
+            document.querySelector('#computer-screen').getBoundingClientRect().width > width+3,desk.width);
+        await page.mouse.move(1240,740);
+        await page.waitForFunction(width =>
+            document.querySelector('#computer-screen').getBoundingClientRect().width < width-3,desk.width);
+        console.log('Mouse orbit released to the desk and pointer parallax resumed.');
+
         // The live desktop moves above the reflected window when the camera
         // settles. The light must already be gone before that layer changes.
         const daylight = await reflection();
@@ -74,12 +98,12 @@ async function exercise(mobile) {
         await midReflection();
         await view('computer');
         assert.equal(await reflection(),0);
-        assert(await detail() > 0);
+        assert(await edgeLight() > 0);
         await page.keyboard.press('Escape');
         await midReflection();
         await view('desk');
         assert.equal(await reflection(),daylight);
-        assert.equal(await detail(),0);
+        assert.equal(await edgeLight(),0);
         console.log('Daylight reflection faded on approach, return and interrupted approach.');
     }
 
@@ -165,7 +189,7 @@ async function exercise(mobile) {
             } else if (id === 'photos') {
                 await press(app.locator('.photos-album-button').first());
                 await press(app.locator('.photos-detail-photo-button').first());
-                assert(await glass.evaluate(el => Number(getComputedStyle(el).opacity) < .5));
+                assert.equal(await glass.evaluate(el => getComputedStyle(el,'::before').opacity),'0');
                 await press(app.locator('.photos-lightbox-nav--next'));
                 await press(app.locator('.photos-lightbox-close'));
                 await press(app.locator('.photos-back-button'));
@@ -184,7 +208,7 @@ async function exercise(mobile) {
         console.log('Framed desktop, bezel exit, app touch targets and window restoration passed.');
     } else await open();
     assert.equal(await reflection(),0);
-    assert(await detail() > 0);
+    assert(await edgeLight() > 0);
     assert(await glass.evaluate(el => el.clientWidth === innerWidth && el.clientHeight === innerHeight &&
         getComputedStyle(el).pointerEvents === 'none' && Number(getComputedStyle(el).opacity) === 1));
     assert(await desktop.evaluate(() => window.jerryCafe === window.parent.jerryCafe &&

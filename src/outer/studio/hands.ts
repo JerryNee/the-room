@@ -17,7 +17,7 @@ type Hooks = {
     view: () => number;
     hover: (hit: Target, x: number, y: number) => void;
     use: (hit: Target) => void;
-    orbit: (dx: number, dy: number, zoom: number) => void;
+    orbit: (dx: number, dy: number, zoom: number, mouseDrag: boolean) => void;
     redraw: () => void;
 };
 
@@ -30,13 +30,14 @@ type Grip = {
 // The camera and other objects must never move under an active knob or print.
 export class Hands {
     private grip?: Grip;
+    private mouse?: THREE.Vector2;
     private readonly ray = new THREE.Raycaster();
     private readonly touches = new Map<number,THREE.Vector2>();
     private readonly box: THREE.Object3D;
     get busy() { return !!this.grip || this.touches.size > 0; }
 
     constructor(
-        canvas: HTMLCanvasElement,
+        private canvas: HTMLCanvasElement,
         private camera: THREE.PerspectiveCamera,
         private root: THREE.Object3D,
         private prints: Prints,
@@ -63,13 +64,19 @@ export class Hands {
         });
         canvas.addEventListener('pointermove', e => this.move(e));
         canvas.addEventListener('pointerup', e => this.end(e));
-        canvas.addEventListener('lostpointercapture', e => {
-            if (this.touches.delete(e.pointerId)) this.cancel();
+        const interrupted = (e: PointerEvent) => {
+            if (!this.touches.delete(e.pointerId)) return;
+            this.cancel();
+            if (!this.busy) this.clearHover();
+        };
+        canvas.addEventListener('lostpointercapture', interrupted);
+        canvas.addEventListener('pointercancel', interrupted);
+        window.addEventListener('blur', () => this.reset());
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) this.reset();
         });
         canvas.addEventListener('pointerleave', () => {
-            if (this.busy || !hooks.ready()) return;
-            hooks.hover(null,0,0);
-            prints.tilt(0,0);
+            if (!this.busy) this.clearHover();
         });
         canvas.addEventListener('wheel', e => {
             if (!hooks.ready() || prints.active) return;
@@ -78,9 +85,32 @@ export class Hands {
             if (hit === 'volume' || hit === 'tune' || hit === 'body') {
                 this.radio.move(hit === 'tune' ? 'tune' : 'volume', THREE.MathUtils.clamp(-e.deltaY*.001, -.065,.065));
                 hooks.redraw();
-            } else if (!hooks.view()) hooks.orbit(0,0,THREE.MathUtils.clamp(e.deltaY*.001,-.22,.22));
+            } else if (!hooks.view()) hooks.orbit(0,0,THREE.MathUtils.clamp(e.deltaY*.001,-.22,.22),false);
             else if (e.deltaY > 30) hooks.use(null);
         }, {passive:false});
+    }
+
+    reset() {
+        for (const id of this.touches.keys()) {
+            if (this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
+        }
+        this.touches.clear();
+        this.cancel();
+        this.clearHover();
+    }
+
+    private clearHover() {
+        this.mouse = undefined;
+        if (!this.hooks.ready()) return;
+        this.hooks.hover(null,0,0);
+        this.prints.tilt(0,0);
+    }
+
+    // A stationary pointer may end up over a different object after a camera move.
+    refreshHover() {
+        const p = this.mouse;
+        if (!p || this.busy || !this.hooks.ready()) return;
+        this.hooks.hover(this.hit(p),p.x*2/innerWidth-1,1-p.y*2/innerHeight);
     }
 
     private project(x: number,y: number) {
@@ -132,7 +162,8 @@ export class Hands {
         if (!this.hooks.ready()) return;
         const pos = new THREE.Vector2(e.clientX,e.clientY);
         if (!this.touches.size) {
-            if (e.pointerType === 'touch') return;
+            if (e.pointerType === 'touch' || (e.buttons & 1)) return;
+            this.mouse = pos;
             const x = pos.x*2/innerWidth-1, y = 1-pos.y*2/innerHeight;
             this.hooks.hover(this.hit(pos),x,y);
             if (this.prints.active) this.prints.tilt(x,y);
@@ -143,7 +174,7 @@ export class Hands {
         this.touches.set(e.pointerId,pos);
         if (this.touches.size === 2 && !this.hooks.view() && !this.prints.active) {
             const other = [...this.touches.values()].find(p => p !== pos)!;
-            this.hooks.orbit(0,0,Math.log(Math.max(1,old.distanceTo(other))/Math.max(1,pos.distanceTo(other))));
+            this.hooks.orbit(0,0,Math.log(Math.max(1,old.distanceTo(other))/Math.max(1,pos.distanceTo(other))),false);
             return;
         }
         const d = this.grip;
@@ -163,7 +194,7 @@ export class Hands {
             this.hooks.redraw();
         } else if (typeof d.hit === 'number') {
             if (!this.prints.active && d.start.distanceTo(pos)>16) this.hooks.use(d.hit);
-        } else if (!this.hooks.view() && !this.prints.active) this.hooks.orbit(dx,dy,0);
+        } else if (!this.hooks.view() && !this.prints.active) this.hooks.orbit(dx,dy,0,e.pointerType==='mouse');
         d.last = pos;
     }
 
@@ -179,6 +210,10 @@ export class Hands {
         this.grip = undefined;
         if (!this.hooks.ready()) return;
         if (!d.moved) { this.hooks.use(d.hit); return; }
+        if (e.pointerType === 'mouse' && !this.hooks.view() && !this.prints.active) {
+            this.mouse = new THREE.Vector2(e.clientX,e.clientY);
+            this.refreshHover();
+        }
         const dx = e.clientX-d.start.x, dy = e.clientY-d.start.y;
         const down = dy>Math.min(100,innerHeight*.158) && dy>Math.abs(dx)*1.35;
         if (d.hit==='paper') {
