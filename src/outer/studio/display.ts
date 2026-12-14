@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { windows } from './shell';
+import { microfinish } from './materials';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -22,6 +23,12 @@ export function createDisplay() {
     const edge = finish(0x222122, .31, .54);
     const black = finish(0x080a0c, .31);
     const lens = finish(0x233034, .09, .32);
+    // A satin face on the stand and a finer polished line at its cut edge.
+    alloy.roughnessMap = alloy.bumpMap = lip.roughnessMap = microfinish('alloy');
+    alloy.roughness = .43;
+    alloy.bumpScale = .000065;
+    lip.roughness = .28;
+    black.roughnessMap = microfinish('paint');
     function add(m: THREE.Material, geometry: THREE.BufferGeometry) {
         if (!batches.has(m)) batches.set(m, []);
         batches.get(m)!.push(geometry.index ? geometry.toNonIndexed() : geometry);
@@ -32,6 +39,7 @@ export function createDisplay() {
 
     box(black,.247,.005,.266,.002,0,1.0625,-5.175);
     box(alloy,.26,.011,.285,.004,0,1.07,-5.175);
+    box(lip,.259,.0012,.284,.00055,0,1.0653,-5.175);
     box(alloy,.26,.425,.021,.006,0,1.283,-5.307);
     box(edge,.204,.075,.137,.027,0,1.458,-5.245);
     box(alloy,.227,.079,.113,.032,0,1.468,-5.254);
@@ -42,6 +50,8 @@ export function createDisplay() {
     for (const [rad,z,m] of [[.0067,-5.1472,edge],[.0043,-5.1469,lens],[.0022,-5.1466,black]] as const) {
         add(m,new THREE.CircleGeometry(rad,24).translate(0,1.865,z));
     }
+    const glint = new THREE.CircleGeometry(.00084,12);
+    add(lip,glint.translate(-.0018,1.8669,-5.14645));
     // Recessed connector wells, speaker vents and a soft cable service loop.
     const holes = new THREE.BoxGeometry(.004,.002,.012).toNonIndexed();
     for (let i = -54; i <= 54; i++) add(edge,holes.clone().translate(i*.008,1.878,-5.171));

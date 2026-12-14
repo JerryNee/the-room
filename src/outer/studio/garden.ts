@@ -102,12 +102,21 @@ function canopy(evening: { value: number }) {
         const n = positions.length / 3;
         const l = Math.min(1, exposure + .34 * random());
         const r = .19 + .78 * l, g = .227 + .66 * Math.sqrt(l), b = .094 + .29 * l;
+        // Two folds on each side of the midrib give the backlit leaves
+        // curved shoulders in silhouette while keeping a single draw call.
         vertex(base, r * .67, g * .72, b);
         vertex(ridge.clone().add(side), r, g, b);
         vertex(ridge, r * .81, g * .87, b);
         vertex(ridge.clone().sub(side), r * .65, g * .73, b * .78);
-        vertex(base.clone().add(step), r * 1.25, g * 1.19, b * 1.3);
-        indices.push(n, n+1, n+2, n+1, n+4, n+2, n, n+2, n+3, n+2, n+4, n+3);
+        const tip = base.clone().add(step);
+        const shoulder = ridge.clone().lerp(tip,.49);
+        shoulder.x += .009;
+        vertex(shoulder.clone().addScaledVector(side,.76), r*1.11, g*1.1, b);
+        vertex(shoulder, r*.92, g*.99, b*1.18);
+        vertex(shoulder.clone().addScaledVector(side,-.72), r*.87, g*.85, b*.93);
+        vertex(tip, r * 1.21, g * 1.18, b * 1.3);
+        indices.push(n,n+1,n+2, n,n+2,n+3, n+1,n+4,n+2, n+2,n+4,n+5,
+            n+2,n+5,n+3, n+3,n+5,n+6, n+4,n+7,n+5, n+5,n+7,n+6);
     }
     function branch(start: THREE.Vector3, angle: number, length: number, width: number, depth: number) {
         let a = start;

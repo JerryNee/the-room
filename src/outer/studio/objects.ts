@@ -25,7 +25,7 @@ function place(group: THREE.Group, geometry: THREE.BufferGeometry, material: THR
 }
 
 function box(group: THREE.Group, m: THREE.Material, size: Point, at: Point, bevel = 0) {
-    return place(group, bevel ? new RoundedBoxGeometry(...size, 2, bevel) :
+    return place(group, bevel ? new RoundedBoxGeometry(...size, bevel < .002 ? 1 : 2, bevel) :
         new THREE.BoxGeometry(...size), m, ...at);
 }
 
@@ -58,7 +58,13 @@ function lamp(group: THREE.Group, brass: THREE.Material, ink: THREE.Material) {
     turned(g, brass, [[.12, .006], [.125, .01], [.124, .018], [.115, .022], [.078, .024],
         [.053, .028], [.04, .037], [.033, .049], [.027, .066], [.023, .091],
         [.022, .286], [.027, .306], [.037, .325], [.042, .329], [.042, .36], [0, .36]]);
-    turned(g, ink, [[.0224, .08], [.0236, .081], [.0236, .086], [.0224, .087]]);
+    // Turned collars join the spun brass foot and shade to the drawn tube.
+    for (const h of [.085, .286]) {
+        turned(g, brass, [[.022, -.007], [.026, -.005], [.027, -.003], [.027, .003],
+            [.026, .005], [.022, .007]]).position.y = h;
+        turned(g, ink, [[.027, -.001], [.0274, 0], [.027, .001]]).position.y = h;
+    }
+    turned(g, brass, [[.118, .016], [.119, .021], [.118, .0225], [.111, .023], [.107, .021]]);
     // Pressed opal glass. The flutes soften where the crown gathers at the finial.
     const ribs = 44;
     const glaze = paint(1024, 256, c => {
@@ -76,7 +82,7 @@ function lamp(group: THREE.Group, brass: THREE.Material, ink: THREE.Material) {
         }
     });
     const opal = new THREE.MeshStandardMaterial({
-        color: 0xffddae, map: glaze, roughness: .33, emissive: 0xffb75b,
+        color: 0xffddae, map: glaze, roughness: .28, emissive: 0xffb75b, envMapIntensity: .32,
         emissiveMap: glaze, emissiveIntensity: .7, side: THREE.DoubleSide,
     });
     opal.name = 'Opal';
@@ -92,9 +98,20 @@ function lamp(group: THREE.Group, brass: THREE.Material, ink: THREE.Material) {
         p.setXYZ(i, x * s, p.getY(i), z * s);
     }
     shade.geometry.computeVertexNormals();
+    // The shared flute at the UV seam faces the camera.
+    const normals = shade.geometry.getAttribute('normal');
+    const rings = normals.count / (ribs * 6 + 1);
+    const n = new THREE.Vector3(), other = new THREE.Vector3();
+    for (let i = 0; i < rings; ++i) {
+        const j = normals.count - rings + i;
+        n.fromBufferAttribute(normals,i).add(other.fromBufferAttribute(normals,j)).normalize();
+        normals.setXYZ(i,n.x,n.y,n.z);
+        normals.setXYZ(j,n.x,n.y,n.z);
+    }
     // Let the light under the diffuser reach the desk.
     shade.castShadow = false;
-    turned(g, brass, [[.019, .585], [.019, .589], [.012, .592], [.01, .601], [0, .603]]);
+    turned(g, brass, [[.028, .584], [.028, .587], [.025, .589], [.015, .591],
+        [.011, .595], [.011, .6], [.008, .603], [0, .604]]);
     cord(g, ink, [[-.076, .011, -.053], [-.148, .005, -.089], [-.199, .004, -.153],
         [-.187, .004, -.228], [-.147, .002, -.288], [-.143, -.117, -.31],
         [-.157, -.52, -.326], [-.159, -.913, -.48]], .0036, 38);
@@ -112,34 +129,59 @@ function radio(group: THREE.Group, brass: THREE.Material, ink: THREE.Material) {
     box(g, wood(0x894826), [.29, .166, .15], [0, .095, 0], .017);
     box(g, brass, [.27, .147, .008], [0, .095, .075], .004);
     box(g, ink, [.266, .143, .006], [0, .095, .078], .003);
-    // Different warp/weft values keep the grille reading as cloth at a distance.
-    const cloth = paint(512, 384, c => {
-        c.fillStyle = '#7e6045';
-        c.fillRect(0, 0, 512, 384);
-        for (let y = 0; y < 384; y += 6) {
-            c.fillStyle = '#b08e63';
-            c.fillRect(0, y, 512, 4);
-            for (let x = 0; x < 512; x += 6) {
-                c.fillStyle = (x + y) % 12 ? '#ebcd9c' : '#a48059';
-                c.fillRect(x, y, 4, 6);
-                c.fillStyle = '#f3d9b6';
-                c.fillRect(x, y, 4, 1);
+    // A pair of rounded linen yarns passes over and under each crossing.
+    // Their value also supplies a small relief under the angled window light.
+    const cloth = paint(768, 576, c => {
+        c.fillStyle = '#422e20';
+        c.fillRect(0, 0, 768, 576);
+        for (let y = 0; y < 576; y += 8) {
+            c.fillStyle = '#ac8357';
+            c.fillRect(0, y, 768, 6);
+            c.fillStyle = '#e0be88';
+            c.fillRect(0, y + 1, 768, 2);
+            for (let x = 0; x < 768; x += 8) {
+                const high = (x + y) % 16 === 0;
+                c.fillStyle = high ? '#d6b381' : '#9a7652';
+                c.fillRect(x, y, 6, 8);
+                c.fillStyle = high ? '#fff0bd' : '#dabb89';
+                c.fillRect(x + 1, y, 2, 8);
+                if (!high) {
+                    c.fillStyle = '#e8cc97';
+                    c.fillRect(x, y + 1, 7, 4);
+                }
             }
         }
-        const speaker = c.createRadialGradient(245, 196, 62, 245, 196, 184);
-        speaker.addColorStop(0, '#231a1439');
-        speaker.addColorStop(.81, '#2115114d');
-        speaker.addColorStop(1, '#21151100');
+        const speaker = c.createRadialGradient(364, 292, 0, 364, 292, 288);
+        speaker.addColorStop(0, '#231a1447');
+        speaker.addColorStop(.32, '#21151139');
+        speaker.addColorStop(.79, '#2115115a');
+        speaker.addColorStop(.94, '#21151100');
         c.fillStyle = speaker;
-        c.fillRect(0, 0, 512, 384);
-        c.fillStyle = '#392d23';
-        c.fillRect(316, 294, 172, 66);
-        c.font = 'italic 45px Georgia,serif';
-        c.fillStyle = '#eacc8c';
-        c.fillText('Café', 353, 343);
+        c.fillRect(0, 0, 768, 576);
+        c.strokeStyle = '#35170c42';
+        for (let b = 0; b < 9; b+=2) c.strokeRect(b,b,768-2*b,576-2*b);
     });
-    const linen = new THREE.MeshStandardMaterial({ map: cloth, color: cloth ? 0xffffff : 0xbdae8c, roughness: .9 });
+    const linen = new THREE.MeshStandardMaterial({ map: cloth, bumpMap: cloth, bumpScale: .00032,
+        color: cloth ? 0xffffff : 0xbdae8c, roughness: .91 });
     place(g, new THREE.PlaneGeometry(.171, .133), linen, -.042, .095, .0815);
+    const badge = paint(256, 96, c => {
+        c.fillStyle = '#39281e';
+        c.fillRect(0, 0, 256, 96);
+        c.font = 'italic 72px Georgia,serif';
+        c.textAlign = 'center';
+        c.fillStyle = '#ffe6a9';
+        c.fillText('Café', 128, 70);
+    });
+    box(g, brass, [.058,.023,.003], [.008,.048,.0825], .0015);
+    place(g, new THREE.PlaneGeometry(.055,.02), new THREE.MeshStandardMaterial({
+        map: badge, roughness: .32, metalness: .13, bumpMap: badge, bumpScale: .00018,
+    }), .008,.048,.08415);
+    // Fine brass reveal around the inset tuning scale and cloth edge.
+    box(g, brass, [.0016,.133,.0016], [.0454,.095,.0812], .0007);
+    for (const s of [-1,1]) {
+        box(g, brass, [.075,.00145,.0017], [.088,.139+s*.01775,.0814], .0006);
+        box(g, brass, [.00145,.034,.0017], [.088+s*.03675,.139,.0814], .0006);
+    }
     const dial = paint(256, 128, c => {
         c.fillStyle = '#c18e52';
         c.fillRect(0, 0, 256, 128);
@@ -155,8 +197,21 @@ function radio(group: THREE.Group, brass: THREE.Material, ink: THREE.Material) {
     tuner.name = 'RadioDial';
     place(g, new THREE.PlaneGeometry(.072, .034), tuner, .088, .139, .0815);
     for (const [y, r] of [[.092, .021], [.047, .013]]) {
-        const knob = turned(g, brass, [[r * 1.11, 0], [r * 1.11, .001], [r, .003],
-            [r, .013], [.91 * r, .015], [0, .015]], 32);
+        // Cut flutes only along the grip. Leave a spun bevel and a smooth
+        // annular groove on the face, all rotating with the pointer.
+        const teeth = r > .02 ? 48 : 30;
+        const knob = turned(g, brass, [[r * 1.11, 0], [r * 1.11, .001], [r, .0025],
+            [r, .0035], [r, .012], [r, .0128], [.94*r, .0146], [.89*r, .015],
+            [.86*r, .01465], [.83*r, .015], [0, .015]], teeth*4);
+        const positions = knob.geometry.getAttribute('position');
+        for (let i = 0; i < positions.count; i++) {
+            const y = positions.getY(i);
+            if (y < .003 || y > .0125) continue;
+            const x = positions.getX(i), z = positions.getZ(i);
+            const scale = 1 - .00032 / r * (1 - Math.cos(teeth*Math.atan2(x,z)));
+            positions.setXYZ(i, x*scale, y, z*scale);
+        }
+        knob.geometry.computeVertexNormals();
         const control = y > .07 ? 'Volume' : 'Tune';
         knob.name = control + 'Knob';
         knob.rotation.x = PI / 2;
@@ -207,6 +262,7 @@ function photograph(group: THREE.Group, brass: THREE.Material) {
     const g = item(group, 'Photograph', .87, -5.108, -.265);
     const walnut = wood(0x73432a);
     box(g, walnut, [.276, .033, .098], [0, .0165, 0], .005);
+    box(g, brass, [.26, .0018, .089], [0, .005, .005], .0008);
     const frame = new THREE.Group();
     g.add(frame);
     const photo = photographs[3];
@@ -214,9 +270,16 @@ function photograph(group: THREE.Group, brass: THREE.Material) {
     frame.rotation.x = -.153;
     frame.position.set(0, .021, .012);
     box(frame, walnut, [photo.w, photo.h, .023], [0, .177, 0], .005);
-    box(frame, brass, [.258, .34, .003], [0, .177, .012], .001);
-    box(frame, finish(0xfff7e1, .87), [.251, .333, .002], [0, .177, .013], .001);
-    const image = new THREE.MeshStandardMaterial({ color: 0xfaf7f2, roughness: .56 });
+    // A recessed bevel holds the print below the narrow brass sight edge.
+    const mount = finish(0xfff7e1, .87);
+    for (const s of [-1, 1]) {
+        box(frame, brass, [.258,.0035,.005], [0,.177+s*.16825,.013], .001);
+        box(frame, brass, [.0035,.333,.005], [s*.12725,.177,.013], .001);
+        box(frame, mount, [.018,.333,.003], [s*.1165,.177,.0126], .001);
+    }
+    box(frame, mount, [.215,.0285,.003], [0,.02475,.0126], .001);
+    box(frame, mount, [.215,.0165,.003], [0,.33525,.0126], .001);
+    const image = new THREE.MeshStandardMaterial({ color: 0xfaf7f2, roughness: .44, envMapIntensity: .14 });
     if (typeof document !== 'undefined' && typeof Image !== 'undefined') {
         const map = new THREE.TextureLoader().load(photo.url, texture => {
             frame.userData.original = texture.image;
@@ -225,15 +288,40 @@ function photograph(group: THREE.Group, brass: THREE.Material) {
         map.anisotropy = 4;
         image.map = map;
     }
-    place(frame, new THREE.PlaneGeometry(.216, .288), image, 0, .183, .0145);
+    place(frame, new THREE.PlaneGeometry(.217, .29), image, 0, .183, .012);
 }
 
 function pothos(group: THREE.Group) {
     const g = item(group, 'Pothos', 1.229, -5.197);
-    const clay = plaster(0xbd633f);
-    turned(g, clay, [[.081, 0], [.12, .002], [.127, .02], [.126, .024], [.12, .024], [.115, .012],
-        [.085, .012], [.084, .024], [.117, .182], [.124, .186], [.125, .215],
-        [.121, .219], [.114, .219], [.111, .212], [.107, .174]]);
+    // Fine throwing marks follow the clay circumference. Sample by height
+    // so the foot, rolled lip and belly all keep the same thread pitch.
+    const slip = paint(512, 256, c => {
+        c.fillStyle = '#d17b54';
+        c.fillRect(0, 0, 512, 256);
+        for (let j = 0; j < 256; j += 3) {
+            c.strokeStyle = j % 2 ? '#5d190e24' : '#ffdbab35';
+            c.beginPath();
+            for (let x = 0; x <= 512; x += 8) c.lineTo(x, j + .76 * Math.sin(x*PI/64 + j*.13));
+            c.stroke();
+        }
+        let seed = 91;
+        for (let i = 0; i < 8800; i++) {
+            seed = Math.imul(seed, 16807) >>> 0;
+            c.fillStyle = i % 3 ? '#3f160d32' : '#ffeac450';
+            c.fillRect(seed % 512, (seed >>> 10) % 256, 1, 1);
+        }
+    });
+    const clay = new THREE.MeshStandardMaterial({ map: slip, bumpMap: slip, bumpScale: .00052,
+        roughness: .79, envMapIntensity: .14 });
+    const saucer = turned(g, clay, [[.081, 0], [.117, .002], [.124, .012], [.127, .021], [.126, .024],
+        [.122, .025], [.119, .024], [.114, .012], [.09, .01], [0, .01]], 56);
+    const pot = turned(g, clay, [[0,.009], [.08,.009], [.084,.012], [.085,.016], [.084,.019],
+        [.085,.023], [.113,.169], [.114,.173], [.119,.175], [.123,.176], [.124,.18], [.124,.186],
+        [.125, .213], [.124, .217], [.121, .219], [.114, .219], [.111, .212], [.107, .174]], 56);
+    for (const vessel of [saucer, pot]) {
+        const {uv, position} = vessel.geometry.attributes;
+        for (let i=0; i<uv.count; i++) uv.setY(i,position.getY(i)/.22);
+    }
     turned(g, finish(0x382219, .98), [[.109, .196], [0, .198]]);
     const veins = paint(256, 256, c => {
         const gradient = c.createLinearGradient(0, 0, 256, 22);
@@ -244,26 +332,28 @@ function pothos(group: THREE.Group) {
         gradient.addColorStop(1, '#cbd577');
         c.fillStyle = gradient;
         c.fillRect(0, 0, 256, 256);
-        c.strokeStyle = '#ebffbb50';
+        c.strokeStyle = '#d4f69e92';
+        c.lineWidth = 2;
         for (const side of [-1, 1]) {
             for (let j = 1; j < 9; j++) {
                 c.beginPath();
-                c.moveTo(128, 32 * j);
-                c.quadraticCurveTo(128 + 75 * side, 32 * j - 50, 128 + 130 * side, 32 * j - 42);
+                const base = 32 * j + side * 6;
+                c.moveTo(128, base);
+                c.quadraticCurveTo(128 + 75 * side, base - 47, 128 + 130 * side, base - 49);
                 c.stroke();
             }
         }
-        c.fillStyle = '#e6fea557';
+        c.fillStyle = '#e6fea5ac';
         c.fillRect(126, 0, 4, 256);
     });
-    const leaves = [0x658332, 0x3c6827, 0x9cab4c].map(color => new THREE.MeshStandardMaterial({
-        map: veins, side: THREE.DoubleSide, color: new THREE.Color(color).multiplyScalar(veins ? 1.24 : 1),
-        roughness: .48,
+    const leaves = [0x739448, 0x54823c, 0x9cab4c].map(color => new THREE.MeshStandardMaterial({
+        map: veins, side: THREE.DoubleSide, color: new THREE.Color(color).multiplyScalar(veins ? 1.28 : 1),
+        roughness: .44, bumpMap: veins, bumpScale: .00019, envMapIntensity: .28,
     }));
     const stem = finish(0x607c34, .6);
     // Rounded shoulders, a raised centre vein and a tapered, recurved tip.
     function blade(base: THREE.Vector3, angle: number, size: number, slope: number, phase: number) {
-        const leaf = new THREE.PlaneGeometry(1, 1, 6, 10);
+        const leaf = new THREE.PlaneGeometry(1, 1, 8, 14);
         const p = leaf.getAttribute('position');
         for (let i = 0; i < p.count; i++) {
             const a = p.getX(i) * 2, t = p.getY(i) + .5;
@@ -271,7 +361,7 @@ function pothos(group: THREE.Group) {
             const width = a * shoulder;
             const x = width * .55;
             const y = Math.sin(PI * t) * .21 - t * t * .29 + Math.abs(width) * .19 +
-                width * .08 * Math.sin(phase + t * 6);
+                width * .08 * Math.sin(phase + t * 6) + width * width * .035 * Math.sin(phase + 19 * t);
             const z = t - .26 * width * width;
             p.setXYZ(i, x * size, y * size, z * size);
         }
@@ -302,7 +392,37 @@ function pothos(group: THREE.Group) {
 
 function sketchbook(group: THREE.Group, brass: THREE.Material, ink: THREE.Material) {
     const stack = item(group, 'Sketchbook', 1.018, -4.711, -.107);
-    const paper = finish(0xe7d7b8, .92);
+    // Horizontal signatures at the fore-edge, with a fine bound cloth over
+    // the boards. Both covers use the same weave in different dye colours.
+    const edges = paint(32, 192, c => {
+        c.fillStyle = '#f9efd9';
+        c.fillRect(0,0,32,192);
+        for (let y = 0; y < 192; y += 3) {
+            c.fillStyle = y % 24 ? '#99634143' : '#74493498';
+            c.fillRect(0,y,32,1);
+        }
+    });
+    const paper = new THREE.MeshStandardMaterial({
+        map: edges, color: 0xfff8ea, bumpMap: edges, bumpScale: .00018, roughness: .9,
+    });
+    const cloth = paint(512, 512, c => {
+        c.fillStyle = '#fefdf8';
+        c.fillRect(0,0,512,512);
+        let seed = 803;
+        for (let i = 0; i < 512; i += 2) {
+            seed = Math.imul(seed, 16807) >>> 0;
+            c.fillStyle = 'rgba(64,47,32,' + (.04 + .14 * seed / 4294967296) + ')';
+            c.fillRect(i,0,1,512);
+            c.fillRect(0,i,512,1);
+        }
+        c.strokeStyle = '#8061456a';
+        c.strokeRect(12,12,488,488);
+        c.strokeStyle = '#ffedc9b0';
+        c.strokeRect(13,13,486,486);
+    });
+    const binding = (color: number) => new THREE.MeshStandardMaterial({
+        color, map: cloth, roughness: .78, bumpMap: cloth, bumpScale: .00042,
+    });
     function book(w: number, d: number, h: number, y: number, angle: number, cover: THREE.Material) {
         const g = new THREE.Group();
         stack.add(g);
@@ -315,14 +435,14 @@ function sketchbook(group: THREE.Group, brass: THREE.Material, ink: THREE.Materi
         box(g, cover, [.009, h, d], [-w / 2 + .004, h / 2, 0], .004);
         return g;
     }
-    book(.39, .335, .052, 0, -.04, finish(0xa54a28, .7));
-    const notes = book(.281, .321, .035, .052, .215, finish(0x233f3a, .69));
+    book(.39, .335, .052, 0, -.04, binding(0xb95735));
+    const notes = book(.281, .321, .035, .052, .215, binding(0x30564e));
     // These pieces need to remain separate after batching. Attach the
     // movable hinge at runtime so the mesh transforms match the bake.
     notes.name = 'PocketJournal';
     box(notes, ink, [.012, .003, .322], [.104, .036, 0], .001).name = 'JournalBand';
     box(notes, ink, [.012, .035, .004], [.104, .0175, .161], .001).name = 'JournalReturn';
-    box(notes, brass, [.054, .0008, .034], [-.06, .0354, -.095]).name = 'JournalBadge';
+    box(notes, brass, [.054, .0008, .034], [-.06, .0354, -.095], .0004).name = 'JournalBadge';
     box(notes, finish(0x9d4125), [.012, .0012, .057], [-.057, .009, .176]).rotation.y = .14;
     const pencil = new THREE.Group();
     pencil.name = 'Graphite';
@@ -330,9 +450,11 @@ function sketchbook(group: THREE.Group, brass: THREE.Material, ink: THREE.Materi
     pencil.rotation.set(0, .88, PI / 2, 'YXZ');
     pencil.position.set(-.008, .042, .029);
     place(pencil, new THREE.CylinderGeometry(.007, .007, .246, 6), finish(0xe99b35, .49));
-    place(pencil, new THREE.CylinderGeometry(.0071, .0071, .024, 16), brass, 0, .132);
+    turned(pencil, brass, [[.0068,.12], [.0072,.121], [.0072,.123], [.0075,.124],
+        [.0072,.125], [.0072,.127], [.0075,.128], [.0072,.129], [.0072,.14],
+        [.0075,.141], [.0072,.142], [.0072,.144], [.0064,.144]], 20);
     place(pencil, new THREE.CylinderGeometry(.0066, .0066, .012, 16), ink, 0, .15);
-    place(pencil, new THREE.CylinderGeometry(.0068, .001, .024, 12), paper, 0, -.135);
+    place(pencil, new THREE.CylinderGeometry(.0068, .001, .024, 12), wood(0xf1c28f,'y'), 0, -.135);
     place(pencil, new THREE.CylinderGeometry(.0015, .0005, .007, 8), ink, 0, -.15);
 }
 

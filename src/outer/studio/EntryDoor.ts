@@ -1,3 +1,4 @@
+import { microfinish } from './materials';
 import * as THREE from 'three';
 import TWEEN from '@tweenjs/tween.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -307,7 +308,8 @@ export class EntryDoor {
         const plaster = new THREE.MeshStandardMaterial({ color: color(0xe5d5ba), roughness: .68, envMapIntensity: .17 });
         const trim = new THREE.MeshStandardMaterial({ color: color(0xf9efdb), roughness: .55, envMapIntensity: .16 });
         const brass = new THREE.MeshStandardMaterial({
-            color: color(0xe5b568), metalness: .72, roughness: .29, envMapIntensity: .72,
+            color: color(0xe5b568), metalness: .72, roughness: .37, envMapIntensity: .72,
+            roughnessMap: microfinish('alloy'),
         });
         for (const side of [-1, 1]) {
             casing(this.scene, plaster, side * .477, 1.11, 0, .1, 2.22, .143, .005);

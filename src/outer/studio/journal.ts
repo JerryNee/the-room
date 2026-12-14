@@ -12,13 +12,43 @@ function pageTexture(inside: boolean) {
     const sheet = c.createLinearGradient(inside ? 900 : 0, 0, inside ? 0 : 900, 0);
     sheet.addColorStop(0, '#997751');
     sheet.addColorStop(0.025, '#d9c099');
-    sheet.addColorStop(0.11, '#f9efd7');
+    sheet.addColorStop(0.095, '#fff7e2');
+    sheet.addColorStop(0.24, '#f6ecd5');
     sheet.addColorStop(0.62, '#fff9e7');
     sheet.addColorStop(0.98, '#f6eddb');
     sheet.addColorStop(1, '#dfceb0');
     c.fillStyle = sheet;
     c.fillRect(0, 0, 900, 1060);
+    // Fibres sit under the ink. The short stitches run parallel to the fold.
+    let seed = inside ? 317 : 541;
+    const random = () => (seed=Math.imul(seed,16807)>>>0)/4294967296;
+    for(let i=0;i<8200;i++){
+        const x=random()*900,y=random()*1060;
+        c.strokeStyle = i%2 ? '#94754224' : '#ffffffa0';
+        c.lineWidth = .4+random()*.6;
+        c.beginPath();
+        c.moveTo(x,y);
+        c.lineTo(x+random()*7-2,y+random()*4-2);
+        c.stroke();
+    }
     c.lineCap = c.lineJoin = 'round';
+    if (inside) {
+        for(let y=66; y<990; y+=84) {
+            c.fillStyle='#947043';
+            c.beginPath();
+            c.ellipse(880,y,3,5,0,0,Math.PI*2);
+            c.fill();
+            penThread(880,y);
+        }
+    }
+    function penThread(x:number,y:number) {
+        c.strokeStyle='#e4c292';
+        c.lineWidth=4;
+        c.beginPath();
+        c.moveTo(x,y);
+        c.quadraticCurveTo(x-2,y+22,x,y+54);
+        c.stroke();
+    }
     c.lineWidth = 1.1;
     c.strokeStyle = '#376f792e';
     for (let y = 58; y < 1030; y += 52) {
@@ -118,10 +148,22 @@ export function createJournal(studio: ReturnType<typeof createStudio>) {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const { lerp, smootherstep } = T.MathUtils;
     const pages: T.MeshBasicMaterial[] = [];
+    const sheets: T.Mesh[] = [];
     function page(inside: boolean) {
         const material = new T.MeshBasicMaterial({ map: pageTexture(inside), toneMapped: false });
         pages.push(material);
-        const mesh = new T.Mesh(new T.PlaneGeometry(0.26, 0.307), material);
+        // The bound edge rises as the cover opens. A planar rest shape
+        // fits under the cover without poking through during the hinge turn.
+        const geo = new T.PlaneGeometry(.266,.309,36,6);
+        const curled = geo.attributes.position.clone();
+        for(let i=0;i<curled.count;i++){
+            const t = inside ? 1-geo.attributes.uv.getX(i) : geo.attributes.uv.getX(i);
+            const arch = t*11*Math.exp(1-t*11);
+            curled.setZ(i, .005*arch + .0007*Math.sin(t*Math.PI));
+        }
+        geo.morphAttributes.position = [curled];
+        const mesh = new T.Mesh(geo,material);
+        sheets.push(mesh);
         mesh.rotation.x = -Math.PI / 2;
         if (inside) {
             mesh.rotateOnWorldAxis(new T.Vector3(0, 0, 1), Math.PI);
@@ -156,6 +198,10 @@ export function createJournal(studio: ReturnType<typeof createStudio>) {
         amount = motion.matches
             ? Number(open)
             : T.MathUtils.clamp(amount + dt * (open ? 1 / 1040 : -1 / 785), 0, 1);
+        for (const sheet of sheets) {
+            sheet.visible = amount > .397;
+            sheet.morphTargetInfluences![0] = smootherstep(amount,.48,1);
+        }
         const shift = smootherstep(amount, 0, 0.4);
         lid.material.aoMapIntensity = 1 - smootherstep(amount, 0, .14);
         pencil.traverse(o => { o.castShadow = shift === 1; });

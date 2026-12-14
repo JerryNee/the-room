@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { windows } from './shell';
 
 // A soft canopy mask evaluated in the window plane. Leaves are clustered
 // on twigs rather than distributed as independent spots on each surface.
@@ -49,12 +50,38 @@ export function atmosphere(root: THREE.Group, evening: {value:number}, compact: 
     const clock = {value:0};
     const canopy = {value:canopyMask()};
     const scatter = {value:compact ? 0 : 1};
-    const uniforms = {uDusk:evening, studioTime:clock, treeMask:canopy, scatter};
+    const uniforms = {uDusk:evening, studioTime:clock, treeMask:canopy, scatter,
+        windowBays:{value:new THREE.Vector3().fromArray(windows.bays)}};
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     // Project a common light field from the west wall through the whole room.
     // Keep the lamp, screen and bounced light independent of the sun mask.
-    const light = THREE.ShaderChunk.lights_fragment_begin.replace(
+    // The sun is cached. Filter its depth comparisons on texel centres with
+    // weights continuous across texel boundaries, even in a desk close-up.
+    const taps = compact ? 1 : 2;
+    const sunlight = `
+        #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+        float windowShadow(sampler2D depths,vec2 size,float bias,float radius,vec4 coord) {
+            vec3 hit=coord.xyz/coord.w;
+            if (any(lessThan(hit.xy,vec2(0.))) || any(greaterThan(hit,vec3(1.)))) return 1.;
+            vec2 centre=hit.xy*size;
+            vec2 nearest=floor(centre)+.5;
+            float sum=0., total=0.;
+            for (int y=-${taps}; y<=${taps}; y++) {
+                for (int x=-${taps}; x<=${taps}; x++) {
+                    vec2 tap=nearest+vec2(float(x),float(y));
+                    vec2 d=(tap-centre)/radius;
+                    vec2 weights=max(vec2(0.),1.-d*d);
+                    float w=weights.x*weights.y;
+                    total+=w;
+                    sum+=w*texture2DCompare(depths,tap/size,hit.z+bias);
+                }
+            }
+            return sum/total;
+        }
+        #endif`;
+    const light = THREE.ShaderChunk.lights_fragment_begin
+        .replace('getShadow( directionalShadowMap','windowShadow( directionalShadowMap').replace(
         'getDirectionalLightInfo( directionalLight, geometry, directLight );',`
         getDirectionalLightInfo( directionalLight, geometry, directLight );
         vec3 wp = cameraPosition - (vec4(vViewPosition,0.) * viewMatrix).xyz;
@@ -68,10 +95,12 @@ export function atmosphere(root: THREE.Group, evening: {value:number}, compact: 
             shader.fragmentShader = `
                 uniform float uDusk, studioTime, scatter;
                 uniform sampler2D treeMask;
+                uniform vec3 windowBays;
                 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
                     uniform mat4 directionalShadowMatrix[NUM_DIR_LIGHT_SHADOWS];
                 #endif
             ` + shader.fragmentShader
+                .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n'+sunlight)
                 .replace('#include <lights_fragment_begin>',light)
                 .replace('#include <aomap_fragment>', `
                     #include <aomap_fragment>
@@ -92,9 +121,29 @@ export function atmosphere(root: THREE.Group, evening: {value:number}, compact: 
                         + vec3(1.48,.83,.24)*bouncePower*uDusk;
                     reflectedLight.indirectDiffuse *= reach * indirect;
                     float shelf = smoothstep(.69,1.31,p.x) * smoothstep(5.43,6.12,-p.z);
-                    reflectedLight.indirectDiffuse += shelf * diffuseColor.rgb * vec3(.096,.067,.049) * (.42+.58*uDusk);
+                    // Soft return off the pale wall reaches the front of the
+                    // bookcase. Keep recesses dark and paper edges distinct.
+                    vec3 n = inverseTransformDirection(normal,viewMatrix);
+                    float front = .32 + .68*max(0.,dot(n,vec3(-.56,.27,.78)));
+                    vec3 fill = mix(vec3(.15,.118,.084),vec3(.121,.089,.075),uDusk);
+                    reflectedLight.indirectDiffuse += shelf * diffuseColor.rgb * fill * front;
                     float bounceLight = 1./(1.+dot(bounce,bounce)*3.6);
                     reflectedLight.indirectDiffuse += uDusk*bounceLight*vec3(.23,.097,.04)*diffuseColor.rgb;
+                    // The prefiltered environment lights from above. Catch
+                    // the tall west openings on vertical metal and glaze too.
+                    if (material.roughness < .56) {
+                        vec3 ray = reflect(normalize(p-cameraPosition),n);
+                        float t = (p.x - (${windows.frameX}))/max(.025,-ray.x);
+                        vec2 hit = p.zy + t*ray.zy;
+                        vec3 span = abs(hit.x-windowBays);
+                        float edge = min(span.x,min(span.y,span.z));
+                        float blur = .055 + material.roughness * material.roughness * max(1.,t);
+                        float pane = 1.-smoothstep(.75-blur,.75+blur,edge);
+                        pane *= 1.-smoothstep(1.15-blur,1.15+blur,abs(hit.y-1.93));
+                        float gloss = 1.-smoothstep(.12,.56,material.roughness);
+                        reflectedLight.indirectSpecular += material.specularColor * vec3(.77,.87,1.)
+                            * (.82*pane*gloss*smoothstep(.24,.56,-ray.x));
+                    }
                     reflectedLight.indirectSpecular *= mix(vec3(.9),vec3(.22,.28,.43),uDusk);
                 `)
                 .replace('#include <output_fragment>', `

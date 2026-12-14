@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { finish, plaster, wood } from './materials';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { finish, plaster, wood, enamel } from './materials';
 
 const LEFT = -2.65;
 const RIGHT = 3.6;
@@ -95,17 +96,17 @@ export function createShell(): THREE.Group {
     const reveal = plaster(0xb19c81);
     const mortar = plaster(0x9e866b);
     const brick = [0x9a5b43, 0x965941, 0xa56a4f, 0x84503c].map(n => plaster(n));
-    const panel = finish(0x38504d, .68), bead = finish(0x48625b, .53);
-    const base = finish(0x222e2e, .74), face = finish(0x2a433f, .61);
-    const iron = finish(0x24292b, .39, .43);
+    const panel = enamel(0x38504d, .53), bead = enamel(0x48625b, .44);
+    const base = enamel(0x222e2e, .65), face = enamel(0x2a433f, .57);
+    const iron = enamel(0x272f30, .36, .43);
     const steel = finish(0x3f413f, .41, .58);
     const bronze = finish(0xb1874e, .36, .68);
     const oak = wood(0x744227, 'x'), walnut = wood(0x6c4128, 'z');
     const joist = wood(0x643d29, 'x');
     const cache = new Map<string, THREE.BufferGeometry>();
-    function box(mat: THREE.Material, x: number, y: number, z: number, a: number, b: number, c: number) {
-        const key = [a, b, c].join('/');
-        if (!cache.has(key)) cache.set(key, new THREE.BoxGeometry(a, b, c));
+    function box(mat: THREE.Material, x: number, y: number, z: number, a: number, b: number, c: number, bevel = 0) {
+        const key = [a, b, c, bevel].join('/');
+        if (!cache.has(key)) cache.set(key, bevel ? new RoundedBoxGeometry(a,b,c,1,bevel) : new THREE.BoxGeometry(a,b,c));
         const mesh = new THREE.Mesh(cache.get(key)!, mat);
         mesh.position.set(x, y, z);
         root.add(mesh);
@@ -139,8 +140,9 @@ export function createShell(): THREE.Group {
         const mid = (from + to) / 2, len = to - from;
         const steps = Math.round(len / .56);
         const strip = (mat: THREE.Material, p: number, y: number, h: number, d: number, w = len) => {
-            if (side) box(mat, inset - d / 2, y, p, d, h, w);
-            else box(mat, p, y, inset + d / 2, w, h, d);
+            const bevel = h < .04 || w < .08 ? .002 : 0;
+            if (side) box(mat, inset - d / 2, y, p, d, h, w, bevel);
+            else box(mat, p, y, inset + d / 2, w, h, d, bevel);
         };
         strip(face, mid, .489, .976, .014);
         for (let j = 0; j <= steps; j++) {
@@ -207,13 +209,13 @@ export function createShell(): THREE.Group {
             const step = (SPRING - SILL) / 24;
             for (let j = 0; j < 24; j++) {
                 const h = (j + (j % 3) + (sign + 1)) % 4;
-                box(brick[h], LEFT - .025, SILL + step * (j + .5), edge, .097 + h * .003, step - .008, .137);
+                box(brick[h], LEFT - .025, SILL + step * (j + .5), edge, .097 + h * .003, step - .008, .137, .003);
             }
             box(iron, frameX, (SILL + SPRING) / 2, z + sign * (RADIUS - .016), .095, SPRING - SILL, .042);
         }
 
-        box(walnut, LEFT - .066, SILL - SILL_THICKNESS / 2, z, .432, SILL_THICKNESS, 2.025);
-        box(walnut, LEFT + .092, SILL_BASE - .014, z, .063, .028, 1.964);
+        box(walnut, LEFT - .066, SILL - SILL_THICKNESS / 2, z, .432, SILL_THICKNESS, 2.025, .005);
+        box(walnut, LEFT + .092, SILL_BASE - .014, z, .063, .028, 1.964, .004);
         box(iron, frameX, SILL + .024, z, .10, .049, RADIUS * 2);
         box(iron, frameX, SPRING - .009, z, .11, .055, RADIUS * 2);
         box(steel, frameX + .051, SPRING - .025, z, .014, .008, RADIUS * 2);
@@ -231,9 +233,13 @@ export function createShell(): THREE.Group {
             box(iron, frameX, SILL + paneHeight * j, z, .048, j === 2 ? .035 : .018, 1.72);
         }
         // Centers of the two casements meet under the bronze turn latch.
-        box(steel, frameX + .031, 1.48, z, .018, .145, .04);
-        pipe(bronze, frameX + .047, 1.48, z, .019, .04, 'x');
-        box(bronze, frameX + .066, 1.454, z + .043, .017, .016, .117).rotation.x = .46;
+        box(steel, frameX + .031, 1.48, z, .018, .145, .04, .004);
+        for (const dy of [-.052,.052]) pipe(bronze, frameX + .041, 1.48+dy, z, .0045, .004, 'x');
+        pipe(bronze, frameX + .044, 1.48, z, .022, .009, 'x');
+        pipe(steel, frameX + .055, 1.48, z, .013, .014, 'x');
+        pipe(bronze, frameX + .067, 1.48, z, .017, .012, 'x');
+        box(bronze, frameX + .066, 1.454, z + .051, .019, .018, .123, .006).rotation.x = .46;
+        pipe(bronze, frameX + .066, 1.428, z + .105, .013, .023, 'x');
         for (const sign of [-1, 1]) {
             for (const y of [1.02, 2.31]) {
                 pipe(steel, frameX + .043, y, z + sign * .833, .013, .094);
@@ -241,22 +247,37 @@ export function createShell(): THREE.Group {
         }
     }
 
-    // A low cast-iron sectional radiator and the steam return under the sills.
-    const enamel = finish(0x4b5047, .59, .24);
-    const rz = BAYS[0];
+    // The two columns of each casting meet in radiused shoulders. Keep
+    // the end caps, connecting nipples and feet separate from the ribs.
+    const casting = enamel(0x51554b, .43, .26);
+    const rz = BAYS[0], axisX = LEFT + .16;
     pipe(iron, LEFT + .073, .086, cz, .022, depth, 'z');
     for (let j = 0; j < 18; j++) {
         const z = rz + (j - 8.5) * .083;
-        for (const x of [LEFT + .118, LEFT + .20]) {
-            pipe(enamel, x, .31, z, .031, .359);
-            for (const y of [.134, .486]) pipe(enamel, x, y, z, .036, .077, 'x');
+        for (const x of [LEFT + .118, LEFT + .202]) {
+            box(casting, x, .31, z, .059, .399, .063, .026);
+        }
+        for (const y of [.134, .486]) {
+            box(casting, axisX, y, z, .163, .082, .073, .027);
+            if (j<17) pipe(casting, axisX, y, z+.0415, .027, .036, 'z');
+        }
+        if (j===1 || j===16) {
+            for (const x of [LEFT+.118, LEFT+.202]) {
+                box(casting,x,.065,z,.051,.113,.046,.01);
+                box(casting,x,.009,z,.073,.018,.062,.005);
+            }
         }
     }
-    for (const y of [.134, .486]) pipe(enamel, LEFT + .16, y, rz, .027, 1.65, 'z');
     for (const sign of [-1, 1]) {
-        box(enamel, LEFT + .16, .06, rz + sign * .623, .136, .12, .046);
-        pipe(bronze, LEFT + .16, .14, rz + sign * .811, .039, .07, 'z');
-        pipe(iron, LEFT + .16, .072, rz + sign * .811, .024, .144);
+        const z = rz + sign*.79;
+        for (const y of [.134,.486]) {
+            pipe(casting,axisX,y,rz+sign*.755,.034,.042,'z');
+            pipe(bronze,axisX,y,rz+sign*.774,.027,.012,'z');
+            pipe(steel,axisX,y,z,.019,.022,'z');
+        }
+        pipe(iron,axisX,.134,z,.024,.069,'z');
+        pipe(iron,axisX,.073,z+sign*.024,.023,.146);
+        pipe(bronze,axisX,.116,z+sign*.024,.027,.011);
     }
 
     box(lime, cx, HEIGHT + .045, cz, width, .09, depth);

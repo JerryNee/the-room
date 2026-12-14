@@ -127,7 +127,7 @@ export function createRadio(studio: ReturnType<typeof createStudio>, player: Caf
         arc(342, 303, 228, 21);
         arc(342, 708, 151, 4);
         c.fillText('V O L', 342, 575);
-        c.fillText('T U N E', 342, 872);
+        c.fillText('T U N E', 342, 907);
         c.fillText('−', 218, 485);
         c.fillText('+', 466, 485);
     });

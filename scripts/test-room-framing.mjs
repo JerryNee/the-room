@@ -15,6 +15,7 @@ const { outputFiles } = await build({
             export * from './studio/collection';
             export * from './studio/shell';
             export { contactLayout } from './studio/occlusion';
+            export { prepareStudio } from './studio/prepare';
         `,
     },
     loader: {'.jpg':'empty'},
@@ -24,7 +25,7 @@ const { outputFiles } = await build({
     format: 'esm',
 });
 const { CAMERA_POSES, frameScene, monitorFit, monitorWidth, studioViews, screen, createDisplay, createChair,
-    createWorkbench, createObjects, createShell, createCollection, contactLayout } = await import(
+    createWorkbench, createObjects, createShell, createCollection, contactLayout, prepareStudio } = await import(
     'data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64')
 );
 const studio = new THREE.Group();
@@ -145,3 +146,30 @@ for (const [width, height] of viewports) {
     assert.ok(Math.abs(camera.projectionMatrix.elements[9]) < 1e-9);
 }
 console.log('Door, desk and monitor fit checks passed at ' + viewports.length + ' viewport sizes.');
+
+// Exercise the actual vertex colours and UVs after the same batching used in
+// the browser. Non-finite normals can silently black out a sculpted surface.
+prepareStudio(studio);
+studio.traverse(node => {
+    if (!node.isMesh) return;
+    const attrs = node.geometry.attributes;
+    for (const attr of Object.values(attrs)) {
+        assert.equal(attr.count,attrs.position.count);
+        assert(attr.array.every(Number.isFinite), 'Invalid surface in '+(node.name || node.parent.name));
+    }
+});
+
+// Adjacent faces duplicate vertices along a rounded edge. Their walnut
+// coordinates must agree or the grain will visibly break on the corner.
+for (const name of ['DesktopWalnut','RiserWalnut']) {
+    const {position,uv} = studio.getObjectByName(name).geometry.attributes;
+    const grain = new Map();
+    for (let i=0; i<position.count; i++) {
+        const point = [position.getX(i),position.getY(i),position.getZ(i)].join('/');
+        const coords = [uv.getX(i),uv.getY(i)];
+        if (grain.has(point)) assert.deepEqual(grain.get(point),coords,name+' grain seam');
+        else grain.set(point,coords);
+    }
+    assert(grain.size>1 && grain.size<position.count);
+}
+console.log('Batched studio surfaces and continuous walnut grain passed.');

@@ -22,8 +22,10 @@ const finePaper = () => {
     c.width = c.height = 256;
     const ctx = c.getContext('2d'),
         im = ctx.createImageData(256, 256);
+    let seed = 729;
     for (let i = 0; i < im.data.length; i += 4) {
-        let n = 244 + Math.random() * 11;
+        seed = Math.imul(seed,16807) >>> 0;
+        const n = 244 + 11*seed/4294967296;
         im.data.set([n, n - 3, n - 12, 255], i);
     }
     ctx.putImageData(im, 0, 0);
@@ -57,6 +59,8 @@ export function keepsake(i: number, part: T.Object3D) {
     const paper = lit(stock),
         rear = lit(back),
         face = lit(image, true);
+    paper.bumpMap = rear.bumpMap = stock;
+    paper.bumpScale = rear.bumpScale = .00017;
     const edge = new T.MeshPhongMaterial({ color: 0xe5d7b7, specular: 0x060606, shininess: 12 });
     const gold = new T.MeshPhongMaterial({ color: 0xc89f5a, shininess: 42, specular: 0xc8964e });
     function plane(a: number, b: number, y: number, z: number, m: T.Material, invert = false) {
@@ -69,6 +73,8 @@ export function keepsake(i: number, part: T.Object3D) {
         const walnut = new T.MeshPhongMaterial({
             color: 0x612e17,
             map: wood(0x73432a).map,
+            bumpMap: wood(0x73432a).map,
+            bumpScale: .0003,
             specular: 0x191008,
             shininess: 35,
         });

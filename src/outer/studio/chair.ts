@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { plaster, wood } from './materials';
+import { wood } from './materials';
+import { hideRelief } from './workbench';
 
 const turn = 2 * Math.PI;
 const signed = (n: number, exponent: number) => Math.sign(n) * Math.pow(Math.abs(n), exponent);
@@ -100,26 +101,25 @@ export function createChair() {
         return new THREE.Vector3(.309 * r * signed(Math.cos(a), .7) * (1 - .074 * z),
             y - .013 * r * z, .261 * z * r - .014);
     };
-    function pan(rings: number[][], scale: number) {
+    function pan(rings: number[][], scale: number, depthScale = scale) {
         return loft(rings.length, 64, (i, a) => {
             const [r, y, shade] = rings[i], p = footprint(a, r, y);
-            return [p.x, p.y, p.z, p.x*scale, (p.z + p.y*.6)*scale, shade];
+            return [p.x, p.y, p.z, p.x*scale, (p.z + p.y*.6)*depthScale, shade];
         });
     }
     frame.push(pan([[0,.409,.61],[.71,.411,.72],[.93,.427,.83],[.995,.447,.92],
         [1,.455,1],[.995,.463,.76],[.96,.47,.51],[0,.47,.3]], .97));
     part(walnut, frame);
 
-    const leather = plaster(0x31534b).clone();
-    leather.color.setHex(0x31534b).convertSRGBToLinear();
-    leather.roughness = .66;
-    leather.envMapIntensity = .35;
-    leather.bumpScale = .00049;
-    leather.vertexColors = true;
+    const leather = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0x2f4f46).convertSRGBToLinear(),
+        roughness: .78, envMapIntensity: .35, vertexColors: true,
+        bumpMap: hideRelief(), roughnessMap: hideRelief(), bumpScale: .00044,
+    });
     part(leather, [pan([[0,.469,.4],[.92,.469,.56],[.962,.471,.62],[.984,.48,.91],
         [.985,.497,1],[.981,.506,.79],[.984,.509,.73],[.98,.515,1],
         [.962,.526,1],[.927,.533,1],[.864,.537,.97],[.7,.54,.94],
-        [.41,.539,.92],[.18,.536,.9],[0,.535,.87]], 3.3)]);
+        [.41,.539,.92],[.18,.536,.9],[0,.535,.87]], .84, 1.68)]);
 
     const loop = new THREE.CatmullRomCurve3(Array.from({length: 72}, (_, i) => footprint(turn * i / 72, .925, .534)), true);
     const stitches: number[] = [];

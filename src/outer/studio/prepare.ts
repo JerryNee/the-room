@@ -37,6 +37,16 @@ function surfaceUVs(geo: THREE.BufferGeometry, type: string, grain: string, orig
     }
     for (let i = 0; i < position.count; i++) {
         p.fromBufferAttribute(position, i);
+        if (axis >= 0 && type === 'BoxGeometry') {
+            // Cut each rail from a single block. One continuous grain field
+            // wraps the long faces and bevels, including duplicated corners.
+            const across = axis === 0 ? p.z : p.x;
+            const height = axis === 1 ? p.z : p.y;
+            const ring = across - height * .86 + .22 * height * height;
+            const along = p.getComponent(axis) + .18 * height;
+            uv.setXY(i, along / 2.92 + phase, ring / .96 + phase * 1.49);
+            continue;
+        }
         const nx = Math.abs(normal.getX(i)), ny = Math.abs(normal.getY(i)), nz = Math.abs(normal.getZ(i));
         // Rounded boxes keep the six original side panels in order. Use
         // their face axis, not the smoothly varying normal of the bevel.

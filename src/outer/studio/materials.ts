@@ -8,9 +8,9 @@ function surface(key: string, make: () => THREE.MeshStandardMaterial) {
     return surfaces.get(key)!;
 }
 
-// Two shared microfinish tiles. The alloy is used only for roughness, so
-// streaks from machining become visible as the highlight moves across a face.
-function microfinish(kind: 'alloy' | 'glaze') {
+// Single-channel relief and roughness share the same inexpensive tiles.
+// Only the glaze has pigment. Metal grain and paint move with the light.
+export function microfinish(kind: 'alloy' | 'glaze' | 'paint') {
     if (textures.has(kind)) return textures.get(kind)!;
     const glaze = kind === 'glaze';
     const w = glaze ? 512 : 128, h = 128;
@@ -30,7 +30,12 @@ function microfinish(kind: 'alloy' | 'glaze') {
                 bytes[i] = pigment + rim*7;
                 bytes[i+1] = pigment + 16 - rim*3;
                 bytes[i+2] = pigment + 12 - rim*8;
+            } else if (kind === 'paint') {
+                const tooth = rnd() - .5;
+                bytes[i] = 128 + 63*tooth;
+                bytes[i+1] = 226 - 40*tooth;
             } else {
+                bytes[i] = 128 + 77*line + 18*(rnd()-.5);
                 bytes[i+1] = 187 + 52*line + 49*(rnd()-.5);
             }
             bytes[i+3] = 255;
@@ -64,6 +69,16 @@ export function finish(hex: number, roughness = .66, metalness = 0) {
     });
 }
 
+export function enamel(hex: number, roughness: number, metalness = 0) {
+    return surface(['paint',hex,roughness,metalness].join('/'), () => {
+        const coat = microfinish('paint');
+        return new THREE.MeshStandardMaterial({
+            color: hex, roughness: roughness * 1.1, metalness, envMapIntensity: .29,
+            roughnessMap: coat, bumpMap: coat, bumpScale: .00018,
+        });
+    });
+}
+
 function relief(kind: string, hex: number, grain: string, roughness: number) {
     return surface([kind, hex, grain].join('/'), () => {
         const material = new THREE.MeshStandardMaterial({
@@ -87,7 +102,7 @@ function relief(kind: string, hex: number, grain: string, roughness: number) {
 }
 
 export function wood(hex: number, grain: 'x' | 'y' | 'z' = 'x') {
-    return relief('walnut', hex, grain, .62);
+    return relief('walnut', hex, grain, .55);
 }
 
 export function plaster(hex: number) {

@@ -27,7 +27,7 @@ export function createStudio(scene: THREE.Scene, compact: boolean) {
     sun.shadow.mapSize.set(compact ? 1536 : 3072, compact ? 1024 : 2048);
     sun.shadow.bias = -.00008;
     sun.shadow.normalBias = .002;
-    sun.shadow.radius = 2.9;
+    sun.shadow.radius = compact ? 1.5 : 2.5;
     const sky = new THREE.HemisphereLight();
     const lamp = new THREE.PointLight(0xff8c42, 1, 2.65, 2);
     lamp.position.set(-1.16, 1.316, -5.23);
@@ -61,7 +61,6 @@ export function createStudio(scene: THREE.Scene, compact: boolean) {
     plant.traverse(o => {
         if (o instanceof THREE.Mesh && o.material.side === THREE.DoubleSide) {
             o.material.color.multiplyScalar(.69);
-            o.material.roughness = .61;
         }
     });
     const air = atmosphere(root,evening,compact);
