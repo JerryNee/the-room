@@ -1,4 +1,5 @@
 import { RoomTools, roomCommand, useRoom } from './RoomTools';
+import { useInputSounds } from './useInputSounds';
 import { useEffect, useRef, useState } from 'react';
 import AppIcon, { AppId, appNames } from './AppIcon';
 
@@ -31,6 +32,7 @@ const shortcuts: AppId[] = ['about', 'projects', 'resume', 'contact'];
 
 export default function Toolbar({ windows, active, song, open, toggle, shutdown }: ToolbarProps) {
     const room = useRoom();
+    const { inputSounds, toggleInputSounds } = useInputSounds(!!room || window.parent === window);
     const [expanded, setExpanded] = useState(false);
     const menu = useRef<HTMLDivElement>(null);
     const start = useRef<HTMLButtonElement>(null);
@@ -131,6 +133,17 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
                             </button>
                         ))}
                         <hr />
+                        <button type="button" onClick={() => {
+                            dismissMenu();
+                            toggleInputSounds();
+                        }}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+                                strokeLinecap="round" width="20" height="20" aria-hidden="true">
+                                <rect x="2" y="5" width="20" height="14" rx="3" />
+                                <path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8" />
+                            </svg>
+                            {inputSounds ? 'Mute input sounds' : 'Enable input sounds'}
+                        </button>
                         {room && <button type="button" aria-pressed={room.effects} onClick={() => {
                             dismissMenu();
                             roomCommand('sound');
@@ -139,7 +152,7 @@ export default function Toolbar({ windows, active, song, open, toggle, shutdown 
                                 strokeLinecap="round" width="20" height="20" aria-hidden="true">
                                 <path d="M3 10v4M7 7v10m5-14v18m5-14v10m4-7v4" />
                             </svg>
-                            {room.effects ? 'Mute room sounds' : 'Enable room sounds'}
+                            {room.effects ? 'Mute ambience' : 'Enable ambience'}
                         </button>}
                         <button type="button" onClick={shutdown}>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"

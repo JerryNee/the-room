@@ -148,7 +148,6 @@ export default class SpatialPortfolio {
         frame.addEventListener('load', () => {
             const win = frame.contentWindow;
             if (!win) return;
-            this.audio.monitor(win);
             // Chrome can delegate a touch on the thin bezel to the closest
             // iframe control, with client coordinates outside the document.
             win.addEventListener('pointerdown', e => {
@@ -248,7 +247,7 @@ export default class SpatialPortfolio {
             };
             photographs.forEach((photo,i) => { actions['Pick up '+photo.place] = () => this.use(i); });
             stops.forEach((label,i) => { if (i && i!==6) actions['Look closer · '+label] = () => this.inspect(i); });
-            actions['Toggle room sounds'] = () => this.toggleSound();
+            actions['Toggle room ambience'] = () => this.toggleSound();
             if (this.orbiting) actions['Return to desk'] = leave;
             this.ui.controls(actions, true);
         }
@@ -442,7 +441,7 @@ export default class SpatialPortfolio {
 
     private toggleSound() {
         this.audio.toggle(this.state !== 'entry');
-        this.ui.announce(this.audio.muted ? 'Room sounds off' : 'Room sounds on');
+        this.ui.announce(this.audio.muted ? 'Room ambience off' : 'Room ambience on');
         this.syncSound();
     }
 
@@ -593,6 +592,7 @@ export default class SpatialPortfolio {
         this.orbiting = null;
         this.ui.setView('transition');
         this.openingApp = true;
+        this.display.post({type:'room:approach'});
         if (push) history.pushState({roomFocus:app},'','#'+app);
         this.transition(() => this.display.pose(this.camera), 0, instant ? 1 : this.display.compact.matches ? 880 : 1070, () => {
             this.openingApp = false;

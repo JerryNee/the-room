@@ -17,6 +17,10 @@ no third-party recordings or samples in these tracks.
 All four MP3s use 44.1 kHz stereo audio at approximately −18.5 LUFS integrated.
 The player loads one track at a time and starts only on a listener’s request.
 
+## Desktop input
+
+JianweiOS reuses the two mouse switch recordings in `public/audio/mouse/` and the six keystrokes in `public/audio/keyboard/`. Each sample is decoded once. Playback skips the silence before the attack and scales the gain to keep the release softer than the press. Each keystroke gets its own voice so fast typing preserves the preceding sound’s decay.
+
 ## Room sounds
 
 The room-entry sounds use downloadable public-domain audio rather than

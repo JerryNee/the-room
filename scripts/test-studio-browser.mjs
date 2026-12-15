@@ -47,6 +47,17 @@ async function exercise(mobile) {
         if (msg.type() === 'error' || /WebGL.*(?:error|invalid)/i.test(msg.text())) errors.push(msg.text());
     });
     page.on('response', res => { if (res.status() >= 400) errors.push(res.status() + ' ' + res.url()); });
+    // Count actual sample starts in JianweiOS, independently of the browser's
+    // audio output device and the radio's HTML media element.
+    await page.addInitScript(() => {
+        if (window === window.parent) return;
+        window.inputSounds = 0;
+        const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...args) {
+            start.apply(this, args);
+            if (this.buffer?.length) window.inputSounds++;
+        };
+    });
     await page.goto(url);
     const display = page.locator('#computer-screen');
     await page.locator('#computer-screen.is-loaded').waitFor({ state:'attached' });
@@ -55,6 +66,12 @@ async function exercise(mobile) {
     await view('desk');
     // Deliberately oppose the room lighting in both browser appearances.
     const desktop = await (await display.elementHandle()).contentFrame();
+    const checkSounds = async (expected, action) => {
+        const before = await desktop.evaluate(() => window.inputSounds);
+        await action();
+        if (expected) await desktop.waitForFunction(n => window.inputSounds >= n, before+expected, {timeout:3000});
+        assert.equal(await desktop.evaluate(() => window.inputSounds) - before, expected, 'Input sound count');
+    };
     const roomMenuAction = async name => {
         const menu = desktop.locator('.os-start-menu');
         assert(await menu.isHidden());
@@ -283,6 +300,8 @@ async function exercise(mobile) {
                 await open();
                 await app.waitFor();
                 assert.equal(await project.getAttribute('aria-pressed'),'true');
+            } else if (id === 'jerryordle') {
+                await checkSounds(1, () => press(app.locator('.wordle-key').first()));
             }
             await press(close);
             await app.waitFor({state:'detached'});
@@ -303,6 +322,23 @@ async function exercise(mobile) {
         await page.keyboard.press('ArrowDown');
         await desktop.locator('.os-shortcuts [data-app="about"]:focus').waitFor();
         console.log('Desktop arrow navigation and menu focus recovery passed.');
+
+        await start.hover();
+        await checkSounds(1, () => page.mouse.down());
+        await checkSounds(1, () => page.mouse.up());
+        await page.keyboard.press('Escape');
+        await checkSounds(1, async () => {
+            await page.keyboard.down('j');
+            await page.keyboard.down('j'); // auto-repeat
+            await page.keyboard.up('j');
+            await page.keyboard.press('Control+.');
+        });
+        await roomMenuAction('Mute input sounds');
+        await checkSounds(0, async () => {
+            await page.keyboard.press('j');
+            await tapMonitor();
+        });
+        await roomMenuAction('Enable input sounds');
     }
     assert.equal(await reflection(),0);
     assert(await edgeLight() > 0);
@@ -311,7 +347,7 @@ async function exercise(mobile) {
     assert(await desktop.evaluate(() => window.jerryCafe === window.parent.jerryCafe &&
         window.jerryCafe.audio === window.parent.jerryCafe.audio));
     const music = desktop.locator('.os-shortcut[data-app="music"]');
-    await press(music);
+    await checkSounds(mobile ? 1 : 2, () => press(music));
     await desktop.getByRole('heading',{name:'Almond Latte'}).waitFor();
     assert.equal(Number(await desktop.locator('.record-level').inputValue()),Math.round(before[0]*100));
     assert(await page.evaluate(time => window.jerryCafe.time > time,before[1]));

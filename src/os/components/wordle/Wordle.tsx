@@ -62,6 +62,7 @@ const KeyboardLetter: React.FC<KeyboardLetterProps> = ({
         <button
             type="button"
             onClick={handleClick}
+            data-key-sound=""
             className="site-button wordle-key"
             style={Object.assign(
                 {},

@@ -108,7 +108,7 @@ export class RoomChrome {
 
     setSound(enabled: boolean) {
         this.sound.setAttribute('aria-pressed', String(enabled));
-        el('.sound-label').textContent = enabled ? 'Room sounds on' : 'Room sounds off';
+        el('.sound-label').textContent = enabled ? 'Ambience on' : 'Ambience off';
     }
 
     setWindowLight(strength: number) {
