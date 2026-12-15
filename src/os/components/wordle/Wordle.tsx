@@ -237,6 +237,8 @@ const Wordle: React.FC<WordleProps> = () => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.defaultPrevented || !game.current?.closest('.os-window-layer.is-active')) return;
             if (event.key === 'Backspace') {
+                // WebKit can also navigate back when the game has focus.
+                event.preventDefault();
                 setCurrentGuess(currentGuess.slice(0, -1));
             } else if (event.key === 'Enter') {
                 if (currentGuess.length === word.length) {

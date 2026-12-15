@@ -301,7 +301,13 @@ async function exercise(mobile) {
                 await app.waitFor();
                 assert.equal(await project.getAttribute('aria-pressed'),'true');
             } else if (id === 'jerryordle') {
-                await checkSounds(1, () => press(app.locator('.wordle-key').first()));
+                const key = app.locator('.wordle-key').first();
+                const tile = app.locator('.wordle-game__board .wordle-tile').first();
+                await checkSounds(1, () => press(key));
+                await tile.getByText(await key.innerText(), {exact:true}).waitFor();
+                await checkSounds(1, () => page.keyboard.press('Backspace'));
+                await tile.getByText(await key.innerText(), {exact:true}).waitFor({state:'hidden'});
+                assert.equal(await page.locator('body').getAttribute('data-view'), 'computer');
             }
             await press(close);
             await app.waitFor({state:'detached'});
